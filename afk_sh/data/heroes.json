@@ -1,0 +1,178 @@
+[
+  {
+    "name": "Bram",
+    "role": "Knight",
+    "trait": "Chặn 25% sát thương",
+    "base": [
+      9,
+      160
+    ],
+    "unlock": 0,
+    "kit": 0,
+    "items": [
+      "Gai Đêm",
+      "Giáp Đá",
+      "Mắt Quạ"
+    ],
+    "sprite": [
+      " /T\\ ",
+      " [o] ",
+      " /|† ",
+      " / > "
+    ]
+  },
+  {
+    "name": "Iris",
+    "role": "Ranger",
+    "trait": "+55% sát thương cá nhân lên boss",
+    "base": [
+      19,
+      78
+    ],
+    "unlock": 0,
+    "kit": 1,
+    "items": [
+      "Nguyệt Cung",
+      "Áo Gió",
+      "Sao Băng"
+    ],
+    "sprite": [
+      "  ^  ",
+      " (.) ",
+      " /|) ",
+      " / \\ "
+    ]
+  },
+  {
+    "name": "Sora",
+    "role": "Mage",
+    "trait": "Đánh hai mục tiêu, bão sao đánh toàn đàn",
+    "base": [
+      16,
+      85
+    ],
+    "unlock": 0,
+    "kit": 2,
+    "items": [
+      "Trượng Sương",
+      "Áo Mây",
+      "Hổ Phách"
+    ],
+    "sprite": [
+      "  /\\ ",
+      " (_.)",
+      " /|* ",
+      " / \\ "
+    ]
+  },
+  {
+    "name": "Elin",
+    "role": "Priest",
+    "trait": "Hồi máu cả đội mỗi giây",
+    "base": [
+      6,
+      105
+    ],
+    "unlock": 0,
+    "kit": 3,
+    "items": [
+      "Chuông Bạc",
+      "Áo Bình Minh",
+      "Mạch Suối"
+    ],
+    "sprite": [
+      "  +  ",
+      " (o) ",
+      " +|\\ ",
+      " / \\ "
+    ]
+  },
+  {
+    "name": "Kael",
+    "role": "Assassin",
+    "trait": "Kết liễu mục tiêu dưới 35% HP",
+    "base": [
+      16,
+      92
+    ],
+    "unlock": 5,
+    "kit": 4,
+    "items": [
+      "Song Nha",
+      "Áo Khói",
+      "Mắt Mèo"
+    ],
+    "sprite": [
+      "  ^  ",
+      " <.> ",
+      " </> ",
+      " / > "
+    ]
+  },
+  {
+    "name": "Nox",
+    "role": "Warlock",
+    "trait": "Hút máu, nguyền rủa cả đàn",
+    "base": [
+      14,
+      105
+    ],
+    "unlock": 15,
+    "kit": 5,
+    "items": [
+      "Đèn Hồn",
+      "Lụa Đen",
+      "Tro Lạnh"
+    ],
+    "sprite": [
+      "  *  ",
+      " [.] ",
+      " /|o ",
+      " / > "
+    ]
+  },
+  {
+    "name": "Runa",
+    "role": "Berserk",
+    "trait": "Càng mất máu càng tăng sát thương",
+    "base": [
+      18,
+      130
+    ],
+    "unlock": 30,
+    "kit": 6,
+    "items": [
+      "Búa Sấm",
+      "Da Thú",
+      "Mặt Trời"
+    ],
+    "sprite": [
+      " V V ",
+      " (o) ",
+      " =|= ",
+      " / > "
+    ]
+  },
+  {
+    "name": "Mira",
+    "role": "Druid",
+    "trait": "Hồi máu đồng đội khi tung kỹ năng",
+    "base": [
+      12,
+      115
+    ],
+    "unlock": 50,
+    "kit": 7,
+    "items": [
+      "Mầm Xanh",
+      "Lá Non",
+      "Giọt Sương"
+    ],
+    "sprite": [
+      "  v  ",
+      " (.) ",
+      " *|* ",
+      " / > "
+    ]
+  }
+]

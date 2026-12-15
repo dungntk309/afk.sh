@@ -1,0 +1,74 @@
+{
+  "affixes": {
+    "speed": [
+      "Tốc đánh",
+      4,
+      14
+    ],
+    "crit": [
+      "Chí mạng",
+      3,
+      11
+    ],
+    "bonus": [
+      "ST chí mạng",
+      10,
+      32
+    ],
+    "boss": [
+      "ST boss",
+      6,
+      19
+    ],
+    "drain": [
+      "Hút máu",
+      3,
+      9
+    ],
+    "haste": [
+      "Giảm hồi chiêu",
+      4,
+      15
+    ],
+    "guard": [
+      "Giảm ST",
+      4,
+      12
+    ],
+    "evade": [
+      "Né",
+      2,
+      9
+    ],
+    "life": [
+      "HP",
+      5,
+      16
+    ],
+    "force": [
+      "ATK",
+      4,
+      12
+    ]
+  },
+  "passives": {
+    "echo": "Dư âm · mỗi đòn thứ 4 đánh thêm 1 lần",
+    "ward": "Hộ thân · dưới 50% HP giảm thêm 35% ST",
+    "rage": "Cuồng nộ · dưới 50% HP tăng 40% ST"
+  },
+  "rarities": [
+    "Thường",
+    "Tốt",
+    "Hiếm",
+    "Sử thi",
+    "Huyền thoại",
+    "Thần thoại"
+  ],
+  "chests": [
+    "Gỗ",
+    "Bạc",
+    "Vàng",
+    "Cổ",
+    "Thiên"
+  ]
+}

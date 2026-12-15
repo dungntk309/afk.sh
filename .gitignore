@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.ruff_cache/
+.DS_Store
+.dev/
+*.lock
+party*.json
+backup-*.json
+before-rebirth-*.json

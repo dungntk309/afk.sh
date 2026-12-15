@@ -1,0 +1,102 @@
+[
+  {
+    "name": "Sói",
+    "zone": "Đồi Sương",
+    "sprite": [
+      " ^ ^ ",
+      "(o.o)",
+      "/v v\\"
+    ],
+    "boss": 1.0
+  },
+  {
+    "name": "Bọ đá",
+    "zone": "Khe Nứt",
+    "sprite": [
+      " /\\  ",
+      "[o_o]",
+      " / \\ "
+    ],
+    "boss": 1.0
+  },
+  {
+    "name": "Ma cây",
+    "zone": "Rừng Tro",
+    "sprite": [
+      " \\|/ ",
+      "(x.x)",
+      " /|\\ "
+    ],
+    "boss": 1.0
+  },
+  {
+    "name": "Thủy quái",
+    "zone": "Hồ Sao",
+    "sprite": [
+      "  ~  ",
+      "(°_°)",
+      "≈≈≈≈≈"
+    ],
+    "boss": 1.0
+  },
+  {
+    "name": "Dơi",
+    "zone": "Tháp Câm",
+    "sprite": [
+      "v   v",
+      ">o.o<",
+      "  v  "
+    ],
+    "boss": 1.0
+  },
+  {
+    "name": "Bóng đêm",
+    "zone": "Đảo Đêm",
+    "sprite": [
+      " .^. ",
+      "(o o)",
+      " /~\\ "
+    ],
+    "boss": 1.0
+  },
+  {
+    "name": "Gấu",
+    "zone": "Vực Băng",
+    "sprite": [
+      " @ @ ",
+      "(•.•)",
+      "/|_|\\"
+    ],
+    "boss": 1.0
+  },
+  {
+    "name": "Ưng",
+    "zone": "Cổng Mây",
+    "sprite": [
+      " \\ / ",
+      "<o.o>",
+      "  V  "
+    ],
+    "boss": 1.0
+  },
+  {
+    "name": "Kỵ sĩ",
+    "zone": "Thành Kính",
+    "sprite": [
+      " _A_ ",
+      "[=.=]",
+      " /|\\ "
+    ],
+    "boss": 1.0
+  },
+  {
+    "name": "Rồng",
+    "zone": "Nhật Thực",
+    "sprite": [
+      " /V\\ ",
+      "<o o>",
+      " /W\\ "
+    ],
+    "boss": 1.0
+  }
+]

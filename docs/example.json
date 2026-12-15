@@ -1,0 +1,6 @@
+{
+  "heroes": [{"name":"Vega","role":"Oracle","kit":3,"unlock":50,"base":[9,105],"items":["Aurora","Mooncloth","Star"]}],
+  "skills":{"3":{"name":"Northern light","damage":1.3}},
+  "monsters":{"2":{"name":"Ash wisp","boss":1.12}},
+  "items":{"0":["Granite","Stone","Flint"]}
+}
