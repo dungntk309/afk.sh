@@ -26,7 +26,7 @@ class Home(unittest.TestCase):
             from afk_sh import engine
 
             importlib.reload(engine)
-            self.assertEqual(str(engine.HOME), "/tmp/afk-test-home")
+            self.assertEqual(engine.HOME, Path("/tmp/afk-test-home"))
         importlib.reload(engine)
 
 

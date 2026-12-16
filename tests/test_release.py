@@ -1,5 +1,6 @@
 import json
 import os
+import random
 import subprocess
 import sys
 import tempfile
@@ -36,7 +37,8 @@ class Release(unittest.TestCase):
 
     def test_forge(self):
         g = self.g
-        item = e.roll(20, 4, target=(1, 0))
+        # Use flat ATK. Small percentage rolls can round to the same team power.
+        item = e.roll(20, 4, target=(1, 0), rng=random.Random(1))
         twin = json.loads(json.dumps(item))
         g["bag"] = [twin]
         g["gear"][1][0] = item
