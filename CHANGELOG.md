@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Saves move from `~/.eclipse-idle` (the game's old name) to `~/.afk-sh`, automatically on first start.
 - Item levels use fixed tiers 0, 10, 25, 50, 75, 100, 125 … that follow the breakthrough pace (Normal stage s gives the tier at or below Lv 2(s − 1)), so gear from bosses and deeper stages can wait for the next breakthrough; stats still follow the stage. Fusing reads the source stage. `afk gallery` plays every skill effect.
 - Every active skill has its own battle effect in the large scene (meteors, chain lightning, ice prisons, vortexes, dragon breath, light pillars…), basic attacks look different per class, each monster family and named boss has its own attack, boss skills (quake, fire storm, night wave, rage) and element reactions are drawn, and critical hits flash. Weapons, rings and a few other items were renamed to match their heroes.
 - Skins have new names (Kim Long Hoàng Đế, Hắc Long Đế Quân, Lục Dực Thiên Sứ…). Portraits take the colour of the worn weapon, armour, helmet and off-hand by rarity (Legendary and Mythic shimmer), heroes swing their weapon every few seconds, and heroes, monsters, bosses and pets are shaded with light from above, bright horns and glowing eyes. `afk gallery --html` writes an animated page.

@@ -9,12 +9,26 @@ from pathlib import Path
 
 from afk_sh import arena, loot
 
+LEGACY_HOME = Path.home() / ".eclipse-idle"  # the game's old name
+
+
+def default_home():
+    """~/.afk-sh, moving the old ~/.eclipse-idle there the first time."""
+    home = Path.home() / ".afk-sh"
+    if not home.exists() and LEGACY_HOME.is_dir():
+        try:
+            LEGACY_HOME.rename(home)
+        except OSError:
+            return LEGACY_HOME
+    return home
+
+
 HOME = Path(
     os.environ.get("AFK_HOME")
     or os.environ.get("TERMINUS_HOME")
     or os.environ.get("SHELLBOUND_HOME")
     or os.environ.get("ECLIPSE_HOME")
-    or Path.home() / ".eclipse-idle"
+    or default_home()
 )
 from afk_sh import config, forge, kits, talents
 

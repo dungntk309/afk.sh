@@ -47,7 +47,7 @@ Mỗi món dành cho một tướng. Vũ khí cộng ATK, áo cộng HP và nh�
 - Màu mặc định: tiêu đề vàng, phím xanh, mỗi tướng một màu, độ hiếm theo màu. Dùng `--theme monochrome` hoặc biến `NO_COLOR` để tắt.
 - Cửa sổ từ 40 × 5 dùng được menu. Khuyến nghị 72 × 21 để xem đội hình và so đồ. Từ 12 dòng sẽ có hoạt cảnh ASCII. Dưới 5 dòng chỉ hiện trạng thái, cần kéo cao để quản lý.
 
-Save tự động sau thao tác, mỗi 10 giây và khi thoát tại `~/.eclipse-idle/party.json`. Muốn tạo đội riêng chạy `AFK_HOME=~/.afk-second afk`. Không mở đồng thời hai cửa sổ dùng chung save.
+Save tự động sau thao tác, mỗi 10 giây và khi thoát tại `~/.afk-sh/party.json` (thư mục cũ `~/.eclipse-idle` được tự chuyển sang khi mở game lần đầu). Muốn tạo đội riêng chạy `AFK_HOME=~/.afk-second afk`. Không mở đồng thời hai cửa sổ dùng chung save.
 
 Chạy kiểm thử với Python 3.11 trở lên bằng `python3 -m unittest -v`.
 

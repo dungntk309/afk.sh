@@ -57,6 +57,6 @@ Status, inventory, statistics, expedition queries and `afk tmux` read a projecte
 
 ## Saves and distribution
 
-The original save directory is preserved at `~/.eclipse-idle/`. Set `AFK_HOME` for a separate profile. Back up with `afk backup`. The first write with a pre-1.1 save makes a versioned backup. The current encounter can restart once during migration.
+Saves live in `~/.afk-sh/`. A save folder from the game's old name, `~/.eclipse-idle/`, is moved there on first start. Set `AFK_HOME` for a separate profile. Back up with `afk backup`. Loading an older save makes a versioned backup first.
 
 This repository is private. No distribution license has been selected.
