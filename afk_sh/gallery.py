@@ -68,6 +68,32 @@ def pet_block(k, evolved, t=T):
     return [*rows, label(name + (" ✦" if evolved else ""), showcase.W, (tint, True))]
 
 
+PANEL = 40  # width of a skill demo
+
+
+def skill_panel(h, sid, p):
+    """One skill played on a small stage: the hero on the left, its targets on the right."""
+    from afk_sh import kits, vfx
+
+    skill = kits.skill(h, sid)
+    st = bigscene.Stage(PANEL)
+    hero = config.heroes[h]
+    for y, row in enumerate(hero["sprite"]):
+        st.put(3 + y, 1, row, (c.HERO[h], True))
+    beast = config.monsters[0]
+    count = {"one": 1, "two": 2}.get(skill["target"], 3)
+    spots = [(24, 5), (30, 5), (36, 5)][:count]
+    for x, y in [(24, 5), (30, 5), (36, 5)]:
+        for dy, row in enumerate(beast["sprite"]):
+            st.put(y - 1 + dy, x - 2, row, beast.get("color", 180))
+    ctx = vfx.Ctx(st, p, (3, 5), spots, [(3, 5)], (19, PANEL - 1), h * 7 + int(sid[1:]))
+    for name, params in vfx.SKILLS[skill["name"]]:
+        vfx.P[name](ctx, **params)
+    rows = [(str(line), list(line.colors)) for line in st.lines()[: vfx.GROUND + 2]]
+    rows = [(text.ljust(PANEL + 1), tints + [None] * (PANEL + 1 - len(tints))) for text, tints in rows]
+    return [*rows, label(f"{hero['name']} · {skill['name']}", PANEL + 1, (c.HERO[h], True))]
+
+
 def chunks(items, n):
     return [items[i : i + n] for i in range(0, len(items), n)]
 
@@ -121,6 +147,11 @@ def render(width=None, t=T):
                 )
         for group in chunks(blocks, per):
             out += row_of(group) + [""]
+    out.append(heading("HIỆU ỨNG CHIÊU · 60 chiêu, mỗi chiêu một hiệu ứng"))
+    p = ((t - T) / (FRAMES * STEP) * 2) % 1 if t != T else 0.5
+    panels = [skill_panel(h, f"a{n}", p) for h in range(len(config.heroes)) for n in range(6)]
+    for group in chunks(panels, max(1, width // (PANEL + 3))):
+        out += row_of(group, 2) + [""]
     out.append(heading("THÚ ĐỒNG HÀNH · thường và tiến hóa (Lv10)"))
     blocks = [b for k in range(len(e.PETS)) for b in (pet_block(k, False, t), pet_block(k, True, t))]
     for group in chunks(blocks, per):

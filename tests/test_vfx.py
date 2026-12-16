@@ -27,5 +27,29 @@ class Effects(unittest.TestCase):
                 self.assertEqual(len(st.lines()), bigscene.ROWS)
 
 
+class GearLevel(unittest.TestCase):
+    def test_item_level_follows_breakthrough_pace(self):
+        from afk_sh import engine as e
+
+        self.assertEqual(e.need_level(1), 1)
+        self.assertEqual(e.need_level(30), 58)  # a stage-30 hero is about Lv60
+        self.assertEqual(e.need_level(150), 248)
+        for s in (1, 2, 30, 99, 100, 101, 150):
+            self.assertEqual(e.stage_of(e.need_level(s)), max(1, s) if s > 1 else 1)
+        item = e.roll(25, 2, target=(0, 0))
+        self.assertEqual(item[4], 48)
+
+
+class GallerySkills(unittest.TestCase):
+    def test_gallery_shows_skill_effects(self):
+        import re
+
+        from afk_sh import gallery
+
+        text = re.sub(r"\x1b\[[0-9;]*m", "", "\n".join(gallery.render(130)))
+        self.assertIn("HIỆU ỨNG CHIÊU", text)
+        self.assertIn("Sora · Thiên thạch", text)
+
+
 if __name__ == "__main__":
     unittest.main()

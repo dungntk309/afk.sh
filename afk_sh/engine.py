@@ -930,7 +930,7 @@ def fuse_items(g, index, indices=None):
     if len(same) < 2:
         return f"Cần 3 món {NAMES[i[1]][i[0]]} {RARITY[i[2]]} chưa khóa • đang có {len(same) + 1}"
     parts = [g["bag"][n] for n in [index] + same]
-    level = max(x[4] for x in parts)
+    level = max(forge.meta(x).get("source_level") or stage_of(x[4]) for x in parts)
     rng = random.Random(f"{g['seed']}/fuse/{g['kills']}/{len(g['bag'])}")
     new = roll(level, 0, target=(i[0], i[1]), rng=rng)
     rarity = i[2] + 1
@@ -1261,6 +1261,16 @@ def rune(g, i):
     return RUNES[i] + " +1"
 
 
+def need_level(s):
+    """Hero level an item from stage s asks for: Normal stage s ≈ Lv 2s, which is where a
+    hero sits after the breakthrough for that stage; harder stages add one level each."""
+    return max(1, 2 * (s - 1)) if s <= 100 else s + 98
+
+
+def stage_of(level):
+    return level // 2 + 1 if level <= 198 else level - 98
+
+
 def drop_level(s, boss=False, rng=random):
     if boss and rng.random() < 0.2:
         return s + 5
@@ -1290,7 +1300,7 @@ def roll(s, t, heroes=4, target=None, boss=False, rng=random):
     value = max(1, round((2 + rarity * 2) * scale * rng.uniform(0.8, 1.2)))
     kind = rng.choice(POOL[slot])
     value = main_value(kind, slot, value)
-    i = loot.enrich([h, slot, rarity, value, s], rng)
+    i = loot.enrich([h, slot, rarity, value, need_level(s)], rng)
     forge.attach(i, CHEST[t] + " • " + ZONE[((source - 1) // 10) % 10])
     forge.meta(i)["main"] = kind
     forge.meta(i)["source_level"] = source

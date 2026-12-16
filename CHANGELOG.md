@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Item level requirements follow the breakthrough pace (Normal stage s asks for about Lv 2s, harder stages s + 98), so gear from bosses and deeper stages waits for the next breakthrough. Fusing reads the source stage. `afk gallery` plays every skill effect.
 - Every active skill has its own battle effect in the large scene (meteors, chain lightning, ice prisons, vortexes, dragon breath, light pillars…), basic attacks look different per class, each monster family and named boss has its own attack, boss skills (quake, fire storm, night wave, rage) and element reactions are drawn, and critical hits flash. Weapons, rings and a few other items were renamed to match their heroes.
 - Skins have new names (Kim Long Hoàng Đế, Hắc Long Đế Quân, Lục Dực Thiên Sứ…). Portraits take the colour of the worn weapon, armour, helmet and off-hand by rarity (Legendary and Mythic shimmer), heroes swing their weapon every few seconds, and heroes, monsters, bosses and pets are shaded with light from above, bright horns and glowing eyes. `afk gallery --html` writes an animated page.
 - Named bosses with their own art: the daily boss changes by weekday (Viêm Ma Vương, Băng Hậu, Lôi Thần, Thiên Kỵ Sa Ngã; Fri–Sun follows the chosen element), the rune dungeon has Cự Nhân Phù Văn and the seal dungeon Bát Kỳ Xà Vương. Replays use the large battle scene on tall terminals. `afk gallery` prints every boss, skin and pet in colour.
