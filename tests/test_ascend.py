@@ -199,12 +199,12 @@ class Onboarding(unittest.TestCase):
         g = e.new()
         self.assertNotIn("dungeon", pg.menu_of(g))
         self.assertIn("skill", pg.menu_of(g))
-        onboard.announce(g, 9, 10)
-        g["record"] = 10
+        onboard.announce(g, 19, 20)
+        g["record"] = 20
         self.assertIn("dungeon", pg.menu_of(g))
         self.assertEqual(pg.badge(g, "dungeon"), "✦ ")
         self.assertTrue(any("Mở tính năng: Hầm ngục" in m for m in g["log"]))
-        self.assertEqual(onboard.next_open(g, pg.MENU)[1], 12)
+        self.assertEqual(onboard.next_open(g, pg.MENU)[1], 30)
 
     def test_tutorial_waits_for_each_action(self):
         from afk_sh import onboard

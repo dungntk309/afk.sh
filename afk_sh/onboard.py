@@ -8,11 +8,11 @@ from afk_sh import engine as e
 OPEN_AT = {
     "skill": 0, "ascend": 0, "stage": 0, "quest": 0, "album": 0, "wardrobe": 0, "reset": 0,
     "tower": 5, "daily": 5, "stars": 5,
-    "pets": 8, "wheel": 8, "shop": 8,
-    "dungeon": 10, "trip": 10, "vault": 10, "alchemy": 10,
-    "codex": 12, "feats": 12, "badges": 12, "report": 12,
-    "ruins": 15, "runebag": 15, "world": 15,
-    "rush": 20, "mirror": 20, "orders": 20, "sets": 20,
+    "pets": 10, "wheel": 10, "shop": 10,
+    "dungeon": 20, "runebag": 20, "trip": 20, "vault": 20,
+    "codex": 30, "feats": 30, "badges": 30, "report": 30, "alchemy": 30,
+    "ruins": 45, "world": 45,
+    "rush": 60, "mirror": 60, "orders": 60, "sets": 60,
 }  # fmt: skip
 
 # One short guide per feature, shown when it opens.
@@ -130,7 +130,7 @@ STEPS = [
     ),
     (
         "Bấm M để mở menu hoạt động",
-        "Nhiệm vụ mở thêm tướng. Hoạt động mở dần khi qua ải 5, 8, 10, 12, 15, 20.",
+        "Nhiệm vụ mở thêm tướng. Hoạt động mở dần khi qua ải 5, 10, 20, 30, 45, 60.",
         lambda g, m: m == "m",
     ),
 ]

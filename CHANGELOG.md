@@ -1,9 +1,13 @@
 # AFK.sh changes
 
+## 1.3.1 · 2026-12-16
+
+- Activities now open over about five days: stage 5 (Tháp, Boss ngày, Tăng sao), 10 (Thú, Vòng quay, Cửa hàng xu), 20 (Hầm ngục, Rune, Viễn chinh, Săn kho báu), 30 (Sổ quái, Thành tựu, Danh hiệu, Thống kê, Giả kim), 45 (Di tích cổ, Boss tuần) and 60 (Boss Rush, Đấu gương, Chiến thuật, Đội hình lưu).
+
 ## 1.3.0 · 2026-12-16
 
 - A seven-step tutorial for new saves runs along the bottom of every screen: each step names the key, says what it does and waits until the player has done it.
-- Activities open with stage records (5, 8, 10, 12, 15, 20) instead of all at once. New ones carry a ✦ mark, a log line announces them, and opening one shows a short guide. The menu shows what opens next.
+- Activities open with stage records (5, 10, 20, 30, 45, 60, about five days of light play) instead of all at once. New ones carry a ✦ mark, a log line announces them, and opening one shows a short guide. The menu shows what opens next.
 - The home journey lists the last half hour and the newest events with icons (bosses, chests, levels, keys, badges, unlocks); taller windows show more, and the hidden-battle home has a log section.
 - Breakthrough materials are renamed: region seals are Huy hiệu, element seals Tinh chất, and the seal dungeon Đền Huy hiệu. The rune giant is Cự Nhân Rune.
 - Gem sockets are gone; gems in old saves turn into ★3 runes of the same stat. Runes are the only thing that sockets into gear.

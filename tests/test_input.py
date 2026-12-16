@@ -49,7 +49,7 @@ class Input(unittest.TestCase):
         self.assertEqual(ui.pick(lines, 5, 1, 0), (0, True))
         self.assertIsNone(ui.pick(lines, 5, 3, 0))
         g = e.new()
-        g["record"] = 30  # the wheel opens at stage 5
+        g["record"] = 30  # the wheel opens at stage 10
         menu = ui.pg.panel(g, "m", 0, 0, 24, 96)
         row = next(n for n, v in enumerate(menu) if "Vòng quay" in v)
         col = menu[row].index("Vòng quay")
