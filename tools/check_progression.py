@@ -5,7 +5,7 @@ from random import Random
 from time import perf_counter
 from timeit import timeit
 
-from afk_sh import arena, catalog, daily, endgame, panels, ui
+from afk_sh import arena, catalog, daily, endgame, kits, panels, ui
 from afk_sh import engine as e
 
 
@@ -49,6 +49,25 @@ def main():
     for hard in (False, True):
         total, wins, risky = sweep(g, hard)
         print(f"hard={hard} starter wins {wins}/{total} (forest {wins - risky}, risky {risky})")
+    # A separate fixture for the actual unlock stage. Keep the original control.
+    g = e.new()
+    g.update(
+        record=45,
+        level=[90] * len(e.HERO),
+        breaks=[8] * len(e.HERO),
+        team=[0, 1, 2],
+        owned=[0, 1, 2],
+        books=1000,
+    )
+    rng = Random(13)
+    for hero in g["team"]:
+        kits.auto(g, hero)
+        for slot in range(len(e.SLOT)):
+            g["gear"][hero][slot] = e.roll(45, 3, target=(hero, slot), rng=rng)
+    for hard in (False, True):
+        total, wins, risky = sweep(g, hard)
+        print(f"hard={hard} stage 45 fixture Lv90 wins {wins}/{total} (risky {risky})")
+    g = e.new()
     rng = Random(3)
     for n in (299, 300, 2000):
         g["bag"] = [e.roll(1, 2, target=(0, 0), rng=rng) for _ in range(n)]

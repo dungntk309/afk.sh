@@ -557,9 +557,9 @@ def card(g, j, w, h, pick=0):
     ]
     art, _ = battle_view.look(g, hero)
     pct = e.xp_progress(g, hero)
-    skin = g["skin"][hero]
+    skin = e.appearance(g, hero)
     look = events.SKINS[skin]["name"] if skin is not None else "Mặc định"
-    pet = e.PETS[g["pet"]] if g["pet"] >= 0 else "—"
+    pet = e.pet_name(g, g["pet"]) if g["pet"] >= 0 else "—"
     from afk_sh import arena, kits, talents
 
     mastery = talents.mastery_level(g["mastery"][hero])

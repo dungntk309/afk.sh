@@ -45,6 +45,7 @@ def parse(argv):
         choices=config.themes,
         default="monochrome" if os.environ.get("NO_COLOR") else "color",
     )
+    parser.add_argument("--effects", choices=["low", "normal", "ultra"], help="Mức hiệu ứng trận")
     parser.add_argument("--speed", type=int, choices=[1, 2, 4], default=1)
     sub = parser.add_subparsers(dest="command")
     for name in ["collect", "inventory", "boss", "stats", "tmux", "backup", "status"]:
@@ -196,7 +197,9 @@ def main(argv=None):
         g["hardcore"] = args.hardcore
         before = e.snapshot(g)
         e.sync(g, time.time())
-        g["_away"] = e.away(before, g)
+        summary = e.away(before, g)
+        if summary and cmd is None:
+            g["_away"] = (summary, before)
         if g["fallen"]:
             e.save(g)
             print("Hardcore • Đội đã ngã xuống. Xem afk --hardcore stats.")

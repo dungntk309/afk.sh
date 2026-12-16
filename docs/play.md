@@ -4,7 +4,12 @@ The three heroes share a formation. HP, mana, cooldowns, attacks and status effe
 
 | Input | Action |
 | --- | --- |
-| C, Enter | Transfer pending gold, experience and chests to storage |
+| C | Collect pending chests and coins. Gold and XP enter the wallet automatically. |
+| Y | Switch battle effects between low, normal and ultra |
+| K, P / T | Preview the selected skill / try a practice party |
+| K, 1–4 | Inspect a branch, choose with arrows, Enter to commit or Esc to cancel |
+| M, Tủ đồ | P preview, X appearance only, T team outfits, Enter appearance and stats |
+| M, Thú đồng hành | P compare evolution, Enter perform the priced action |
 | I, 1 / 2 / 3 | Open one, ten or all chests |
 | G, arrows | Compare gear, team power and simulated boss DPS |
 | E / S in inventory | Equip upgrades / permanently salvage eligible items |

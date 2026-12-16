@@ -2,6 +2,22 @@
 
 Chạy `afk` trong Terminal hoặc `./afk` tại thư mục này. Game dùng Python 3 trên macOS, không cần mạng hay thư viện ngoài. Dùng bộ gõ ABC nếu phím tắt bị bộ gõ tiếng Việt giữ lại.
 
+## Những phím mới trong 1.6.0
+
+**Thử ngay** bằng `./afk --effects ultra` ở 112×34. Nhấn **Y** ở trận chính để đổi mức và lưu lựa chọn. Low giản lược cảnh và hiệu ứng, Normal giữ hiệu ứng chiêu, Ultra thêm hạt chuyển động từng vùng. `--no-animation` tắt chuyển động và đưa thử thách tới kết quả.
+
+| Màn hình | Thao tác |
+|---|---|
+| Kỹ năng **K** | **P** xem chiêu và cấp tiếp theo. **1–4** mở từng nhánh, **← →** xem các lựa chọn, **Enter** chốt, **Esc** hủy. Chọn lần đầu miễn phí. Đổi nhánh đã chọn mất 1 ngọc. |
+| Hoàn điểm | Chọn dòng cuối trong K, nhấn **Enter** xem giá rồi **Enter** xác nhận. Hoàn điểm xóa các nhánh đã chọn và tốn 60 bụi. Sách và ngọc đã dùng không được trả lại. |
+| Phòng tập **K → T** | **↑ ↓** chọn ô, **← →** đổi tướng trong số đã sở hữu, **E** đổi hệ thử, **K** chọn chiêu, **[ ]** đổi ải. **Enter** đánh boss, **F** tua, **Esc** về. Phòng tập dùng bản sao đội, không thu phí hay trả thưởng. Trận AFK thật vẫn chạy. |
+| Tủ đồ | **P** thử cả skin chưa có, **← →** đổi cảnh nếu đủ rộng. **X** đổi riêng ngoại hình. **T** thử bộ Hộ vệ băng hoặc Thiên giới, giữ dáng hiện tại nếu thiếu skin. **Enter** ở danh sách mặc cả skin lẫn chỉ số và bỏ màu bộ của tướng đó. |
+| Thú đồng hành | **P** xem hai dạng và thay đổi chỉ số đội. Chọn thú đã có miễn phí. Nhận thú thường tốn 4 bụi, nâng thú đang theo tốn 4 × cấp mới. Khi thú theo đội đạt Lv10, Hộ chủ hồi 5% HP tối đa cho một tướng còn sống bị đánh xuống mức 50% HP trở xuống, một lần mỗi trận. |
+
+**Thử combo đầu tiên** trong phòng tập bằng cách chọn Bram, nhấn E để thử Lửa và giữ Iris hệ Sét. Hai hệ đánh cùng địch trong 2 giây kích hoạt Phá giáp. Lửa và Băng gây Sốc nhiệt, Băng và Sét gây Tê cóng. Xem kết quả để biết combo nào đã xuất hiện.
+
+Sau ít nhất 5 phút vắng mặt, màn trở về liệt kê tiền, EXP, rương theo phẩm, cấp tướng và mốc mới. Nhấn **C** nhận rương và xu. Phẩm trang bị được xác định khi mở rương. Khi nhận đồ Huyền thoại hoặc Thần thoại, nhấn **Enter** để xem danh sách ngay.
+
 ## Ẩn cảnh đánh nhau, giữ menu
 
 Bấm **J** để ẩn hoặc hiện cảnh đánh nhau. Game ghi nhớ lựa chọn này trong hồ sơ. Màn hình vẫn có ải, thu nhập, thanh phím và các menu. Đội vẫn kiếm thưởng. Nếu chỉ muốn ẩn trong lần mở này, chạy `./afk --hide-battle`. **V** chuyển sang một dòng, bấm lại để về giao diện trước.

@@ -73,6 +73,29 @@ def render(
             summary = ["", *summary, ""]
         if len(summary) > h - 2:
             summary = summary[: max(0, h - 3)] + ["  L xem đủ quà trong nhật ký"]
+        if not show_all and w >= 48 and h >= len(summary) + 16:
+            from afk_sh import engine as e
+            from afk_sh import events, showcase
+
+            skin = next(
+                (s for s in events.SKINS if top.startswith("Skin ") and s["name"] in top), None
+            )
+            pet = next(
+                (
+                    i
+                    for i, name in enumerate(e.PETS)
+                    if name in top and ("THÚ" in top or "TIẾN HÓA" in top)
+                ),
+                None,
+            )
+            art = None
+            if skin:
+                art = showcase.hero(e.HERO.index(skin["hero"]), skin["id"], t, skin["rarity"])
+            elif pet is not None:
+                art = showcase.pet(pet, "TIẾN HÓA" in top and t >= SPIN + 0.7, t)
+            if art:
+                for text, colors in reversed(showcase.framed(art, c.TITLE)):
+                    summary.insert(0, c.Painted("  " + text, [None, None] + colors))
         return [title, *summary, again][:h]
     if h < 17 or w < 70:
         visible = min(n, (h - 3) // 2 * 2)

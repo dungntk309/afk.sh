@@ -440,15 +440,12 @@ def rows(g, m, h, *, wide=True):
         )
     if m == "wardrobe":
         looks = every_skin(h)
-        worn = g["skin"][h]
+        worn = e.appearance(g, h)
         opts = ["Mặc định" + ("  ✓ đang mặc" if worn is None else "")]
         for s in looks:
             if s["id"] not in g["skins"]:
-                where = (
-                    "Vòng quay"
-                    if s["rarity"] == 2 and s["hero"] in ("Lyra", "Vex")
-                    else (f"Cửa hàng {[3, 6, 12][s['rarity']]} xu / Vòng quay")
-                )
+                price = next((v for _, v, action in shop(g) if action == ("skin", s["id"])), None)
+                where = "Vòng quay" if price is None else f"Cửa hàng {price} xu / Vòng quay"
                 state = f"  🔒 {where}"
             else:
                 state = "  ✓ đang mặc" if worn == s["id"] else ""
@@ -465,7 +462,7 @@ def rows(g, m, h, *, wide=True):
             opts,
             [
                 *[f"      {row}" for row in art],
-                "← → đổi tướng • Enter mặc skin • S nâng sao",
+                "Enter mặc cả hai · X chỉ đổi dáng · P xem · S sao · T bộ",
                 f"Sao {'★' * g['stars'][h]}{'☆' * (MAX_STARS - g['stars'][h])}   "
                 f"Mảnh {g['shards'][h]}/{SHARDS}   (+5% ATK và HP mỗi sao)",
                 "Danh hiệu: "
@@ -501,6 +498,8 @@ def act(g, m, j, h):
         looks = every_skin(h)
         if j and looks[j - 1]["id"] not in g["skins"]:
             return "Chưa có skin này • mua ở Cửa hàng xu hoặc quay Vòng quay"
+        g.setdefault("appearance", {}).pop(str(h), None)
+        g.get("uniform", {}).pop(str(h), None)
         g["skin"][h] = None if j == 0 else looks[j - 1]["id"]
         e.changed(g)
         return "Đã đổi skin • hiệu lực trận sau"

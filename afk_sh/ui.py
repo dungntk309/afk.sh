@@ -14,8 +14,8 @@ import unicodedata
 
 from afk_sh import engine as e
 from afk_sh import events as ev
+from afk_sh import kits, studio, wheel
 from afk_sh import progress as pg
-from afk_sh import wheel
 from afk_sh.replay import Replay
 
 ESC = "\033["
@@ -133,6 +133,12 @@ def buttons(lines):
 
 def pick(lines, x, y, j, m="", g=None):
     """Map a click on a list row to a list position. Returns (position, same row?) or None."""
+    if m in ("skill", "wardrobe", "pets") and any(hasattr(v, "choice") for v in lines):
+        if 0 <= y < len(lines):
+            n, edge = getattr(lines[y], "choice", (None, 0))
+            if n is not None and 0 <= x < edge:
+                return n, False
+        return None
     lines = [str(v) for v in lines]
     if m == "m":
         shown = pg.menu_of(g) if g is not None else pg.MENU
@@ -166,7 +172,7 @@ def pick(lines, x, y, j, m="", g=None):
     for n in range(top + step, y + step, step) if y != top else []:
         if not row(lines[n]):
             return None
-    return j + (y - top), y == top
+    return j + (y - top), y == top and m not in ("skill", "pets", "wardrobe")
 
 
 def cells(s):
@@ -287,6 +293,8 @@ def menu(g, m, j, results, window=20):
             "  C           nhận rương tích được khi vắng (vàng, EXP tự vào ví)",
             "  H → P       đột phá khi tướng dừng ở Lv10, 20, 30 …",
             "  M           mọi hoạt động · ● có việc  ✓ xong  × khóa",
+            "  K → P xem chiêu · K → T phòng tập · Y đổi hiệu ứng",
+            "  Tủ đồ: P thử, X đổi dáng, T bộ đội · Thú: P xem tiến hóa",
             "TRẬN ĐẤU",
             "  J ẩn/hiện trận, giữ menu · V một dòng · B đánh boss ngay",
             "  A bật/tắt tự vượt ải · F chọn ải farm",
@@ -468,6 +476,15 @@ def style(lines, args, w):
 
 
 def loop(g, args):
+    previous = colors.STILL
+    colors.STILL = args.no_animation
+    try:
+        play(g, args)
+    finally:
+        colors.STILL = previous
+
+
+def play(g, args):
     m = ""
     j = 0
     results = []
@@ -485,6 +502,9 @@ def loop(g, args):
     guide = False
     activities = ["m", "confirm"] + pg.PAGES
     replay = None
+    dialog = None
+    reveal = None
+    effects = getattr(args, "effects", None) or g.get("effects", "normal")
     menu_index = 0
     info_page = 0
     back = []
@@ -500,6 +520,10 @@ def loop(g, args):
     saved = time.monotonic()
     previous = time.time() - g["stamp"]
     summary = g.pop("_away", "")
+    welcome = []
+    if isinstance(summary, tuple):
+        summary, before = summary
+        welcome = studio.welcome(g, before)
     if summary:
         note, until = " " + summary, saved + 15
     elif previous > 60:
@@ -521,6 +545,7 @@ def loop(g, args):
             dims = (w, h)
             sys.stdout.write(ESC + "2J")
         view = cache.view(g)
+        view.update(effects=effects, _still=args.no_animation)
         order = cache.order(view) if m == "i" else []
         limit = {
             "worn": N * e.roster(g),
@@ -544,17 +569,25 @@ def loop(g, args):
         j = max(0, min(j, limit - 1))
         if w < 40 or h < 5:
             lines = [compact(g)] if not m else ["Cần 40 cột × 5 dòng • Esc quay lại"]
+        elif dialog:
+            if isinstance(dialog, studio.Practice):
+                lines = dialog.render(view, w, h, now)
+            else:
+                lines = dialog.render(view, w, h, 0.86 if args.no_animation else now % 1.6)
+            colors.LIVE[0] = not args.no_animation
         elif m == "worn" and guide:
             lines = panels.stat_sheet(view, j, w, h, info_page)
         elif m == "replay":
             lines = replay.render(now, w, h)
+            if args.no_animation or hidden:
+                lines[-1] = lines[-1].replace("R xem lại  ", "")
         elif m == "forge":
             lines = panels.forge_view(g, focus, forge.options(focus), j, w, h)
         elif m == "spin":
             if spun[3] == "daily":
                 lines = wheel.render(
                     spun[0],
-                    now - spun[1],
+                    wheel.SPIN + 1 if args.no_animation else now - spun[1],
                     g["coins"],
                     w,
                     h,
@@ -567,7 +600,13 @@ def loop(g, args):
                     show_all=True,
                 )
             else:
-                lines = wheel.render(spun[0], now - spun[1], g["coins"], w, h)
+                lines = wheel.render(
+                    spun[0],
+                    wheel.SPIN + 1 if args.no_animation else now - spun[1],
+                    g["coins"],
+                    w,
+                    h,
+                )
         elif m == "grid":
             lines = catalog.grid(g, j, grid_rarity, w, h)
         elif m == "filters":
@@ -577,7 +616,7 @@ def loop(g, args):
             if m in pg.PAGES:
                 if guide:
                     lines = pg.guide(view, m, hero, j, w, h, data)
-                if m not in g["guides"] and not guide:
+                if m not in g["guides"] and not guide and now >= until:
                     g["guides"].append(m)
                     note = "? " + pg.HINTS.get(m, "Đồ đặc trưng tăng vàng cho cả đội")
                     until = now + 5
@@ -595,14 +634,34 @@ def loop(g, args):
             lines = combat(view, w, h, args.speed, args.no_animation)
         from afk_sh import onboard
 
-        done = onboard.check(g, m)
+        done = "" if dialog else onboard.check(g, m)
         if done:  # keep the game's own message and add the tutorial's
             note = (note.rstrip() + " · " if now < until and note.strip() else " ") + done
             until = now + 4
-        if now < until and h > len(lines) and (m or not (forced or collapsed)):
-            lines.append(" " + note)
-        guide_line = onboard.banner(g, w) if not (forced or collapsed) and h >= 8 else ""
-        if guide_line:
+        if welcome and now >= until:
+            welcome = []
+        if welcome and not m and not (forced or collapsed) and now < until and h >= 10:
+            lines = welcome[: h - 2] + [" C nhận rương  I kho  Esc đóng"]
+            note = ""
+        card = False
+        if reveal and not dialog and m == reveal.page and now < reveal.end:
+            card = reveal.page in ("o", "i", "forge") and reveal.rare and h >= 10 and w >= 48
+            reveal.draw(lines, w, h, now, args.no_animation)
+            colors.LIVE[0] = not args.no_animation
+        if not dialog and note and now < until and (m or not (forced or collapsed)):
+            if h > len(lines):
+                lines.append(" " + note)
+            elif (
+                len(lines) >= 3
+                and not card
+                and not welcome
+                and (m in ("album", "book", "skill", "pets", "wardrobe") or "LC " in note)
+            ):
+                lines[-2] = " " + note
+        guide_line = (
+            onboard.banner(g, w) if not dialog and not (forced or collapsed) and h >= 8 else ""
+        )
+        if guide_line and not welcome and not card:
             painted = colors.Painted(guide_line, [(colors.TITLE, True)] * len(guide_line))
             if h > len(lines):
                 lines.append(painted)
@@ -627,13 +686,23 @@ def loop(g, args):
         old = lines
         k = key(
             0.12
-            if m in ("spin", "replay")
-            or colors.LIVE[0]
-            or (not m and not hidden and not collapsed and not forced)
+            if not args.no_animation
+            and (
+                m in ("spin", "replay")
+                or colors.LIVE[0]
+                or (not m and not hidden and not collapsed and not forced)
+            )
             else 0.55
         )
         if not k:
             continue
+        reveal = None
+        if card and k not in ("q", "z", "\x03") and not (m == "o" and k == "e"):
+            tab = None
+            continue
+        if welcome:
+            welcome = []
+            until = 0
         if k != "d" and not k.startswith("click:"):
             info_page = 0
         if k.startswith("click:"):
@@ -642,6 +711,8 @@ def loop(g, args):
             k = next((b[3] for b in shown if b[0] == y and b[1] <= x < b[2]), "")
             tab = None
             if not 0 <= y < len(plain):
+                continue
+            if dialog and not k:
                 continue
             if not k and m == "grid" and 0 < y < len(plain) - 2:
                 selected = next((n for n, line in enumerate(plain) if line.startswith(" › ")), None)
@@ -695,6 +766,23 @@ def loop(g, args):
         if k in ("q", "z", "\x03"):
             break
         enter = k in ("\r", "\n", " ")
+        if dialog:
+            if w < 40 or h < 5:
+                if k == "\x1b":
+                    dialog = None
+                continue
+            response = (
+                dialog.handle(k, time.monotonic(), args.no_animation or hidden)
+                if isinstance(dialog, studio.Practice)
+                else dialog.handle(k, g)
+            )
+            if response is not None:
+                dialog, tab = None, None
+                note, until = response, now + 4 if response else 0
+                if response:
+                    cache.reset()
+                    e.save(g)
+            continue
         if enter and (m in ("replay", "spin") or m in pg.BATTLES):
             at = time.monotonic()
             gap, last_enter = at - last_enter, at
@@ -707,6 +795,41 @@ def loop(g, args):
             guide = False
             until = 0
             continue
+        if not m and k == "y":
+            modes = ("low", "normal", "ultra")
+            effects = modes[(modes.index(effects) + 1) % 3]
+            g["effects"] = effects
+            note, until = "Hiệu ứng · " + effects.upper() + " · Y đổi", now + 3
+            e.save(g)
+            continue
+        if m in ("skill", "pets", "wardrobe") and w >= 40 and h >= 5:
+            if m == "skill":
+                ids = kits.ids(hero)
+                if k == "t":
+                    dialog = studio.Practice(view)
+                elif k == "p" and j < len(ids):
+                    dialog = studio.Dialog("skill", hero, j)
+                elif enter and j == len(ids) + 1:
+                    dialog = studio.Dialog("reset", hero)
+                elif k in ("1", "2", "3", "4") and j < len(ids) and ids[j].startswith("a"):
+                    tier = int(k) - 1
+                    sid = ids[j]
+                    if kits.level(g, hero, sid) >= kits.TIERS[tier] and (
+                        tier != 3 or kits.reborn(g, hero)
+                    ):
+                        old_pick = pg.picks_of(g, hero, sid)[tier]
+                        dialog = studio.Dialog("branch", hero, j, tier, old_pick or 0)
+            elif k == "p":
+                dialog = studio.Dialog("pet" if m == "pets" else "skin", hero, j)
+            elif m == "wardrobe" and k == "t":
+                dialog = studio.Dialog("theme")
+            elif m == "wardrobe" and k == "x":
+                note, until = studio.outfit(g, hero, j), now + 3
+                e.save(g)
+                continue
+            if dialog:
+                tab, until = None, 0
+                continue
         if k == "?" and (m in pg.PAGES or m == "worn"):
             guide = True
             until = 0
@@ -761,7 +884,7 @@ def loop(g, args):
                 elif enter or k == "\x1b":
                     replay.done = True
                 continue
-            if k == "r":
+            if k == "r" and not args.no_animation and not hidden:
                 replay.speed = args.speed
                 replay.restart(time.monotonic())
             elif enter and replay.prizes:
@@ -778,7 +901,7 @@ def loop(g, args):
             until = 0
             continue
         if m == "spin" and k:
-            if time.monotonic() - spun[1] < wheel.SPIN:
+            if not args.no_animation and time.monotonic() - spun[1] < wheel.SPIN:
                 spun[1] -= wheel.SPIN  # skip to the result
                 continue
             source = spun[3]
@@ -885,11 +1008,18 @@ def loop(g, args):
                 continue
             msg = "Ô trống"
         elif m == "forge" and enter:
+            prev_rarity = focus[2]
             msg = forge.apply(g, focus, j)
+            if focus[2] > prev_rarity and focus[2] >= 4:
+                reveal = studio.loot_card([focus], now)
+                reveal.page = "forge"
             e.changed(g)
         elif m == "skill" and k in ("l", "1", "2", "3", "4"):
+            if j >= len(kits.ids(hero)):
+                continue
             msg = pg.skill_act(g, hero, j, k)
-            e.changed(g)
+            if k == "l":
+                e.changed(g)
         elif k == "k" and m == "i":
             msg = e.fuse_keys(g)
         elif k in ("m", "k"):
@@ -948,7 +1078,9 @@ def loop(g, args):
                 msg = "Chưa có rương chờ nhận · vàng và EXP tự vào ví"
         elif k == "e" and m in ("", "h", "worn"):
             power = e.team_cp(g)
-            msg = e.equip_best(g) + f" · LC {power:,} → {e.team_cp(g):,}"
+            msg = (
+                e.equip_best(g) + f" · LC {power:,} → {e.team_cp(g):,} ({e.team_cp(g) - power:+,})"
+            )
         elif k == "\t" or (k in pages and not (m == "i" and k == "f")):
             if m in activities and k in ("h", "i"):
                 back.append((m, j, hero))
@@ -974,16 +1106,21 @@ def loop(g, args):
                 m = pg.menu_of(g)[min(j, len(pg.menu_of(g)) - 1)]
                 from afk_sh import onboard
 
+                until = 0
                 if onboard.fresh(g, m):
                     onboard.seen(g, m)
                     note, until = " ✦ " + onboard.TIPS.get(m, pg.HINTS.get(m, "")), time.monotonic() + 8
                 if m == "trip":
                     hero = next((i for i in e.owned(g) if i not in g["team"]), hero)
                 j = min(2, daily.done(g)) if m == "daily" else 0
-                until = 0
                 continue
             if m in ("album", "book"):
                 target = pg.destination(g, m, j, hero)
+                if target and not onboard.available(g, target[0]):
+                    need = onboard.OPEN_AT.get(target[0])
+                    note = f"Qua ải {need} để mở {pg.label(target[0])}"
+                    until = now + 3
+                    continue
                 if target:
                     back.append((m, j, hero))
                     m, j, hero = target
@@ -992,7 +1129,9 @@ def loop(g, args):
             battles = []
             if m == "daily":
                 daily.LAST.clear()
+            previous_pets, previous_skins = list(g["pets"]), len(g["skins"])
             msg = pg.act(g, m, j, hero, battles)
+            reveal = studio.acquired(g, m, previous_pets, previous_skins, now)
             cache.reset()
             if battles:
                 prizes = list(daily.LAST) if m == "daily" else []
@@ -1007,7 +1146,7 @@ def loop(g, args):
                     battles,
                     msg,
                     m,
-                    e.group(g, 3 if m == "tower" else 1),
+                    e.group(view, 3 if m == "tower" else 1),
                     time.monotonic(),
                     args.speed,
                     prizes,
@@ -1062,6 +1201,7 @@ def loop(g, args):
                 j = 0
                 m = "o"
                 detail = False
+                reveal = studio.loot_card(results, now)
                 msg = f"Mở {len(results)} món · E tự mặc"
                 recycled = len(results) - (len(g["bag"]) - bag_before)
                 if recycled:
@@ -1074,19 +1214,26 @@ def loop(g, args):
                 msg = "Không còn rương • đợi thêm hoặc đánh boss"
         elif m in ("g", "o", "i") and k == "e":
             power = e.team_cp(g)
-            msg = e.equip_best(g) + f" · LC {power:,} → {e.team_cp(g):,}"
+            msg = (
+                e.equip_best(g) + f" · LC {power:,} → {e.team_cp(g):,} ({e.team_cp(g) - power:+,})"
+            )
         elif m == "i" and k == "f":
+            old_count = len(g["bag"])
             msg = (
                 e.fuse_items(g, order[min(j, len(order) - 1)], set(order))
                 if order
                 else "Không có món phù hợp · T đổi lọc"
             )
+            if len(g["bag"]) < old_count and g["bag"][0][2] >= 4:
+                reveal = studio.loot_card([g["bag"][0]], now)
+                reveal.page = "i"
         elif m in ("g", "o", "i") and k == "s":
             msg = e.salvage(g, set(order) if m == "i" else None)
             m = "i" if m == "o" else m  # stay on the screen the player was on
             j = 0
         elif m == "g" and enter and g["bag"]:
-            msg = e.equip(g, j)
+            power = e.team_cp(g)
+            msg = e.equip(g, j) + f" · LC {e.team_cp(g):,} ({e.team_cp(g) - power:+,})"
         elif m == "h" and k == "s":
             back.append((m, j, hero))
             m, until = "stars", 0
@@ -1112,7 +1259,11 @@ def loop(g, args):
         elif m == "worn" and enter:
             found = panels.spares(g, e.owned(g)[j // N], j % N)
             if found:
-                msg = e.equip(g, found[min(spare, len(found) - 1)][0])
+                power = e.team_cp(g)
+                msg = (
+                    e.equip(g, found[min(spare, len(found) - 1)][0])
+                    + f" · LC {e.team_cp(g):,} ({e.team_cp(g) - power:+,})"
+                )
                 spare = 0
             else:
                 msg = "Túi không có món nào cho ô này"

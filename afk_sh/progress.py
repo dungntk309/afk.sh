@@ -757,6 +757,10 @@ def act(g, m, j, h, battles=None):
         n = g["pets"][j]
         if not n and j in e.PET_WHEEL:
             return e.PETS[j] + " chỉ có ở Vòng quay sự kiện"
+        from afk_sh import onboard
+
+        if not onboard.available(g, "pets") and (not n or g["pet"] == j):
+            return "Qua ải 10 để nhận và nâng thú"
         if not n or g["pet"] == j:
             if n >= 10:
                 return f"{e.pet_name(g, j)} đã tiến hóa tối đa"
@@ -766,7 +770,7 @@ def act(g, m, j, h, battles=None):
             g["pets"][j] += 1
         g["pet"] = j
         e.changed(g)
-        return e.PETS[j] + " đồng hành từ trận sau"
+        return f"{e.pet_name(g, j)} Lv{g['pets'][j]} · đồng hành từ trận sau"
     if m == "trip":
         if g["mission"]:
             who, seconds, route, s = g["mission"]
@@ -1151,10 +1155,20 @@ def panel(g, m, j, h, height, width=80, page=0, data=None):
         footer = " ←→ tướng  ↑↓ dòng  Enter đổi  Esc"
     elif m == "skill":
         footer = (
-            " Enter học  L lắp  123 sửa  ←→ đổi  Esc"
+            (
+                " Enter học  L lắp  1–4  P xem  T tập  Esc"
+                if width >= 44
+                else " Enter học  L lắp  P xem  T tập  Esc"
+            )
             if j < len(skill_ids(h))
             else " Enter dùng  ←→ đổi  Esc"
         )
+    elif m == "pets":
+        from afk_sh.showcase import pet_action
+
+        footer = " " + pet_action(g, j) + "  P xem  Esc"
+    elif m == "wardrobe":
+        footer = " Enter mặc  X dáng  T bộ  P xem  Esc"
     elif m == "confirm":
         footer = " Enter xác nhận lựa chọn  Esc hủy"
     if m == "stars":
@@ -1248,7 +1262,7 @@ def skill_rows(g, h):
     if j < len(ids):
         sid = ids[j]
         desc += skill_detail(g, h, sid)
-    desc.append("Enter học/nâng  L lắp/tháo  1–4 chọn nhánh  ← → đổi tướng")
+    desc.append("Enter nâng  L lắp  1–4 nhánh  P xem  T tập  ←→ tướng")
     return (
         f"Kỹ năng • {e.HERO[h]} Lv{g['level'][h]} • {kits.free(g, h)} điểm trống "
         f"/ {kits.points(g, h)}",
@@ -1276,7 +1290,7 @@ def skill_detail(g, h, sid):
     s = kits.skill(h, sid)
     lv = kits.level(g, h, sid)
     top = kits.cap(sid, g, h)
-    full = kits.cap(sid, g, h) if kits.reborn(g, h) else kits.cap(sid)
+    full = kits.cap(sid) + (5 * kits.reborn(g, h) if sid.startswith("a") else 0)
     st = kits.state(g, h)
     slot = (
         f"ô {st['act'].index(sid) + 1}"
@@ -1320,12 +1334,17 @@ def skill_detail(g, h, sid):
         cost = "1 điểm" + (f" + {books} sách" if books else "")
         out.append(f"Lv{lv} → {lv + 1}  {skill_preview(g, h, sid)}   ·   {cost}")
     elif lv:
-        out.append("Đã tối đa lúc này" + (" · đột phá để mở thêm" if top < full else ""))
+        out.append(
+            f"{e.HERO[h]} Lv{(top + 1) * 5} → chiêu tối đa Lv{top + 1}"
+            if top < full
+            else "Đã đạt cấp tối đa"
+        )
     return out
 
 
 def skill_page(g, h, j, width, height):
     """Two columns: the list on the left, the selected skill's tree on the right."""
+    from afk_sh import colors
     from afk_sh.ui import short
 
     title, opts, _ = skill_rows(g, h)
@@ -1356,8 +1375,17 @@ def skill_page(g, h, j, width, height):
         text, n = rows[y] if y < len(rows) else ("", None)
         text = ((" › " if n == j else "   ") + text) if n is not None else text
         r = right[y] if y < len(right) else ""
-        lines.append(short(text, left).ljust(left) + " │ " + r)
-    footer = " Enter +1 cấp   1–4 chọn nhánh   L lắp/tháo   ←→ tướng   Esc"
+        line = colors.Painted(short(text, left).ljust(left) + " │ " + r)
+        line.choice = (n, left)
+        line.colors[:left] = [
+            (colors.KEY, True) if n == j else colors.TITLE if n is None else None
+        ] * left
+        lines.append(line)
+    footer = " Enter nâng  1–4 nhánh  L lắp/tháo  P xem chiêu  T tập  ←→ tướng  Esc"
+    if j >= len(ids):
+        footer = (
+            " Enter " + ("đổi tự cộng" if j == len(ids) else "xem phí hoàn điểm") + "   T tập   Esc"
+        )
     return lines[: height - 1] + [footer]
 
 
@@ -1372,17 +1400,21 @@ def skill_act(g, h, j, key="\r"):
             s = kits.skill(h, sid)
             if sid[0] != "a":
                 return "Nội tại không có nhánh"
-            picks = picks_of(g, h, sid)
-            option = 0 if picks[tier] is None else (picks[tier] + 1) % len(s["mods"][tier])
-            return kits.choose(g, h, sid, tier, option)
+            if kits.level(g, h, sid) < kits.TIERS[tier]:
+                return f"Mở ở Lv{kits.TIERS[tier]} của {s['name']}"
+            if tier == 3 and not kits.reborn(g, h):
+                return "Thức tỉnh cần trùng sinh 1"
+            return "Chọn nhánh rồi Enter xác nhận"
         return kits.learn(g, h, sid)
+    if key not in ("\r", "\n", " "):
+        return ""
     rest = j - len(ids)
     if rest == 0:
         g["kit_auto"] = not g.get("kit_auto", True)
         if g["kit_auto"]:
             kits.auto(g, h)
         return "Tự cộng điểm " + ("BẬT" if g["kit_auto"] else "TẮT")
-    return kits.reset(g, h)
+    return "Enter để xem phí hoàn điểm"
 
 
 def todo(g):

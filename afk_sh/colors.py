@@ -18,6 +18,7 @@ DIM = 244
 
 # Set while a frame with moving parts is drawn, so the loop redraws it faster.
 LIVE = [False]
+STILL = False
 MYTHIC = [210, 211, 212, 213, 177, 141, 111, 117, 123, 159, 158, 222, 216]
 
 
@@ -52,7 +53,7 @@ def shine(r, i=0, n=1, t=None):
     Huyền thoại gets a white glint sweeping across, Thần thoại a flowing
     rainbow. Lower rarities keep their plain colour.
     """
-    if r < 4:
+    if r < 4 or STILL:
         return RARITY[r]
     LIVE[0] = True
     t = time.monotonic() if t is None else t

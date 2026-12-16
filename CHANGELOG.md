@@ -1,5 +1,12 @@
 # AFK.sh changes
 
+## 1.6.0 · 2026-12-16
+
+- Added a free practice room, elemental combo playback and a report on return from AFK. Preview skill branches and their price before committing.
+- Added appearance overrides, two coordinated colour sets, animated costume and evolution previews, companion reactions, and reward cards. An evolved companion heals one surviving ally at or below half health for 5% of maximum HP once per battle.
+- Added three effects levels, regional backdrops, telegraphed boss attacks and phase changes, skill captions and super rare costume effects. Large encounters now show companions and fit eight enemies in two rows.
+- Fixed mouse selection across skill headings, unintended point refunds and pet purchases, shortcuts past activity unlocks, misleading level hints and cut-off prices. Existing version 8 saves remain readable.
+
 ## 1.3.2 · 2026-12-16
 
 - Removed Giả kim (chest fusion) to keep the menu short. Chests are opened as they are.

@@ -428,6 +428,8 @@ def recipe(event, team, zone, boss, foe, kit_of):
     skill = event.skill
     if skill.startswith("Cuồng nộ"):
         return BOSS["Cuồng nộ"]
+    if event.actor >= 3 and boss and skill in BOSS:
+        return BOSS[skill]
     if skill in SKILLS:
         return SKILLS[skill]
     if event.actor < 0:
@@ -443,7 +445,7 @@ def recipe(event, team, zone, boss, foe, kit_of):
     return BEAST[zone % len(BEAST)]
 
 
-def draw(st, a, recent, t, team, coords, area, zone, boss, foe=None):
+def draw(st, a, recent, t, team, coords, area, zone, boss, foe=None, game=None):
     """Paint every effect still running at battle time t."""
     from afk_sh import arena
 
@@ -464,8 +466,20 @@ def draw(st, a, recent, t, team, coords, area, zone, boss, foe=None):
         if not targets and not allies:
             continue
         ctx = Ctx(st, age / DURATION, coords[event.actor], targets or allies, allies, area, n + 1)
+        signature = None
+        if game and event.skill and 0 <= event.actor < 3:
+            from afk_sh import engine, events
+
+            h = team[event.actor].hero
+            skin = engine.appearance(game, h)
+            if skin is not None and events.SKINS[skin]["rarity"] == 2:
+                signature = [GOLD, ICE, ARCANE, HOLY, BLOOD, SHADOW, FIRE, NATURE, BOLT, DRAGON][h]
         for name, params in steps:
+            if signature and "palette" in params:
+                params = dict(params, palette=signature)
             P[name](ctx, **params)
+        if signature:
+            burst(ctx, ring="♛✦·" if h % 2 == 0 else "◇✧·", palette=signature, size=3, start=0)
         for j, amount, mark in event.hits:
             if mark == "!" and j in coords and age < 0.25:  # critical: a four-point star
                 x, y = coords[j]

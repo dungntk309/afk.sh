@@ -8,7 +8,7 @@ the clock, like the small scene.
 
 import time
 
-from afk_sh import arena, showcase
+from afk_sh import arena, scenery, showcase
 from afk_sh import colors as c
 from afk_sh import engine as e
 
@@ -254,11 +254,14 @@ def hero_rows(g, h, t):
     """A hero's portrait cropped to the body: 9 rows × 16 columns."""
     from afk_sh import battle_view
 
-    skin = g.get("skin", [None] * (h + 1))[h] if h < len(g.get("skin", [])) else None
+    skin = e.appearance(g, h)
     rarity = battle_view.SKINS[skin]["rarity"] if skin is not None else -1
     reborn = g.get("reborn", [0] * (h + 1))[h]
     gear = showcase.gear_tints(g, h)
-    rows = showcase.hero(h, skin, t, rarity, bare=True, reborn=reborn, gear=gear)[1:10]
+    uniform = g.get("uniform", {}).get(str(h), 0)
+    rows = showcase.hero(h, skin, t, rarity, bare=True, reborn=reborn, gear=gear, uniform=uniform)[
+        1:10
+    ]
     return [(text[4:20], tints[4:20]) for text, tints in rows]
 
 
@@ -331,6 +334,8 @@ def scene(g, a, f, recent, w, speed=1, now=None):
     zone = (g["stage"] - 1) // 10
     width = min(w - 2, 150)
     st = Stage(width)
+    quality = g.get("effects", "normal")
+    scenery.ground(st.put, width, zone, t, quality, 10)
     tint = battle_view.TINT[zone % len(battle_view.TINT)]
     # recent hits: target -> (text, time)
     hits = {}
@@ -343,8 +348,11 @@ def scene(g, a, f, recent, w, speed=1, now=None):
     # heroes
     shown = [i for i in range(3) if not e.is_blank(team[i])]
     hero_x = {}
+    pet = g.get("pet", -1)
+    companion = pet >= 0 and g["pets"][pet]
+    stride = 16 if boss or width >= 106 else 14
     for k, i in enumerate(shown):
-        x = 1 + k * HERO_W
+        x = 9 + k * stride if companion else 1 + k * HERO_W
         hero_x[i] = x + HERO_W // 2
         u = team[i]
         if not f.hp[i]:
@@ -354,19 +362,32 @@ def scene(g, a, f, recent, w, speed=1, now=None):
         active = any(r.actor == i and t - r.at < 0.25 for r in recent)
         hurt = i in hits and hits[i][0].startswith("-") and t - hits[i][1] < 0.15
         rows = hero_rows(g, u.hero, now)
-        st.blit(1, x + (2 if active else 0), rows, (c.BAD, True) if hurt else None)
+        windup = any(
+            r.actor == i and 0 < r.at - t < 0.22 for r in a["frames"][len(recent) : len(recent) + 3]
+        )
+        shift = 2 if active else -1 if windup else 0
+        st.blit(1, x + shift, rows, (c.BAD, True) if hurt else None)
+        st.put(10, x + 4, "▁▂▂▂▂▂▁", 240)
+        if active and quality != "low":
+            st.put(9, x, "˙ˎ·", 246)
         st.put(11, x + 2, bar(f.hp[i], u.hp, 12), life(f.hp[i], u.hp))
         st.put(12, x + 1, e.HERO[u.hero].center(HERO_W - 2), (c.HERO[u.hero], True))
         st.put(13, x + 2, bar(f.mana[i], 100, 12), 75)
+    scenery.companion(st.put, g, recent, 0, 9, now)
     # foes
-    start = 1 + max(3, len(shown)) * HERO_W + 3
+    start = max(52, 10 + len(shown) * stride if companion else 52)
     room = width - start - 1
     count = len(f.mobs)
     mob_x = {}
+    mob_y = {}
     first = a["frames"][0].mobs
     foe = g.get("_foe")
     if boss:
         x = start + max(0, (room - BEAST_W) // 2)
+        if quality != "low" and t < 0.42:
+            x += round(9 * (1 - t / 0.42) ** 2)
+        if quality != "low" and x - start > 9:
+            scenery.landmark(st.put, start + (x - start - 9) // 2, zone, t)
         mob_x[3] = x + BEAST_W // 2
         hp = f.mobs[0]
         if hp:
@@ -390,36 +411,45 @@ def scene(g, a, f, recent, w, speed=1, now=None):
             title = foe_name(foe) if foe else e.boss_name(g["stage"])
             st.put(12, x - 1, title[: BEAST_W + 2].center(BEAST_W + 2), (c.BAD, True))
         else:
-            st.put(6, x + 5, "✧ ✦ ✧", (221, True))
-    elif count <= 3:
+            scenery.dissolve(st.put, 6, x + 7, t - f.at)
+    elif count <= 3 and room >= count * BEAST_W:
         gap = max(BEAST_W, room // max(1, count))
         for j, hp in enumerate(f.mobs):
             x = start + j * gap
             mob_x[j + 3] = x + BEAST_W // 2
             if not hp:
                 if j + 3 in hits:
-                    st.put(5, x + 5, "·✧·", 221)
+                    scenery.dissolve(st.put, 5, x + 6, t - hits[j + 3][1])
                 continue
             hurt = j + 3 in hits and t - hits[j + 3][1] < 0.15
             st.blit(3, x, beast_rows(zone, now, j, tint), (c.BAD, True) if hurt else None)
             st.put(11, x + 2, bar(hp, first[j], 12), life(hp, first[j]))
     else:
-        per = max(1, min(4, room // 12))
+        per = min(4, max((count + 1) // 2, min(count, room // 12)))
+        cell = min(12, room // per)
         for j, hp in enumerate(f.mobs):
             row, col = divmod(j, per)
-            x = start + col * 12
+            x = start + col * cell
             y = row * 6
-            mob_x[j + 3] = x + 5
+            mob_x[j + 3] = x + cell // 2
+            mob_y[j + 3] = y + 2
             if y + 5 >= ROWS:
                 break
             if not hp:
                 if j + 3 in hits:
-                    st.put(y + 2, x + 4, "·✧·", 221)
+                    scenery.dissolve(st.put, y + 2, x + 5, t - hits[j + 3][1])
                 continue
             hurt = j + 3 in hits and t - hits[j + 3][1] < 0.15
             bob = (int(now * 2) + j) % 2 if not hurt else 0
-            st.blit(y - bob + 1, x, medium_rows(zone, j, now, tint), (c.BAD, True) if hurt else None)
-            st.put(y + 5, x + 1, bar(hp, first[j], 9), life(hp, first[j]))
+            if cell >= 11:
+                rows = medium_rows(zone, j, now, tint)
+            else:
+                rows = [
+                    (row.center(cell), [tint] * cell)
+                    for row in battle_view.beast(zone, g["stage"], j)
+                ]
+            st.blit(y - bob + 1, x, rows, (c.BAD, True) if hurt else None)
+            st.put(y + 5, x + 1, bar(hp, first[j], min(9, cell - 2)), life(hp, first[j]))
     # projectiles flying towards their target
     coords = {**hero_x, **mob_x}
     for event in a["frames"][len(recent) :]:
@@ -443,8 +473,12 @@ def scene(g, a, f, recent, w, speed=1, now=None):
     from afk_sh import vfx
 
     spots = {i: (x, 5) for i, x in hero_x.items()}
-    spots.update({j: (x, 6) for j, x in mob_x.items()})
-    vfx.draw(st, a, recent, t, team, spots, (start, width - 2), zone, boss, foe)
+    spots.update({j: (x, mob_y.get(j, 6)) for j, x in mob_x.items()})
+    if quality != "low":
+        vfx.draw(st, a, recent, t, team, spots, (start, width - 2), zone, boss, foe, g)
+    caption, ink = scenery.cue(g, a, recent)
+    if caption:
+        st.put(0, (width - len(caption)) // 2, caption, (ink, True))
     # floating numbers
     for j, (text, at) in hits.items():
         if j not in coords:
@@ -459,5 +493,12 @@ def scene(g, a, f, recent, w, speed=1, now=None):
             if "!" in text
             else (c.BAD, True)
         )
-        st.put(max(0, 1 - lift), coords[j] - len(text) // 2, text, color)
+        if "!" in text:
+            text = "✦ " + text + " ✦" if t - at < 0.28 else "✦" + text + "✦"
+        st.put(
+            max(0, mob_y.get(j, 2) - 1 - lift),
+            min(width - len(text), coords[j] - len(text) // 2),
+            text,
+            color,
+        )
     return st.lines()

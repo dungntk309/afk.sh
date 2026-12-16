@@ -34,7 +34,6 @@ class Progress(unittest.TestCase):
         self.assertIsNone(g["mission"])
 
     def test_craft(self):
-        g = self.g
         self.assertNotIn("smith", pg.MENU)
         self.assertNotIn("alchemy", pg.MENU)
 

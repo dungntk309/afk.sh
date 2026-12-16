@@ -12,6 +12,13 @@
 
 Press **M** for activities (dungeons, tower, daily boss, breakthroughs, runes and more), **I** for the store and gear, or **J** to hide combat while keeping menus visible. During regular farming, **F** selects the farming objective. Playback controls only appear in challenges.
 
+## New in 1.6.0
+
+- **Y** cycles low, normal and ultra effects. Try `./afk --effects ultra` in a 112 × 34 terminal. Use `--no-animation` for still menus and immediate challenge results.
+- **K → P** previews a skill. **K → T** opens a free practice room. Change heroes, skills, elements and the target boss without spending resources or replacing your party.
+- **M → Tủ đồ** lets you preview a costume with **P**, wear just its appearance with **X**, or coordinate the party with **T**. **Enter** equips both look and bonus.
+- **M → Thú đồng hành → P** compares the base and evolved pet. An evolved companion can heal a wounded ally once per fight.
+
 ## Start playing
 
 On macOS or Linux with Homebrew:
@@ -76,4 +83,4 @@ Status, inventory, statistics, expedition queries and `afk tmux` read a projecte
 
 Saves live in `~/.afk-sh/`. A save folder from the game's old name, `~/.eclipse-idle/`, is moved there on first start. Set `AFK_HOME` for a separate profile. Back up with `afk backup`. Loading an older save makes a versioned backup first.
 
-This repository is private. No distribution license has been selected.
+No distribution license has been selected.

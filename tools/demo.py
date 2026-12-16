@@ -102,7 +102,11 @@ def party():
 
 def gameplay(path="docs/gameplay.gif"):
     g = party()
-    g.update(frontier=65, best=64, record=64, seed=5)
+    g.update(
+        frontier=65, best=64, record=64, seed=5, effects="ultra", pet=0,
+        skins=[1, 3, 5], appearance={"0": 1, "1": 3, "2": 5},
+    )
+    g["pets"][0] = 10
     g["log"] = ["Đội đã đến Vực Băng"]
     with patch.object(e, "keys", lambda g, s=None: 1):
         e.challenge(g)

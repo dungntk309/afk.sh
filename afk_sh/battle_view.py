@@ -33,7 +33,7 @@ SKINS = config.cosmetics["skins"]
 
 def look(g, h):
     """Sprite rows and weapon glyphs of a hero, with the equipped skin."""
-    skin = g.get("skin", [None] * (h + 1))[h] if h < len(g.get("skin", [])) else None
+    skin = e.appearance(g, h)
     if skin is not None:
         return SKINS[skin]["sprite"], SKINS[skin]["weapon"]
     return HEROES[h], config.heroes[h].get("weapon", "")
@@ -52,7 +52,6 @@ BOSS = [
 
 
 BOSS_ART = [m.get("boss_sprite", list(BOSS[0])) for m in config.monsters]
-PET_TINT = [208, 153, 117, 197, 214, 219, 221, 255, 180]
 
 
 def boss_art(s, phase=1):
@@ -94,11 +93,14 @@ def effect(f):
     if f.actor < 0:
         return "Tiếp cận"
     totals = {}
+    aid = sum(n for _, n, mark in f.hits if mark == "♥")
     for i, n, mark in f.hits:
+        if mark == "♥":
+            continue
         totals[i] = (totals.get(i, (0, ""))[0] + n, mark)
     return " ".join(
         str(n) + mark if n < 0 else f"+{n}" if n else "MISS" for n, mark in totals.values()
-    )
+    ) + (f" · ♥ Hộ chủ +{aid}" if aid else "")
 
 
 def scene(g, a, f, recent, w, speed=1):
@@ -116,6 +118,10 @@ def scene(g, a, f, recent, w, speed=1):
             if 0 <= x + i < width:
                 canvas[y][x + i] = ch
                 paint[y][x + i] = color
+
+    from afk_sh import scenery
+
+    scenery.ground(put, width, zone, t, g.get("effects", "normal"), 4)
 
     def life(v, total):
         share = v / total if total else 0
@@ -140,6 +146,8 @@ def scene(g, a, f, recent, w, speed=1):
     )
     mob_x = [start + j * spacing + spacing // 2 for j in range(count)]
     coords = hero_x + mob_x
+    if g.get("effects") == "ultra" and mob_x[0] - 3 * step > 23:
+        scenery.landmark(put, (3 * step + mob_x[0]) // 2 - 3, zone, t, floor=4)
     hits = {}
     for event in recent:
         if t - event.at > 0.48:
@@ -165,6 +173,9 @@ def scene(g, a, f, recent, w, speed=1):
         art, weapon = look(g, u.hero)
         blade = gear_tint(g, u.hero, 0) or (c.HERO[u.hero], True)
         helm = gear_tint(g, u.hero, 3)
+        from afk_sh.showcase import UNIFORMS
+
+        uniform = UNIFORMS.get(g.get("uniform", {}).get(str(u.hero)))
         for y, row in enumerate(art):
             for dx, ch in enumerate(row):
                 if ch != " ":
@@ -175,6 +186,8 @@ def scene(g, a, f, recent, w, speed=1):
                         if y == 0 and helm
                         else (231 if active else 252)
                     )
+                    if uniform and ch not in weapon:
+                        tint = (uniform[y % 2], True)
                     put(1 + y, x - 2 + int(active) + dx, ch, tint)
         put(5, x - 2, bar(f.hp[i], u.hp, 5), life(f.hp[i], u.hp))
         put(6, x - 2, e.HERO[u.hero].center(5), (c.HERO[u.hero], True))
@@ -182,14 +195,18 @@ def scene(g, a, f, recent, w, speed=1):
     if 0 <= pet < len(e.PET_ART) and g["pets"][pet]:
         shown_heroes = sum(not e.is_blank(u) for u in team)
         px = 3 + shown_heroes * step - 2
-        hop = int(t * 4) % 2
-        for y, row in enumerate(e.pet_look(g, pet)):
-            put(2 + hop + y, px, row, (PET_TINT[pet], True) if y else (PET_TINT[pet], False))
+        if px + 9 >= mob_x[0] - spacing // 2:
+            # Keep the full body for normal screens. Narrow encounters use a face.
+            px = max(0, px - 1)
+        if px + 9 >= mob_x[0] - spacing // 2:
+            put(0, px - 2, e.pet_look(g, pet)[1], c.KEY)
+        else:
+            scenery.companion(put, g, recent, px, 4, t)
     for j, hp in enumerate(f.mobs):
         x = mob_x[j]
         if not hp:
             if j + 3 in hits:
-                put(3, x - 1, "·✧·", 221)
+                scenery.dissolve(put, 3, x, t - hits[j + 3][1])
             if not any(f.mobs) and t - f.at > 0.25 and j == 0:
                 put(4, x - 1, "[¤]", (221, True))
 
@@ -268,6 +285,9 @@ def scene(g, a, f, recent, w, speed=1):
                 put(1, hero_x[j], "+", c.GOOD)
             elif amt > 0 and boss:
                 put(1, mob_x[0], "♥", c.BAD)
+    caption, ink = scenery.cue(g, a, recent)
+    if caption and width >= 65:
+        put(0, (width - len(caption)) // 2, caption, (ink, True))
     for j, (text, at) in hits.items():
         x = coords[j]
         if j >= 3 and not boss and spacing < 4:

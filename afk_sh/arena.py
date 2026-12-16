@@ -193,6 +193,7 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
     taunt = [-1, 0]  # hero, until tick
     undying = [bool(s.get("undying")) for s in spec]
     used_revive = set()
+    pet_ready = any(s.get("pet_aid") for s in spec)
     frames = [frame(0)]
     clock = [5, 7, 9] + [14 + 3 * j for j in range(count)]
     for i in range(3):
@@ -544,6 +545,15 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                     hits.append((i, -burn, ""))
                     if not health[i]:
                         clock[i] = 999
+        if pet_ready and source >= 3:
+            # One rescue per fight, never revive a fallen ally.
+            hurt = [i for i, n, _ in hits if i < 3 and n < 0 and 0 < health[i] * 2 <= team[i].hp]
+            if hurt:
+                i = min(hurt, key=lambda j: health[j] / team[j].hp)
+                amount = min(team[i].hp - health[i], max(1, round(team[i].hp * 0.05)))
+                health[i] += amount
+                hits.append((i, amount, "♥"))
+                pet_ready = False
         frames.append(frame(tick / 10, source, hits, skill))
     lost_guard = (
         tower

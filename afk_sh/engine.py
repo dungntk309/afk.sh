@@ -107,7 +107,7 @@ PETS = [
     "Cú tuyết",
     "Sóc kho báu",
 ]
-# Every pet you own adds its bonus; the companion in battle adds it twice.
+# Every pet you own adds its bonus; the companion in battle gets a further ×1.5.
 PET_STAT = ["force", "life", "speed", "crit", "drain", "boss", "gold", "xp", "chest"]
 PET_NAME = ["ATK", "HP", "tốc đánh", "chí mạng", "hút máu", "ST boss", "vàng", "EXP", "tỉ lệ rương"]
 PET_STEP = [3, 5, 2, 1, 1, 3, 4, 4, 3]
@@ -147,6 +147,12 @@ EVOLVED = [
     "Bảo Thử",
 ]
 PET_ART = [rows[1].strip() for rows in PET_SPRITE]
+
+
+def appearance(g, h):
+    """An explicit None overrides the equipped bonus with the base costume."""
+    equipped = g.get("skin", ())
+    return g.get("appearance", {}).get(str(h), equipped[h] if h < len(equipped) else None)
 
 
 def pet_name(g, k):
@@ -362,6 +368,7 @@ def v6():
         spins=0,
         skins=[],
         skin=[None] * len(HERO),
+        appearance={},
         titles=[],
         keys={},
         pin=None,
@@ -559,6 +566,7 @@ def migrate(g):
         ("shards", 0),
     ):
         g[key].extend([fill] * (len(HERO) - len(g[key])))
+    g.setdefault("appearance", {})
     kits.state(g, 0)  # pads the per-hero skill list
 
 
@@ -1177,6 +1185,9 @@ def snapshot(g):
         stones=sum(g.get("stones", [])),
         coins=g["pending"].get("coins", 0),
         chests=loot_count(g["pending"]),
+        unopened=g["pending"]["chests"].copy(),
+        record=g["record"],
+        levels=list(g["level"]),
         bag=len(g["bag"]),
         bosses=g["tally"]["bosses"],
         kills=g["tally"]["kills"],

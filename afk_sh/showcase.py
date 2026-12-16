@@ -320,7 +320,10 @@ def gear_tints(g, h):
     return out
 
 
-def hero(h, skin=None, t=None, rarity=-1, bare=False, reborn=0, gear=None):
+UNIFORMS = {1: (81, 153, "❄"), 2: (177, 222, "✦")}
+
+
+def hero(h, skin=None, t=None, rarity=-1, bare=False, reborn=0, gear=None, uniform=0):
     """A 24×12 portrait of a hero, as (text, colours) rows. bare drops aura and pedestal.
 
     gear maps weapon/armor/helm/off to the rarity of the worn item, which then colours
@@ -329,6 +332,8 @@ def hero(h, skin=None, t=None, rarity=-1, bare=False, reborn=0, gear=None):
     s = hero_parts(h, skin)
     main, accent = s["main"], s["accent"]
     gear = gear or {}
+    if uniform in UNIFORMS:
+        main, accent, s["aura"] = UNIFORMS[uniform]
 
     def worn(part, fallback, i=0, n=1):
         if part not in gear:
@@ -389,6 +394,12 @@ def hero(h, skin=None, t=None, rarity=-1, bare=False, reborn=0, gear=None):
     # ground and pedestal
     if reborn:  # rebirth halo: a ring of stars that grows with each rebirth
         aura(cv, t, "✧", 229, 3 + reborn, True)
+    if uniform in UNIFORMS:
+        cv.put(6, CX, s["aura"], (accent, True))
+        cv.put(2 + bob, CX - 5, s["aura"], accent)
+    if rarity == 2:
+        phase = (t * 2 + h) % 6
+        cv.put(8 - int(phase), CX - 6 + int(math.sin(phase)), "✦" if phase < 3 else "·", accent)
     if bare:
         return cv.rows()
     shade = "░▒▓▒░" if rarity == 2 else "─────"
@@ -633,6 +644,7 @@ def page(title, opts, j, art, info, footer, width, height):
         lt = body[y - 1] if 1 <= y <= len(body) else ""
         pad = lt + " " * (left - len(lt)) + "  "
         line = c.Painted(pad + text, [None] * len(pad) + tints)
+        line.choice = (start + y - 1 if lt else None, left)
         lines.append((line, lt))
     out = [lines[0]]
     for line, lt in lines[1:]:
@@ -649,13 +661,14 @@ def wardrobe(g, h, j, width, height):
     from afk_sh import events as ev
 
     looks = ev.every_skin(h)
-    worn = g["skin"][h]
+    worn = e.appearance(g, h)
+    clock = 0.0 if g.get("_still") else time.monotonic()
     opts = ["Mặc định" + ("   ✓ đang mặc" if worn is None else "")]
     for s in looks:
         state = (
             "✓ đang mặc" if worn == s["id"] else "" if s["id"] in g["skins"] else "· chưa có"
         )
-        opts.append(f"{s['name']:22} {ev.SKIN_RARITY[s['rarity']]:9} {state}")
+        opts.append(f"{s['name']}  {ev.SKIN_RARITY[s['rarity']]}  {state}")
     j = min(j, len(opts) - 1)
     pick = looks[j - 1] if j else None
     rarity = pick["rarity"] if pick else -1
@@ -663,56 +676,66 @@ def wardrobe(g, h, j, width, height):
         h,
         pick["id"] if pick else None,
         rarity=rarity,
+        t=clock,
         reborn=g["reborn"][h] if "reborn" in g else 0,
         gear=gear_tints(g, h),
+        uniform=g.get("uniform", {}).get(str(h), 0)
+        if (pick["id"] if pick else None) == worn
+        else 0,
     )
     border = RARITY_TINT[rarity] if pick else c.DIM
-    if rarity == 2 and int(time.monotonic() * 2) % 2:
+    if rarity == 2 and int(clock * 2) % 2:
         border = 219
     label = pick["name"] if pick else e.HERO[h]
     owned = not pick or pick["id"] in g["skins"]
     if not owned and len(label) + 13 <= W:
         label += " · chưa có"
     art = framed(art, border, label)
-    if pick:
-        where = (
-            "Vòng quay"
-            if pick["rarity"] == 2 and pick["hero"] in ("Lyra", "Vex")
-            else f"Cửa hàng {[3, 6, 12][pick['rarity']]} xu hoặc Vòng quay"
-        )
-        info = [
-            f"{pick['name']}  ·  {ev.SKIN_RARITY[pick['rarity']]}  ·  "
-            f"{ev.bonus(pick['stat'], pick['value'])}"
-            + ("" if owned else f"  ·  Nhận ở {where}")
-        ]
-    else:
-        info = [f"Trang phục gốc của {e.HERO[h]}  ·  không cộng chỉ số"]
+    before = g["skin"][h]
+    current = ev.SKINS[before] if before is not None else None
+
+    def bonus(item):
+        return ev.bonus(item["stat"], item["value"]) if item else "không bonus"
+
+    info = [f"Enter · {bonus(current)} → {bonus(pick)}   X · giữ chỉ số"]
+    if not owned:
+        price = next((v for _, v, action in ev.shop(g) if action == ("skin", pick["id"])), None)
+        source = "Vòng quay"
+        if price is not None:
+            source += f" / Cửa hàng {price} xu · thiếu {max(0, price - g['coins'])} xu"
+        info.append("Chưa có · " + source)
     n = g["stars"][h]
-    info.append(
-        f"Sao {'★' * n}{'☆' * (ev.MAX_STARS - n)}   Mảnh {g['shards'][h]}/{ev.SHARDS}"
-        "   ·   S tăng sao   ·   M → Danh hiệu"
-    )
-    footer = " ↑↓ Skin   ←→ Tướng   Enter Mặc   S Sao   Esc"
+    info.append(f"Sao {'★' * n}{'☆' * (ev.MAX_STARS - n)}   Mảnh {g['shards'][h]}/{ev.SHARDS}")
+    footer = " ↑↓ Skin  ←→ Tướng  Enter Mặc  X Chỉ dáng  P Xem  T Bộ  S Sao  Esc"
     return page(f"Tủ đồ · {e.HERO[h]}", opts, j, art, info, footer, width, height)
+
+
+def pet_action(g, j):
+    n = g["pets"][j]
+    if not n and j in e.PET_WHEEL:
+        return "Chỉ ở Vòng quay"
+    if n and g["pet"] != j:
+        return "Enter Chọn miễn phí"
+    if n >= 10:
+        return "Đã tối đa"
+    return ("Enter Nâng" if n else "Enter Nhận") + f" {(n + 1) * 4} bụi"
 
 
 def pets(g, j, opts, width, height):
     j = min(j, len(e.PETS) - 1)
     n = g["pets"][j]
     evolved = n >= 10
-    art = pet(j, evolved, owned=n > 0)
+    art = pet(j, evolved, t=0.0 if g.get("_still") else None, owned=n > 0)
     border = EVO_TINT[j] if evolved else PET_TINT[j] if n else c.DIM
     label = e.pet_name(g, j) + (f" · Lv{n}" if n else " · chưa có")
     art = framed(art, border, label)
-    if evolved:
-        nxt = "Đã tiến hóa · bonus ×1,5"
-    elif n:
-        nxt = f"Lv10 tiến hóa thành {e.EVOLVED[j]} (còn {10 - n} cấp)"
-    else:
-        nxt = "Chỉ có ở Vòng quay" if j in e.PET_WHEEL else "Enter để nhận"
-    info = [
-        f"{e.pet_name(g, j)}  ·  +{e.pet_gain(g, j)}% {e.PET_NAME[j]}  ·  {nxt}",
-        "Sưu tầm là có chỉ số · thú đồng hành (◆) cộng ×1,5 và theo đội ra trận.",
+    opts = [
+        f"{'◆' if g['pet'] == k else ' '} {e.pet_name(g, k):14} Lv{lv:<2} +{e.pet_gain(g, k)}% {e.PET_NAME[k]}"
+        for k, lv in enumerate(g["pets"])
     ]
-    footer = " ↑↓ Chọn   Enter Nhận / chọn / nâng   Esc"
-    return page("Thú đồng hành", opts, j, art, info, footer, width, height)
+    info = [
+        f"Lv10 · {e.EVOLVED[j]} · tiến hóa ×1,5   ◆ đồng hành ×1,5",
+        "Lv10 · Hộ chủ hồi 5% HP một lần/trận · P xem trước",
+    ]
+    footer = f" ↑↓ Chọn  {pet_action(g, j)}  P Xem  Esc"
+    return page(f"Thú đồng hành · {g['dust']} bụi", opts, j, art, info, footer, width, height)

@@ -225,6 +225,7 @@ def unit(g, h, base, replace=None, at=None):
             sorted(
                 {
                     **dict(special),
+                    **({"pet_aid": 1} if g["pet"] >= 0 and pets[g["pet"]] >= 10 else {}),
                     **{k: dict(special).get(k, 0) + v for k, v in legend.items()},
                 }.items()
             )
