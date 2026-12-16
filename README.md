@@ -64,6 +64,7 @@ afk collect
 afk open all
 afk equip --best
 afk upgrade iris --max
+afk ascend iris
 afk boss
 afk gallery | less -R
 afk --theme nord --speed 2

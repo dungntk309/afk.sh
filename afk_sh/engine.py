@@ -1258,7 +1258,7 @@ def upgrade(g, h, many=False):
     if n:
         return f"{HERO[h]} +{n} cấp"
     if g["level"][h] >= ascend.gate(g, h):
-        return f"{HERO[h]} cần đột phá Lv{ascend.gate(g, h)} · P mở trang Đột phá"
+        return f"{HERO[h]} cần đột phá Lv{ascend.gate(g, h)} · H → P (hoặc afk ascend {HERO[h].lower()})"
     a, b = cost(g, h)
     return f"Thiếu: cần {a:,}G và {b:,} EXP chung · đang có {g['gold']:,}G, {g['xp']:,} EXP"
 
@@ -1378,7 +1378,18 @@ def open_boxes(g, n):
 
 
 def keep_item(g, i):
-    return not can_wear(g, i) or forge.protected(i) or i[2] > g["filter"] or better(g, i)
+    """Keep locked or worked items, rarities above the salvage filter and upgrades, including
+    upgrades a hero cannot wear yet. Weaker gear goes even if its level is ahead."""
+    return forge.protected(i) or i[2] > g["filter"] or better(g, i) or later(g, i)
+
+
+def later(g, i):
+    """An item the hero cannot wear yet but that beats what it wears now."""
+    return (
+        i[0] in g["owned"]
+        and not can_wear(g, i)
+        and loot.rating(profile(g, i[0], i)) > loot.rating(profile(g, i[0])) + 1e-9
+    )
 
 
 def better(g, i):
@@ -1461,10 +1472,10 @@ def salvage(g, indices=None):
             why[
                 "guard"
                 if forge.protected(i)
-                else "level"
-                if not can_wear(g, i)
                 else "up"
                 if better(g, i)
+                else "level"
+                if later(g, i)
                 else "rare"
             ] += 1
         else:
@@ -1476,7 +1487,7 @@ def salvage(g, indices=None):
         f"{n} {label}"
         for n, label in [
             (why["up"], "mạnh hơn"),
-            (why["level"], "chưa đủ cấp"),
+            (why["level"], "mạnh hơn khi đủ cấp"),
             (why["guard"], "đã khóa/nâng"),
             (why["rare"], f"phẩm trên {RARITY[g['filter']]}"),
         ]

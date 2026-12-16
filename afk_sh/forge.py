@@ -170,7 +170,14 @@ def apply(g, i, j):
             if x is not i and x[:3] == i[:3] and not protected(x) and value(x) <= value(i)
         ]
         if not candidates:
-            return "Cần bản trùng cùng phẩm, yếu hơn hoặc ngang, chưa nâng"
+            stronger = [
+                x
+                for x in g["bag"]
+                if x is not i and x[:3] == i[:3] and not protected(x) and value(x) > value(i)
+            ]
+            if stronger:
+                return "Bản trùng mạnh hơn món này · nâng sao ở món mạnh hơn (U trên món đó)"
+            return "Cần 1 bản trùng cùng tướng, ô, phẩm, chưa nâng và không mạnh hơn"
         g["bag"].pop(min(candidates, key=lambda p: value(p[1]))[0])
         m["stars"] += 1
     elif j < 6:
@@ -178,7 +185,13 @@ def apply(g, i, j):
             return "Đã đầy 3 ô ngọc"
         m["gems"].append(list(GEMS)[j - 3])
     g["dust"] -= cost
-    return f"Đã nâng • -{cost} bụi"
+    g.setdefault("tally", {}).setdefault("forges", 0)
+    g["tally"]["forges"] += 1  # counts towards Nox's quest
+    if j == 1:
+        return f"Cường hóa +{m['level']}/30 · -{cost} bụi"
+    if j == 2:
+        return f"Lên ★{m['stars']} · dùng 1 bản trùng"
+    return f"Khảm {list(GEMS)[j - 3]} ({len(m['gems'])}/3) · -{cost} bụi"
 
 
 def ascend(g, i, rng=random):

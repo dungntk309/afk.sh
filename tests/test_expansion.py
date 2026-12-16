@@ -246,7 +246,7 @@ class Expansion(unittest.TestCase):
     def test_no_campaign_shortcuts(self):
         text = self.keys("f", "\x1b", "r", "\x1b", "\r", "q")
         self.assertIn("Chọn nơi farm", text)
-        self.assertIn("Rune", text)
+        self.assertIn("Phù văn", text)
         self.assertNotIn("bỏ qua", text)
 
     def test_cache_stable_after_wave_changes(self):

@@ -56,6 +56,8 @@ def parse(argv):
     u = sub.add_parser("upgrade")
     u.add_argument("hero", type=str.casefold, choices=[name.casefold() for name in e.HERO])
     u.add_argument("--max", action="store_true")
+    a = sub.add_parser("ascend", help="Đột phá (hoặc trùng sinh) một tướng")
+    a.add_argument("hero", type=str.casefold, choices=[name.casefold() for name in e.HERO])
     bar = sub.add_parser("bar", help="tmux status line: mini battle or stats")
     bar.add_argument("--width", type=int, default=120)
     bar.add_argument("--line", type=int, choices=[0, 1], default=0)
@@ -216,6 +218,11 @@ def main(argv=None):
             if h not in e.owned(g):
                 raise SystemExit("Chưa mở tướng.")
             msg = e.upgrade(g, h, args.max)
+        elif cmd == "ascend":
+            from afk_sh import ascend
+
+            h = [n.casefold() for n in e.HERO].index(args.hero)
+            msg = ascend.advance(g, h)
         elif cmd == "expedition":
             if (args.route == "claim") != bool(g["mission"]):
                 raise SystemExit("Kiểm tra afk expedition")

@@ -1,5 +1,12 @@
 # AFK.sh changes
 
+## 1.2.2 · 2026-12-16
+
+- Salvage now removes weaker gear even when its level is ahead of the hero; gear that will beat what a hero wears is still kept until it fits.
+- The account upgrades under **R** are called Phù văn, so they no longer share a name with the socketed runes.
+- The key help (**?**) is rewritten around the current game: getting started, breakthroughs, runes, dungeons and the store.
+- `afk ascend HERO` breaks through (or rebirths) from the shell. Forge messages name what happened (Cường hóa +3/30, Lên ★2, Khảm Ruby 2/3), and a weaker duplicate is now explained when star-up needs the stronger copy.
+
 ## 1.2.1 · 2026-12-16
 
 - Fixed a crash on any mouse click (also when picking skill branches): a loop variable shadowed the click handler.

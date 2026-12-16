@@ -407,7 +407,7 @@ def dashboard(g, w, h):
     lines += [
         " [J] Hiện trận  [V] Một dòng"
         if w < 86
-        else " [J] Hiện trận  [K] Kỹ năng  [R] Rune  [L] Nhật ký  [V] Một dòng",
+        else " [J] Hiện trận  [K] Kỹ năng  [R] Phù văn  [L] Nhật ký  [V] Một dòng",
         controls,
     ]
     return [line if isinstance(line, c.Painted) else short(line, w - 1) for line in lines]
