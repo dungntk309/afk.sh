@@ -1,8 +1,8 @@
 class Afk < Formula
   desc "Keyboard-first idle party RPG for the terminal"
   homepage "https://github.com/dungntk309/afk.sh"
-  url "https://github.com/dungntk309/afk.sh/archive/refs/tags/v1.2.2.tar.gz"
-  sha256 "fdb936704145637680898124935332e60979d4cd5c64e893203c863bbf523493"
+  url "https://github.com/dungntk309/afk.sh/archive/refs/tags/v1.3.0.tar.gz"
+  sha256 "95e3fd5862f1ac555e5bf4bf5a82361463553470a7425b2b2c453106dc2c6f39"
   head "https://github.com/dungntk309/afk.sh.git", branch: "main"
 
   depends_on "python@3.13"
