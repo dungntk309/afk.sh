@@ -6,7 +6,7 @@
 
 *The large battle scene (100 × 32 and up).* Bram, Iris and Sora wear gear that colours their portraits, cast skills with their own effects and take on Gấu Thủ Lĩnh, the stage 65 boss. Each hero has an independent health bar, energy and attack rhythm. Press **V** to collapse the battle into one line.
 
-**[▶ Animated gallery](https://dungntk309.github.io/afk.sh/gallery.html)**: every boss, skin, pet and the 60 skill effects.
+**[▶ Animated gallery](https://dungntk309.github.io/afk.sh/gallery.html)** · Explore the battle preview, game screens, 100 campaign bosses, 6 special bosses, 60 skills, costumes and pet evolutions.
 
 [Hướng dẫn tiếng Việt](docs/guide-vi.md) · [Gameplay and CLI](docs/play.md) · [Data packs](docs/mods.md) · [Gallery](https://dungntk309.github.io/afk.sh/gallery.html) · [Changes](CHANGELOG.md)
 
