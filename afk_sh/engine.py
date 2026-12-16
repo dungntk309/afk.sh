@@ -1261,13 +1261,26 @@ def rune(g, i):
     return RUNES[i] + " +1"
 
 
+GEAR_TIERS = [0, 10, 25]  # then every 25 levels: 50, 75, 100, 125, 150 …
+
+
+def gear_tier(level):
+    """The gear level tier at or below a hero level."""
+    if level < 25:
+        return max(t for t in GEAR_TIERS if t <= max(0, level))
+    return 25 * (level // 25)
+
+
 def need_level(s):
-    """Hero level an item from stage s asks for: Normal stage s ≈ Lv 2s, which is where a
-    hero sits after the breakthrough for that stage; harder stages add one level each."""
-    return max(1, 2 * (s - 1)) if s <= 100 else s + 98
+    """Hero level an item from stage s asks for, on the fixed tiers 0, 10, 25, 50, 75 …
+
+    A Normal stage s hero sits near Lv 2s after its breakthrough; harder stages add one
+    level each. Stats still follow the stage the item dropped on."""
+    return gear_tier(2 * (s - 1) if s <= 100 else s + 98)
 
 
 def stage_of(level):
+    """Rough stage of an item level, for items without a recorded source stage."""
     return level // 2 + 1 if level <= 198 else level - 98
 
 

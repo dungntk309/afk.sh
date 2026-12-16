@@ -31,13 +31,13 @@ class GearLevel(unittest.TestCase):
     def test_item_level_follows_breakthrough_pace(self):
         from afk_sh import engine as e
 
-        self.assertEqual(e.need_level(1), 1)
-        self.assertEqual(e.need_level(30), 58)  # a stage-30 hero is about Lv60
-        self.assertEqual(e.need_level(150), 248)
-        for s in (1, 2, 30, 99, 100, 101, 150):
-            self.assertEqual(e.stage_of(e.need_level(s)), max(1, s) if s > 1 else 1)
-        item = e.roll(25, 2, target=(0, 0))
-        self.assertEqual(item[4], 48)
+        tiers = [e.need_level(s) for s in range(1, 101)]
+        self.assertEqual(sorted(set(tiers)), [0, 10, 25, 50, 75, 100, 125, 150, 175])
+        self.assertEqual(e.need_level(1), 0)
+        self.assertEqual(e.need_level(6), 10)
+        self.assertEqual(e.need_level(30), 50)  # a stage-30 hero is about Lv60
+        self.assertEqual(e.need_level(150), 225)
+        self.assertEqual(e.roll(25, 2, target=(0, 0))[4], 25)
 
 
 class GallerySkills(unittest.TestCase):
