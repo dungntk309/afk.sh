@@ -2,17 +2,27 @@
 
 **An idle RPG that fits in one line of your terminal.** Start with Bram and Iris, unlock a roster of ten heroes, watch them take on waves of monsters, then close the terminal and come back to a pile of chests. AFK.sh runs locally on Python 3.11+ with no runtime dependencies. The game interface is in Vietnamese.
 
-![A party entering the Ash Forest, then fighting its boss](docs/gameplay.gif)
+![Bram, Iris and Sora fighting the stage 65 boss in the large battle scene](docs/gameplay.gif)
 
-*Campaign view.* Bram takes the front line while Iris and Sora attack from range. Each hero has an independent health bar, mana pool and attack rhythm. Press **V** to collapse the battle into one line.
+*The large battle scene (100 × 32 and up).* Bram, Iris and Sora wear gear that colours their portraits, cast skills with their own effects and take on Gấu Thủ Lĩnh, the stage 65 boss. Each hero has an independent health bar, energy and attack rhythm. Press **V** to collapse the battle into one line.
 
-[Hướng dẫn tiếng Việt](docs/guide-vi.md) · [Gameplay and CLI](docs/play.md) · [Data packs](docs/mods.md) · [Changes](CHANGELOG.md)
+**[▶ Animated gallery](https://dungntk309.github.io/afk.sh/gallery.html)**: every boss, skin, pet and the 60 skill effects.
+
+[Hướng dẫn tiếng Việt](docs/guide-vi.md) · [Gameplay and CLI](docs/play.md) · [Data packs](docs/mods.md) · [Gallery](https://dungntk309.github.io/afk.sh/gallery.html) · [Changes](CHANGELOG.md)
 
 Press **M** for activities (dungeons, tower, daily boss, breakthroughs, runes and more), **I** for the store and gear, or **J** to hide combat while keeping menus visible. During regular farming, **F** selects the farming objective. Playback controls only appear in challenges.
 
 ## Start playing
 
-Clone the repository and launch the game from the project root.
+On macOS or Linux with Homebrew:
+
+```sh
+brew tap dungntk309/afk https://github.com/dungntk309/afk.sh
+brew install dungntk309/afk/afk
+afk
+```
+
+`brew upgrade dungntk309/afk/afk` fetches new releases. Or clone the repository and launch the game from the project root.
 
 ```sh
 git clone https://github.com/dungntk309/afk.sh.git
@@ -26,9 +36,15 @@ A 96 × 24 window fits the battle, resources, party and controls. At 100 × 32 o
 
 ## Choosing an upgrade
 
-![Equipment comparison showing Iris’s two bows, their attributes and the party’s projected damage against the boss](docs/equipment.png)
+![Equipment comparison: a Legendary helmet for Iris against the one she wears, with power, HP and effective HP changes](docs/equipment.png)
 
-In this sample fight, Iris trades **8 HP** for **123 more party DPS** against the boss. The left pane shows the loot and the selected bow’s passive. The right pane compares it with the equipped bow. Press **D** for details or **U** in the store to upgrade, lock a piece or socket runes. Item levels come in tiers (0, 10, 25, 50, 75, 100 …) that follow the breakthrough pace; worn gear colours the hero’s portrait by rarity.
+The left pane lists the loot, upgrades first; the right pane compares the selected piece with what the hero wears, down to power, DPS, HP and every sub-line. Legendary names glint and Mythic names cycle through colours. Press **D** for details or **U** in the store to upgrade, lock a piece or socket runes. Item levels come in tiers (0, 10, 25, 50, 75, 100 …) that follow the breakthrough pace; worn gear colours the hero’s portrait by rarity.
+
+## Looks
+
+![The wardrobe: the Kim Long Hoàng Đế skin for Bram, animated and coloured by his gear](docs/wardrobe.png)
+
+The wardrobe and pet pages draw large animated portraits. Skins, pets and titles come from the wheel and the coin shop; Super rare looks carry an orbiting aura and reborn heroes a ring of stars.
 
 ## Building a party
 

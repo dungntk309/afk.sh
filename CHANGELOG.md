@@ -1,6 +1,6 @@
 # AFK.sh changes
 
-## Unreleased
+## 1.2.0 · 2026-12-16
 
 - Saves move from `~/.eclipse-idle` (the game's old name) to `~/.afk-sh`, automatically on first start.
 - Item levels use fixed tiers 0, 10, 25, 50, 75, 100, 125 … that follow the breakthrough pace (Normal stage s gives the tier at or below Lv 2(s − 1)), so gear from bosses and deeper stages can wait for the next breakthrough; stats still follow the stage. Fusing reads the source stage. `afk gallery` plays every skill effect.
