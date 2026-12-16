@@ -126,7 +126,7 @@ FOES = {
         small=["╲╲ ▄▄ ╱╱", " ╲█ee█╱ ", "  ▐▓▓▌ †", "  ▐▓▓▌ ┃", "  ▀▘▝▀  "],
     ),
     "rune": dict(
-        name="Cự Nhân Phù Văn",
+        name="Cự Nhân Rune",
         title="Người khổng lồ khắc rune canh hầm",
         tint=110,
         big=(
@@ -157,7 +157,7 @@ FOES = {
     ),
     "serpent": dict(
         name="Bát Kỳ Xà Vương",
-        title="Rắn tám đầu giữ các Ấn cổ",
+        title="Rắn tám đầu giữ các huy hiệu cổ",
         tint=99,
         big=(
             [
@@ -187,7 +187,7 @@ FOES = {
     ),
 }
 DAILY = ["holy", "fire", "ice", "bolt"]  # by element seal: Thánh, Lửa, Băng, Sét
-DUNGEON = ["rune", "serpent"]  # Hầm Rune, Đền Ấn
+DUNGEON = ["rune", "serpent"]  # Hầm Rune, Đền Huy hiệu
 WIDTH = 18
 
 

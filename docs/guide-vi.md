@@ -10,9 +10,9 @@ Bấm **J** để ẩn hoặc hiện cảnh đánh nhau. Game ghi nhớ lựa ch
 
 Bấm **M**, dùng **← →** đổi nhóm, **↑ ↓** chọn và **Enter** mở. **Esc** lùi một cấp. **?** xem hướng dẫn trong hoạt động. Khi thấy **D 1/3**, bấm **D** để đọc tiếp.
 
-**Farm thường** chạy tự động. **F** chọn mục tiêu farm, **R** mở rune. Chỉ khi đang xem trận thử thách mới có **F** tua nhanh và **Enter** hoặc **Esc** tới kết quả. Tại kết quả, **R** xem lại mà không nhận thêm thưởng. Khi ẩn trận bằng **J**, game đi thẳng tới kết quả. Chiến dịch vẫn chạy nền.
+**Farm thường** chạy tự động. **F** chọn mục tiêu farm, **R** mở Phù văn (nâng cấp vĩnh viễn dùng chung cho cả đội: vàng, EXP, rương, giờ treo máy, sức mạnh). Chỉ khi đang xem trận thử thách mới có **F** tua nhanh và **Enter** hoặc **Esc** tới kết quả. Tại kết quả, **R** xem lại mà không nhận thêm thưởng. Khi ẩn trận bằng **J**, game đi thẳng tới kết quả. Chiến dịch vẫn chạy nền.
 
-- **Thử thách → Tháp vô tận**. Chọn Cân bằng, Phòng thủ hoặc Đột kích rồi Enter. Tầng N mạnh như ải N × 1,2. Thắng được 3 bụi. Mỗi 5 tầng thêm một rương Cổ và 1 Ấn hệ theo chủ đề tầng, mỗi 10 tầng 5 mảnh vạn năng, mỗi 25 tầng 1 Ấn vùng. Tầng thấp hơn 70% ải cao nhất có dòng **Quét nhanh**: nhận thưởng từng tầng mà không phải đánh. Tầng tận cùng 5 có Địa chấn sau 6 giây, tầng tận cùng 0 có Bão lửa sau 10 giây. Dùng Tập để đánh lại tầng vừa thắng, không nhận thêm thưởng. Từ tầng 11, mỗi 10 tầng đổi luật giữa Sương mù, Thành thép, Nước rút và Biển lửa. Nước rút giới hạn 20 giây. Boss Thành thép ở tầng 30, 70… yêu cầu cả đội còn sống.
+- **Thử thách → Tháp vô tận**. Chọn Cân bằng, Phòng thủ hoặc Đột kích rồi Enter. Tầng N mạnh như ải N × 1,2. Thắng được 3 bụi. Mỗi 5 tầng thêm một rương Cổ và 1 Tinh chất theo chủ đề tầng, mỗi 10 tầng 5 mảnh vạn năng, mỗi 25 tầng 1 Huy hiệu. Tầng thấp hơn 70% ải cao nhất có dòng **Quét nhanh**: nhận thưởng từng tầng mà không phải đánh. Tầng tận cùng 5 có Địa chấn sau 6 giây, tầng tận cùng 0 có Bão lửa sau 10 giây. Dùng Tập để đánh lại tầng vừa thắng, không nhận thêm thưởng. Từ tầng 11, mỗi 10 tầng đổi luật giữa Sương mù, Thành thép, Nước rút và Biển lửa. Nước rút giới hạn 20 giây. Boss Thành thép ở tầng 30, 70… yêu cầu cả đội còn sống.
 - **Thử thách → Di tích cổ → Thường hoặc Khó**. Mốc đầu lấy ải kỷ lục (tối thiểu 1) cộng 4 hoặc 8. Chọn hiệu ứng rồi Enter để đánh từng phòng. Đội hồi đầy HP giữa các phòng. Phòng 2 có thể đấu boss để lấy +35% ATK. Từ phòng 3, Cộng hưởng cộng 14% ATK cho mỗi loại lựa chọn đã tích. Đường Khó có thêm boss phòng 4. Esc để chơi tiếp sau. Thua mất hiệu ứng, qua phòng 5 nhận một rương Thiên.
 - **Di tích cổ → Thám hiểm**. Chọn đội trước khi vào vì đội và HP được giữ qua 6 điểm. Tại Ngã rẽ, chọn quái lấy 1 đồng hoặc boss lấy 3 đồng. Mua sức mạnh ở Thương nhân hoặc giữ tiền cho Suối cổ. Chọn di vật hoặc tiền, rồi hồi phục hoặc tăng sức mạnh trước trận cuối. Hạ Người canh cổng nhận một rương Thiên.
 - **Hôm nay → Săn kho báu**. Thường nhận 5 rương Vàng, Khó đánh boss cao hơn 4 ải nhận 2 rương Cổ, Hiểm đánh boss cao hơn 9 ải nhận 1 rương Thiên. Thua được đổi độ khó. Thắng chỉ nhận một gói mỗi ngày, mở bằng **I**. Boss tuần đổi luật mỗi thứ Hai.
@@ -31,7 +31,7 @@ Bấm **M**, dùng **← →** đổi nhóm, **↑ ↓** chọn và **Enter** m�
 2. **H**, chọn Iris bằng ↓, nhấn **Enter** để nâng một cấp. **X** dùng tối đa số vàng và EXP hiện có cho tướng đang chọn.
 3. **Esc** ra trận. Sau 5 đợt quái, đội tự thử boss. Boss phải bị hạ trong 30 giây trước khi HP đội về 0.
 4. **V** để treo một dòng. Các cột lần lượt là ải đang đánh, tiến độ, vàng chưa nhận, số rương chưa nhận và thời gian từ lần nhận gần nhất. **Q** hoặc **Z** lưu và thoát. Mở bằng lệnh cũ để tính thời gian vắng mặt, tối đa 12 giờ mỗi lần, có thể nâng tới 24 giờ. Không cần giữ máy thức.
-5. **C** nhận toàn bộ (tự chuyển sang Kho rương), sau đó **3 → E → S** để mở hết, mặc đồ mạnh nhất và phân giải đồ yếu. **R** nâng rune bằng bụi.
+5. Vàng và EXP tự vào ví. **C** nhận rương tích được khi vắng (tự chuyển sang Kho), sau đó **3 → E → S** để mở hết, mặc đồ mạnh nhất và phân giải đồ yếu. **R** nâng Phù văn bằng bụi.
 
 ## Đội hình và trang bị
 
@@ -75,7 +75,6 @@ Giao diện rộng từ 72 × 20. Nhấn M để mở hoạt động, ↑↓ ch�
 | Boss ngày | Ba tầng mỗi ngày. Đánh theo thứ tự và nhận rương từng tầng. |
 | Tháp | Chọn chiến thuật cho từng tầng. Độ khó tiếp tục tăng trên tầng 100. |
 | Sưu tập | Album và Đồ đặc trưng dùng chung một trang. ← → đổi tab. |
-| Chuyển sinh | Từ ải 20, mỗi 20 ải trọn vẹn nhận 1 hồn. Mỗi hồn cộng 5% ATK, HP và vàng. Cấp, ải, vàng và EXP trở về ban đầu, kể cả vàng và EXP chưa nhận. Giữ kỹ năng đã học. Chỉ có điểm dư khi tổng điểm theo cấp vượt chi phí đã học. Giữ tướng, trang bị, rương, bộ sưu tập, rune, bụi, thú và tháp. Cần chọn xác nhận rồi Enter. |
 
 Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 0.2. Mỗi lần chuyển sinh có bản sao before-rebirth-N.json riêng.
 
@@ -83,7 +82,7 @@ Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 
 
 **Thử ngay** · M → Thử thách → Tháp vô tận → Cân bằng.
 
-**Đồ** · Chọn món trong Kho (I hoặc G, Enter xem so sánh) hoặc H → D, nhấn U. Khóa để bảo vệ, nâng đến +30, ghép bản trùng lấy tối đa 5 sao, khảm 3 ngọc và đổi dòng phụ. Nâng sao tiêu hao bản trùng cùng tướng, ô, phẩm chất, chỉ số chính không cao hơn và chưa được bảo vệ. Từ hai món cùng bộ nhận 10% ATK, HP hoặc tốc đánh. Ba món tăng lên 22%. Đồ cũ nhận bộ khi mở U. Phân giải bằng S là vĩnh viễn. Trong Kho bấm **A** để bật/tắt tự phân giải và chọn phẩm chất tối đa (mặc định bật cho save mới, phân giải tới Sử thi). Đồ mạnh hơn theo điểm ước tính, đã khóa, độc bản, đã nâng hoặc đã đổi dòng được bảo vệ.
+**Đồ** · Chọn món trong Kho (I hoặc G, Enter xem so sánh) hoặc H → D, nhấn U. Khóa để bảo vệ, nâng đến +30, ghép bản trùng lấy tối đa 5 sao, thăng phẩm, đổi / khắc / tinh luyện dòng phụ và khảm Rune vào lỗ. Đá đổi dòng, đá khóa, đá thăng phẩm và đá tinh luyện chỉ dùng để chỉnh món đồ, không khảm vào đâu. Nâng sao tiêu hao bản trùng cùng tướng, ô, phẩm chất, chỉ số chính không cao hơn và chưa được bảo vệ. Từ hai món cùng bộ nhận 10% ATK, HP hoặc tốc đánh. Ba món tăng lên 22%. Đồ cũ nhận bộ khi mở U. Phân giải bằng S là vĩnh viễn. Trong Kho bấm **A** để bật/tắt tự phân giải và chọn phẩm chất tối đa (mặc định bật cho save mới, phân giải tới Sử thi). Đồ mạnh hơn theo điểm ước tính, đã khóa, độc bản, đã nâng hoặc đã đổi dòng được bảo vệ.
 
 **Đội hình** · M → Đội hình lưu giữ vị trí, kỹ năng, trang bị và thú. Bật tự đổi để áp dụng theo hoạt động. Nếu tướng đang viễn chinh, game dùng đội chính.
 
@@ -150,23 +149,31 @@ Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 
 - **Vòng quay** có màn hình quay riêng: con trỏ chạy quanh vòng rồi chậm dần, dừng ở giải tốt nhất; Enter quay tiếp, phím bất kỳ để xem ngay.
 - Phân giải ở Kho giờ ở lại Kho và báo số món đã phân giải, số món giữ lại và lý do.
 
+## Người mới, mở tính năng và chơi lại
+
+- Save mới có **hướng dẫn 7 bước** ở cuối màn hình: bấm I mở Kho, 3 mở hết rương, E tự mặc, Esc về màn chính, H xem đội, K xem kỹ năng, M mở menu. Mỗi bước giải thích phím đó làm gì và chờ bạn làm đúng mới sang bước sau.
+- **Menu M mở dần theo ải**: lúc đầu chỉ có Kỹ năng, Đột phá, Chọn ải, Nhiệm vụ, Sưu tập, Tủ đồ. Ải 5 mở Tháp, Boss ngày, Tăng sao. Ải 8 mở Thú, Vòng quay, Cửa hàng xu. Ải 10 mở Hầm ngục, Viễn chinh, Săn kho báu, Giả kim. Ải 12 mở Sổ quái, Thành tựu, Danh hiệu, Thống kê. Ải 15 mở Di tích cổ, Rune, Boss tuần. Ải 20 mở Boss Rush, Đấu gương, Chiến thuật, Đội hình lưu. Mục mới có dấu ✦, mở lần đầu hiện hướng dẫn ngắn. Menu ghi luôn mục sắp mở.
+- **Hành trình** ở màn chính: câu chuyện vùng, tóm tắt 30 phút (đợt thắng, vàng, EXP, rương) và các sự kiện mới nhất (thắng boss, rương, lên cấp, chìa, Huy hiệu, mở tính năng). Cửa sổ càng cao càng thấy nhiều dòng. Ẩn trận (J) có mục Nhật ký.
+- **Chơi lại từ đầu**: M → Sổ tay & quà → Chơi lại từ đầu, chọn Xóa rồi bấm Enter lần nữa trong 10 giây. Game giữ 1 bản sao `party-before-reset-….json`. Xóa cả bản sao: `afk reset --yes --purge`.
+- Ba thứ dễ nhầm: **Huy hiệu và Tinh chất** dùng để đột phá tướng · **Rune** khảm vào đồ · **Phù văn** (R) là nâng cấp chung cho cả đội, mua bằng bụi. Ngọc khảm cũ (Ruby, Onyx, Opal) đã bỏ; ngọc trong save cũ tự đổi thành Rune ★3 cùng chỉ số.
+
 ## Đột phá và trùng sinh
 
 - Tướng tự lên cấp tới **Lv10, 20, 30…** rồi dừng. EXP tiếp theo vào **EXP chờ** (giữ tối đa đủ 10 cấp), phần dư thành EXP chung. Đột phá xong tướng lên ngay bằng EXP chờ.
-- **H → P** hoặc **M → Đột phá**. Đột phá luôn tự bấm. Mỗi mốc cần: đã qua ải (Lv÷2 ở Normal), vàng và **Ấn vùng**. Mốc lớn Lv50/100/150 cần thêm **Ấn hệ** và mảnh tướng.
+- **H → P** hoặc **M → Đột phá**. Đột phá luôn tự bấm. Mỗi mốc cần: đã qua ải (Lv÷2 ở Normal), vàng và **Huy hiệu**. Mốc lớn Lv50/100/150 cần thêm **Tinh chất** và mảnh tướng.
 - Mỗi lần đột phá +5% ATK và HP và 1 điểm kỹ năng. Mốc lớn +10% và 3 điểm.
-- **Ấn vùng** rơi theo vùng ải và mang sao theo độ khó: Đồng (ải 1–30), Bạc (31–60), Vàng (61–90), Bạch kim (91–100). ★1 là Normal, ★2 là Hard… Không ghép lên bậc. Ấn ★1 không dùng cho mốc của Hard.
-- **Ấn hệ** (Thánh, Lửa, Băng, Sét theo hệ tướng): Boss ngày T2 Lửa, T3 Băng, T4 Sét, T5 Thánh, T6–CN tự chọn bằng ← →. Tháp cho 1 Ấn theo chủ đề tầng mỗi 5 tầng. Đền Ấn có thể rơi thêm Ấn hệ ngẫu nhiên.
-- **Lv200 là giới hạn của Normal.** Phá ải 100 Normal để **trùng sinh** tướng: giữ cấp, giới hạn +100, +20% chỉ số gốc, kỹ năng tối đa +5, mở nhánh Thức tỉnh và nhận hồn cho Cây hồn. Cần Hồn Tinh, Ấn Bạch kim, Ấn hệ, mảnh và vàng. Trùng sinh 4 lần thì hết giới hạn.
+- **Huy hiệu** rơi theo vùng ải và mang sao theo độ khó: Đồng (ải 1–30), Bạc (31–60), Vàng (61–90), Bạch kim (91–100). ★1 là Normal, ★2 là Hard… Không ghép lên bậc. Huy hiệu ★1 không dùng cho mốc của Hard.
+- **Tinh chất** (Thánh, Lửa, Băng, Sét theo hệ tướng): Boss ngày T2 Lửa, T3 Băng, T4 Sét, T5 Thánh, T6–CN tự chọn bằng ← →. Tháp cho 1 Tinh chất theo chủ đề tầng mỗi 5 tầng. Đền Huy hiệu có thể rơi thêm Tinh chất ngẫu nhiên.
+- **Lv200 là giới hạn của Normal.** Phá ải 100 Normal để **trùng sinh** tướng: giữ cấp, giới hạn +100, +20% chỉ số gốc, kỹ năng tối đa +5, mở nhánh Thức tỉnh và nhận hồn cho Cây hồn. Cần Hồn Tinh, Huy hiệu Bạch kim, Tinh chất, mảnh và vàng. Trùng sinh 4 lần thì hết giới hạn.
 - **Tháp theo mùa**: mỗi mùa 14 ngày. Hết mùa Tháp về tầng 0 và trả 10 bụi mỗi tầng cùng 1 mảnh vạn năng mỗi 5 tầng của mùa trước.
-- **M → Boss ải 100** (sau khi phá Normal): mỗi ngày đánh lại boss ải 100 của một độ khó đã phá, nhận 1–2 Hồn Tinh và 1 Ấn Bạch kim. Boss tuần thêm 3 Hồn Tinh.
+- **M → Boss ải 100** (sau khi phá Normal): mỗi ngày đánh lại boss ải 100 của một độ khó đã phá, nhận 1–2 Hồn Tinh và 1 Huy hiệu Bạch kim. Boss tuần thêm 3 Hồn Tinh.
 - **Mảnh vạn năng** dùng cho mọi tướng khi thiếu mảnh riêng: Boss ngày 3 mỗi tầng, Tháp 5 mỗi 10 tầng, boss mốc 10 chiến dịch 3, Boss tuần 15, đổi 100 bụi lấy 1 (5 lần mỗi ngày, ở trang Tăng sao). Viễn chinh cho mảnh riêng của tướng được cử: 1 / 3 / 8.
 - Chuyển sinh kiểu đặt lại tài khoản đã bỏ. Hồn giờ nhận khi trùng sinh tướng. Save cũ giữ nguyên cấp và hồn: tướng đã vượt mốc nhận sẵn các lần đột phá và trùng sinh tương ứng.
 
 ## Boss riêng và `afk gallery`
 
 - **Boss ngày** đổi theo thứ: T2 **Viêm Ma Vương** (Lửa), T3 **Băng Hậu** (Băng), T4 **Lôi Thần** (Sét), T5 **Thiên Kỵ Sa Ngã** (Thánh). T6, T7, CN là boss của hệ bạn chọn bằng ←→.
-- **Hầm Rune** do **Cự Nhân Phù Văn** canh giữ, **Đền Ấn** do **Bát Kỳ Xà Vương**.
+- **Hầm Rune** do **Cự Nhân Rune** canh giữ, **Đền Huy hiệu** do **Bát Kỳ Xà Vương**.
 - Chạy `afk gallery` (hoặc `afk gallery | less -R`) để xem có màu mọi boss, skin tướng và thú.
 
 ## Rune và Hầm ngục
@@ -176,7 +183,7 @@ Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 
 - Bậc ★1–★6. Chỉ số chính random 70–100% của bậc, từ ★4 có 1–3 dòng phụ random. Cường hóa tới +10 bằng vàng và bụi: mỗi cấp +8% chỉ số chính, +3/+6/+9 một dòng phụ tăng 50%. 4 Rune cùng loại trên một tướng cho thêm chỉ số loại đó.
 - **Ngộ Đạo** (★4–★6, rất hiếm): +1 tới +3 cấp cho chiêu chủ động ở ô ghi trên Rune, **được vượt giới hạn cấp**.
 - Khảm và tháo: chọn món trong Kho → **U** → dòng "Rune ô …" (Enter khảm Rune tốt nhất hoặc tháo ra, miễn phí). **M → Rune**: tự khảm cho cả đội, cường hóa, phân giải Rune ★1–★2.
-- **M → Hầm ngục**: ←→ đổi giữa **Hầm Rune** và **Đền Ấn**. Mỗi hầm 10 tầng, tầng f mạnh như ải 10×f. Chung 10 vé mỗi ngày. Lần đầu phải thắng, tầng đã qua thì quét nhanh. Thua không mất vé. Hầm Rune: mỗi lượt 33–60% rơi Rune, tầng cao rơi bậc cao, Ngộ Đạo từ tầng 6. Đền Ấn: 1–2 Ấn vùng theo tầng và có thể thêm Ấn hệ.
+- **M → Hầm ngục**: ←→ đổi giữa **Hầm Rune** và **Đền Huy hiệu**. Mỗi hầm 10 tầng, tầng f mạnh như ải 10×f. Chung 10 vé mỗi ngày. Lần đầu phải thắng, tầng đã qua thì quét nhanh. Thua không mất vé. Hầm Rune: mỗi lượt 33–60% rơi Rune, tầng cao rơi bậc cao, Ngộ Đạo từ tầng 6. Đền Huy hiệu: 1–2 Huy hiệu theo tầng và có thể thêm Tinh chất.
 
 ## Kỹ năng (save bản 8)
 

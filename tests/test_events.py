@@ -291,22 +291,22 @@ class Events(unittest.TestCase):
         first = list(item[5])[0]
         value = item[5][first]
         n = len(item[5])
-        self.assertIn("Cần 1 Đá khóa", forge.apply(g, item, 7 + n))
+        self.assertIn("Cần 1 Đá khóa", forge.apply(g, item, 4 + n))
         g["stones"] = [1, 1, 1, 1]
-        msg = forge.apply(g, item, 7 + n)
+        msg = forge.apply(g, item, 4 + n)
         self.assertIn("Khắc", msg)
         self.assertEqual(item[5][first], value)
         self.assertEqual(len(item[5]), n)
         self.assertEqual(g["stones"], [1, 0, 1, 1])
         # reroll uses a stone first, then dust
-        forge.apply(g, item, 7)
+        forge.apply(g, item, 4)
         self.assertEqual(g["stones"][0], 0)
-        forge.apply(g, item, 7)
+        forge.apply(g, item, 4)
         self.assertEqual(g["dust"], 100 - forge.REROLL_DUST)
         # refine raises one line
         second = list(item[5])[1]
         before = item[5][second]
-        forge.apply(g, item, 7 + 2 * n + 1)
+        forge.apply(g, item, 4 + 2 * n + 1)
         self.assertGreater(item[5][second], before)
 
     def test_ascend_with_pity(self):
@@ -318,7 +318,7 @@ class Events(unittest.TestCase):
         item = e.roll(60, 2, [0], target=(0, 0))
         item[2] = 3
         lines = len(item[5])
-        self.assertIn("Cần 1", forge.apply(g, item, 6))
+        self.assertIn("Cần 1", forge.apply(g, item, 3))
         g["stones"] = [0, 0, 50, 0]
         rng = random.Random(3)
         while item[2] == 3:

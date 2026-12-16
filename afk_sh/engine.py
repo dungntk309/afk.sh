@@ -434,10 +434,11 @@ def new():
     )
     g.pop("skills")
     g.pop("paths")
-    from afk_sh import ascend, runes
+    from afk_sh import ascend, onboard, runes
 
     ascend.normalise(g)
     runes.normalise(g)
+    onboard.normalise(g, new=True)
     for h in START:
         kits.learn(g, h, "a0")  # the starting point goes to the first active
     return g
@@ -531,10 +532,11 @@ def migrate(g):
         row.extend([None] * (len(SLOT) - len(row)))
     g["pets"].extend([0] * (len(PETS) - len(g["pets"])))  # pets added within version 7
     talents.normalise(g)
-    from afk_sh import ascend, runes
+    from afk_sh import ascend, onboard, runes
 
     ascend.normalise(g)
     runes.normalise(g)
+    onboard.normalise(g)
     # Older saves may be missing rarities earned by ascending gear.
     discover(g, [i for row in g["gear"] for i in row if i] + g["bag"])
     g.setdefault("keys", {})
@@ -1062,6 +1064,10 @@ def advance(g, seconds):
                 else:
                     g.get("keys", {}).pop(str(s), None)
                 g["best"] = max(g["best"], s)
+                if s > g["record"]:
+                    from afk_sh import onboard
+
+                    onboard.announce(g, g["record"], s)
                 g["record"] = max(s, g["record"])
                 g["frontier"] = max(g["frontier"], min(CAP, s + 1))
                 chest(p, item_level(g, s), 4 if s % 10 == 0 else 3 if s % 5 == 0 else 1, boss=True)
@@ -1210,6 +1216,27 @@ def sync(g, now):
     g["stamp"] = max(g["stamp"], now)
 
 
+def reset_save(g, purge=False):
+    """Start over: back the save up (unless purge), then replace it with a new game in
+    place. purge also deletes every earlier backup in the save folder."""
+    import datetime
+
+    HOME.mkdir(parents=True, exist_ok=True)
+    kept = ""
+    if purge:
+        for old in HOME.glob("*.json"):
+            old.unlink()
+    else:
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        kept = HOME / f"party-before-reset-{stamp}.json"
+        kept.write_text(json.dumps(g, ensure_ascii=False), encoding="utf8")
+    fresh = new()
+    g.clear()
+    g.update(fresh)
+    save(g)
+    return f"Đã xóa và tạo đội mới · bản sao lưu: {kept}" if kept else "Đã xóa hết dữ liệu và tạo đội mới"
+
+
 def claim(g):
     p = g["pending"]
     g["gold"] += p["gold"]
@@ -1272,7 +1299,7 @@ def rune(g, i):
     g["dust"] -= price
     g["runes"][i] += 1
     changed(g)
-    return RUNES[i] + " +1"
+    return f"Phù văn {RUNES[i]} +1"
 
 
 GEAR_TIERS = [0, 10, 25]  # then every 25 levels: 50, 75, 100, 125, 150 …

@@ -41,10 +41,10 @@ class Release(unittest.TestCase):
         g["bag"] = [twin]
         g["gear"][1][0] = item
         base = e.team_cp(g)
-        for i in [1, 2, 3, 4, 5]:
+        for i in [1, 1, 2]:  # enhance twice, then star with the twin
             forge.apply(g, item, i)
         self.assertGreater(e.team_cp(g), base)
-        forge.apply(g, item, 6)  # a reroll may go either way
+        forge.apply(g, item, 4)  # a reroll may go either way
         self.assertEqual(g["bag"], [])
         self.assertEqual(forge.meta(item)["stars"], 1)
         forge.apply(g, item, 0)

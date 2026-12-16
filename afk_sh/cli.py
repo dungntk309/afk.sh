@@ -56,6 +56,9 @@ def parse(argv):
     u = sub.add_parser("upgrade")
     u.add_argument("hero", type=str.casefold, choices=[name.casefold() for name in e.HERO])
     u.add_argument("--max", action="store_true")
+    r = sub.add_parser("reset", help="Xóa nhân vật và chơi lại từ đầu")
+    r.add_argument("--yes", action="store_true", required=True)
+    r.add_argument("--purge", action="store_true", help="Xóa luôn mọi bản sao lưu")
     a = sub.add_parser("ascend", help="Đột phá (hoặc trùng sinh) một tướng")
     a.add_argument("hero", type=str.casefold, choices=[name.casefold() for name in e.HERO])
     bar = sub.add_parser("bar", help="tmux status line: mini battle or stats")
@@ -112,6 +115,10 @@ def main(argv=None):
         e.HOME = e.HOME / "hardcore"
         e.SAVE = e.HOME / "party.json"
     cmd = args.command
+    if cmd == "reset":
+        g = e.load() if e.SAVE.exists() else e.new()
+        print(e.reset_save(g, purge=args.purge))
+        return
     if cmd == "gallery":
         from afk_sh import gallery
 

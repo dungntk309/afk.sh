@@ -317,7 +317,7 @@ def chests(g, w, h, j=0):
     seals, marks, gems = ascend.stock(g)
     owned = seals + marks + gems + ([f"vạn năng {g['omni']}"] if g.get("omni") else [])
     lines.append(
-        "  ẤN     " + ("   ".join(owned) if owned else "chưa có") + "   ·  dùng ở Đột phá (H → P)"
+        "  HUY HIỆU " + ("   ".join(owned) if owned else "chưa có") + "   ·  dùng ở Đột phá (H → P)"
     )
     lines.append("  ─" + "─" * (w - 5))
     cache = g.get("_catalog") or catalog.Catalog()

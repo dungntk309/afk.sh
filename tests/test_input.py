@@ -48,11 +48,13 @@ class Input(unittest.TestCase):
         self.assertEqual(ui.pick(lines, 5, 2, 0), (1, False))
         self.assertEqual(ui.pick(lines, 5, 1, 0), (0, True))
         self.assertIsNone(ui.pick(lines, 5, 3, 0))
-        menu = ui.pg.panel(e.new(), "m", 0, 0, 24, 96)
+        g = e.new()
+        g["record"] = 30  # the wheel opens at stage 5
+        menu = ui.pg.panel(g, "m", 0, 0, 24, 96)
         row = next(n for n, v in enumerate(menu) if "Vòng quay" in v)
         col = menu[row].index("Vòng quay")
-        k, _ = ui.pick(menu, col, row, 0, "m")
-        self.assertEqual(ui.pg.MENU[k], "wheel")
+        k, _ = ui.pick(menu, col, row, 0, "m", g)
+        self.assertEqual(ui.pg.menu_of(g)[k], "wheel")
 
 
 class Clicks(unittest.TestCase):

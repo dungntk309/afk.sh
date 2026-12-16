@@ -111,7 +111,6 @@ def options(i):
         ("Mở khóa" if m.get("locked") else "Khóa món này"),
         f"Cường hóa +{m.get('level', 0)}/30   {2 * (m.get('level', 0) + 1)} bụi",
         "Thêm sao • dùng 1 bản trùng trong túi",
-        *[f"Khảm {name} • 15 bụi" for name in GEMS],
         up,
         *[
             f"Đổi {items['affixes'][k][0]} +{v}% • 1 đá đổi/{REROLL_DUST} bụi"
@@ -144,17 +143,17 @@ def apply(g, i, j):
     if j == 0:
         m["locked"] = not m["locked"]
         return "Đã khóa" if m["locked"] else "Đã mở khóa"
-    if j >= 7 + 3 * len(i[5]):  # rune sockets work on locked items too
+    if j >= 4 + 3 * len(i[5]):  # rune sockets work on locked items too
         from afk_sh import runes
 
-        return runes.take_out(g, i, j - 7 - 3 * len(i[5]))
+        return runes.take_out(g, i, j - 4 - 3 * len(i[5]))
     if m["locked"]:
         return "Hãy mở khóa trước"
-    if j == 6:
+    if j == 3:
         return ascend(g, i)
-    if j > 6:
-        return line_work(g, i, j - 7)
-    cost = 2 * (m["level"] + 1) if j == 1 else 0 if j == 2 else 15
+    if j > 3:
+        return line_work(g, i, j - 4)
+    cost = 2 * (m["level"] + 1) if j == 1 else 0
     if g["dust"] < cost:
         return "Chưa đủ bụi"
     if j == 1:
@@ -180,10 +179,6 @@ def apply(g, i, j):
             return "Cần 1 bản trùng cùng tướng, ô, phẩm, chưa nâng và không mạnh hơn"
         g["bag"].pop(min(candidates, key=lambda p: value(p[1]))[0])
         m["stars"] += 1
-    elif j < 6:
-        if len(m["gems"]) >= 3:
-            return "Đã đầy 3 ô ngọc"
-        m["gems"].append(list(GEMS)[j - 3])
     g["dust"] -= cost
     g.setdefault("tally", {}).setdefault("forges", 0)
     g["tally"]["forges"] += 1  # counts towards Nox's quest
@@ -191,7 +186,7 @@ def apply(g, i, j):
         return f"Cường hóa +{m['level']}/30 · -{cost} bụi"
     if j == 2:
         return f"Lên ★{m['stars']} · dùng 1 bản trùng"
-    return f"Khảm {list(GEMS)[j - 3]} ({len(m['gems'])}/3) · -{cost} bụi"
+    return ""
 
 
 def ascend(g, i, rng=random):

@@ -131,25 +131,27 @@ def buttons(lines):
     return found
 
 
-def pick(lines, x, y, j, m=""):
+def pick(lines, x, y, j, m="", g=None):
     """Map a click on a list row to a list position. Returns (position, same row?) or None."""
     lines = [str(v) for v in lines]
     if m == "m":
-        head = next((n for n, v in enumerate(lines) if "MẠNH LÊN" in v), None)
-        if head is None or pg.GROUPS[1][0] not in lines[head]:
+        shown = pg.menu_of(g) if g is not None else pg.MENU
+        groups = pg.groups_of(g) if g is not None else pg.GROUPS
+        head = next((n for n, v in enumerate(lines) if groups[0][0] in v), None)
+        if head is None or len(groups) < 2 or groups[1][0] not in lines[head]:
             if 0 < y < len(lines) - 2:
-                for k, key_ in enumerate(pg.MENU):
+                for k, key_ in enumerate(shown):
                     if lines[y].strip(" ›●×✓▶") == pg.label(key_):
                         return k, k == j
             return None
         if y <= head:
             return None
-        col = max(1, lines[head].index(pg.GROUPS[1][0]) - 3)
-        group, row = min(len(pg.GROUPS) - 1, x // col), y - head - 1
-        keys = pg.GROUPS[group][1]
+        col = max(1, lines[head].index(groups[1][0]) - 3)
+        group, row = min(len(groups) - 1, x // col), y - head - 1
+        keys = groups[group][1]
         if row >= len(keys):
             return None
-        k = pg.MENU.index(keys[row])
+        k = shown.index(keys[row])
         return k, k == j
     top = next((n for n, v in enumerate(lines) if "›" in v[:5]), None)
     if top is None or not 0 <= y < len(lines):
@@ -260,6 +262,7 @@ def menu(g, m, j, results, window=20):
             "Mỗi cấp tăng "
             + ["12% vàng", "12% EXP", "10% xác suất rương", "1 giờ offline", "6% ATK và HP"][j],
             f"Kho bụi   {g['dust']}",
+            "Cộng chung cho cả đội và giữ mãi, mua bằng bụi. Không gắn với tướng nào.",
         ]
         footer = "↑↓ chọn   Enter nâng   Esc"
     elif m == "f":
@@ -301,12 +304,12 @@ def menu(g, m, j, results, window=20):
             "  P đột phá · S tăng sao · D đồ đang mặc · K kỹ năng · R phù văn",
             "  Kỹ năng: Enter học/nâng · L lắp/tháo · 1–4 chọn nhánh",
             "MẠNH LÊN (M)",
-            "  Đột phá: vàng, Ấn vùng (đúng sao độ khó), Ấn hệ và mảnh ở Lv50/100/150",
+            "  Đột phá: vàng, Huy hiệu (đúng sao độ khó), Tinh chất và mảnh ở Lv50/100/150",
             "  Lv200: phá ải 100 rồi trùng sinh bằng Hồn Tinh (M → Boss ải 100)",
             "  Rune: khảm vào lỗ đồ (0–4 lỗ theo phẩm), cường hóa tới +10",
-            "  Hầm ngục: Hầm Rune và Đền Ấn, 10 tầng, 10 vé mỗi ngày, ←→ đổi hầm",
+            "  Hầm ngục: Hầm Rune và Đền Huy hiệu, 10 tầng, 10 vé mỗi ngày, ←→ đổi hầm",
             "HÔM NAY & SỔ TAY (M)",
-            "  Boss ngày theo thứ cho Ấn hệ · Tháp theo mùa 14 ngày",
+            "  Boss ngày theo thứ cho Tinh chất · Tháp theo mùa 14 ngày",
             "  Nhiệm vụ mở tướng · Vòng quay và Cửa hàng xu: skin, thú, Lyra/Vex",
             "  Tủ đồ, Thú, Danh hiệu, Thành tựu, Sưu tập · afk gallery xem hình",
             "KHÁC",
@@ -590,8 +593,21 @@ def loop(g, args):
             lines = dashboard(view, w, h)
         else:
             lines = combat(view, w, h, args.speed, args.no_animation)
+        from afk_sh import onboard
+
+        done = onboard.check(g, m)
+        if done:  # keep the game's own message and add the tutorial's
+            note = (note.rstrip() + " · " if now < until and note.strip() else " ") + done
+            until = now + 4
         if now < until and h > len(lines) and (m or not (forced or collapsed)):
             lines.append(" " + note)
+        guide_line = onboard.banner(g, w) if not (forced or collapsed) and h >= 8 else ""
+        if guide_line:
+            painted = colors.Painted(guide_line, [(colors.TITLE, True)] * len(guide_line))
+            if h > len(lines):
+                lines.append(painted)
+            elif len(lines) >= 3:
+                lines[-3] = painted  # keep the key row and any message, give up a content row
         lines = lines[:h]
         plain = list(lines)
         shown = buttons(lines)
@@ -657,7 +673,7 @@ def loop(g, args):
                     spare = n
                     continue
             if not k:
-                hit = pick(plain, x, y, j, m)
+                hit = pick(plain, x, y, j, m, g)
                 if not hit:
                     continue
                 if not hit[1]:
@@ -812,11 +828,13 @@ def loop(g, args):
             until = 0
             continue
         if m == "m" and k in ("left", "right"):
-            starts = [pg.MENU.index(keys[0]) for _, keys in pg.GROUPS]
+            groups = pg.groups_of(g)
+            shown = pg.menu_of(g)
+            starts = [shown.index(keys[0]) for _, keys in groups]
             group = max(n for n, a in enumerate(starts) if a <= j)
             row = j - starts[group]
             group = (group + (1 if k == "right" else -1)) % len(starts)
-            size = len(pg.GROUPS[group][1])
+            size = len(groups[group][1])
             j = starts[group] + min(row, size - 1)
             continue
         if m in ("o", "g") and k in ("left", "right"):
@@ -953,7 +971,12 @@ def loop(g, args):
         elif m in activities and enter:
             if m == "m":
                 menu_index = j
-                m = pg.MENU[j]
+                m = pg.menu_of(g)[min(j, len(pg.menu_of(g)) - 1)]
+                from afk_sh import onboard
+
+                if onboard.fresh(g, m):
+                    onboard.seen(g, m)
+                    note, until = " ✦ " + onboard.TIPS.get(m, pg.HINTS.get(m, "")), time.monotonic() + 8
                 if m == "trip":
                     hero = next((i for i in e.owned(g) if i not in g["team"]), hero)
                 j = min(2, daily.done(g)) if m == "daily" else 0

@@ -113,7 +113,7 @@ def render(width=None, t=T):
         "bolt": "Boss ngày · T4 Sét",
         "holy": "Boss ngày · T5 Thánh",
         "rune": "Hầm ngục · Hầm Rune",
-        "serpent": "Hầm ngục · Đền Ấn",
+        "serpent": "Hầm ngục · Đền Huy hiệu",
     }
     blocks = []
     for key, foe in foes.FOES.items():

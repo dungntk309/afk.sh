@@ -395,6 +395,16 @@ def dashboard(g, w, h):
             section("GỢI Ý", span, 177),
         ]
         lines.extend("  ▸  " + short(t, w - 6) for t in progress.todo(g)[:3])
+        from afk_sh import onboard
+
+        room = h - len(lines) - 6  # blank, heading, then the control block
+        if room >= 2:
+            lines += ["", section("NHẬT KÝ", span, 117)]
+            recap = onboard.recap(g)
+            if recap:
+                lines.append(colored(("  ⌛ ", (c.KEY, True)), (short(recap, span - 6), c.DIM)))
+            for text, glyph, tint in onboard.recent(g, room - 1):
+                lines.append(colored((f"  {glyph} ", (tint, True)), (short(text, span - 6), 252)))
         lines += ["", section("ĐIỀU KHIỂN", span)]
     elif h >= 7:
         gold, xp, boxes = e.rates(g, stage)
@@ -514,6 +524,17 @@ def combat(g, w, h, speed=1, still=False):
         else:
             story = advice(g) if g["gate"] else g["log"][-1]
         lines.append("  " + short(story, span - 2))
+        from afk_sh import onboard
+
+        # Taller windows show the last half hour and the newest events, newest first.
+        room = h - len(lines) - 1 - (h >= 23) - (h >= 24) - 1
+        if room >= 2:
+            recap = onboard.recap(g)
+            if recap:
+                lines.append(colored(("  ⌛ ", (c.KEY, True)), (short(recap, span - 6), c.DIM)))
+                room -= 1
+            for text, glyph, tint in onboard.recent(g, room)[1:]:
+                lines.append(colored((f"  {glyph} ", (tint, True)), (short(text, span - 6), 252)))
         tasks = progress.todo(g)
         if tasks:
             lines.append(colored(("  Gợi ý    ", (177, True)), (short(tasks[0], span - 12), None)))

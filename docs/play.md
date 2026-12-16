@@ -11,7 +11,7 @@ The three heroes share a formation. HP, mana, cooldowns, attacks and status effe
 | U on an item | Lock, enhance, merge, socket or reroll |
 | H | Choose hero, Enter to level, X for max, 1–3 to swap |
 | H, D | Inspect worn items, then U for upgrades |
-| K / R | Hero skills / permanent runes |
+| K / R | Hero skills / Phù văn (permanent upgrades shared by the whole party) |
 | M | Activities, skills, presets, collections and challenges |
 | A / B / F | Auto challenge / fight now / farming objective |
 | J | Toggle battle visuals while keeping menus and income visible. Start with `afk --hide-battle` for one session. |

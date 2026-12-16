@@ -96,7 +96,7 @@ def act(g, j, battles):
             d["tokens"] -= price
             key = "atk"
             m = (1.2, 1.45, 1.25)[j]
-            name = ("Bùa", "Ấn", "Lửa trại")[j]
+            name = ("Bùa", "Ngọc bội", "Lửa trại")[j]
         d["relics"].append(name)
 
         def improve(u):

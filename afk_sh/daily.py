@@ -179,7 +179,7 @@ def details(selected, g=None):
     if g is not None:
         k, free = ascend.today_mark(g)
         mark = (
-            f"Ấn {ascend.MARKS[k]} ×{selected + 1} + 3 mảnh vạn năng"
+            f"Tinh chất {ascend.MARKS[k]} ×{selected + 1} + 3 mảnh vạn năng"
             + ("   ·   ←→ đổi hệ (hôm nay tự chọn)" if free else "")
         )
     lines = [mark] if mark else []
@@ -201,5 +201,5 @@ def details(selected, g=None):
             for i in range(0, len(PRIZES), 3)
         ],
         "Trùng danh hiệu đổi thành đồ Huyền thoại. Thú tối đa đổi 120 bụi. L xem lịch sử.",
-        "Ấn hệ: T2 Lửa · T3 Băng · T4 Sét · T5 Thánh · T6, T7, CN tự chọn.",
+        "Tinh chất: T2 Lửa · T3 Băng · T4 Sét · T5 Thánh · T6, T7, CN tự chọn.",
     ]

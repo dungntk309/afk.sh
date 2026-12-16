@@ -30,8 +30,9 @@ PAGES.extend(ev.PAGES)
 MODES.extend(ev.PAGES.values())
 PAGES.append("apex")
 MODES.append("Boss ải 100")
-PAGES += ["dungeon", "runebag"]
-MODES += ["Hầm ngục", "Rune"]
+PAGES += ["dungeon", "runebag", "reset"]
+MODES += ["Hầm ngục", "Rune", "Chơi lại từ đầu"]
+RESET_ARMED = [0.0]  # time the delete was armed; a second Enter within 10 s confirms
 
 # The activity menu shows PAGES grouped; MENU is the on-screen order.
 GROUPS = [
@@ -51,15 +52,31 @@ GROUPS = [
     ),
     ("THỬ THÁCH", ["tower", "dungeon", "ruins", "rush", "mirror", "stage", "loss", "difficulty"]),
     ("HÔM NAY", ["vault", "daily", "world", "apex", "trip", "quest", "wheel"]),
-    ("SỔ TAY & QUÀ", ["album", "codex", "badges", "feats", "report", "wardrobe", "shop"]),
+    ("SỔ TAY & QUÀ", ["album", "codex", "badges", "feats", "report", "wardrobe", "shop", "reset"]),
 ]
 MENU = [k for _, keys in GROUPS for k in keys]
+
+
+def menu_of(g):
+    """Activities that are open now, in menu order (more open with stage records)."""
+    from afk_sh import onboard
+
+    return onboard.menu(g, MENU)
+
+
+def groups_of(g):
+    """GROUPS with only the open activities; empty groups are dropped."""
+    from afk_sh import onboard
+
+    out = [(name, [k for k in keys if onboard.available(g, k)]) for name, keys in GROUPS]
+    return [(name, keys) for name, keys in out if keys]
 assert sorted(MENU + ["book", "filter"]) == sorted(PAGES)  # filter opens from Kho (A)
 
 HINTS = {
     "stars": "10 mảnh cùng tướng tăng 1 sao, cộng 5% ATK và HP",
     "apex": "Mỗi ngày đánh lại boss ải 100 · Hồn Tinh để trùng sinh",
-    "dungeon": "Hầm Rune và Đền Ấn · 10 tầng · 10 vé mỗi ngày",
+    "dungeon": "Hầm Rune và Đền Huy hiệu · 10 tầng · 10 vé mỗi ngày",
+    "reset": "Xóa nhân vật và chơi lại từ đầu",
     "runebag": "Rune đính vào đồ · nâng cấp, tự khảm, phân giải",
     "orders": "Xếp hàng trước, hàng sau và ưu tiên chiêu",
     "legacy": "Dùng điểm hồn (từ trùng sinh) mở nội tại",
@@ -115,6 +132,10 @@ def label(k):
 
 
 def badge(g, k):
+    from afk_sh import onboard
+
+    if onboard.fresh(g, k):
+        return "✦ "
     if end.claimed(g, k) or k == "daily" and daily.done(g) >= len(daily.TIERS):
         return "✓ "
     if (
@@ -235,7 +256,7 @@ def rows(g, m, h):
     if m == "m":
         return (
             "AFK.sh · Hoạt động",
-            [badge(g, k) + label(k) for k in MENU],
+            [badge(g, k) + label(k) for k in menu_of(g)],
             ["● có việc cần làm"],
         )
     if m == "skill":
@@ -326,8 +347,8 @@ def rows(g, m, h):
             [
                 end.MODS[variant],
                 e.boss_trait(floor),
-                f"Thưởng: +3 bụi · mỗi 5 tầng rương Cổ và 1 Ấn {mark} · mỗi 10 tầng 5 mảnh vạn năng"
-                " · mỗi 25 tầng 1 Ấn vùng",
+                f"Thưởng: +3 bụi · mỗi 5 tầng rương Cổ và 1 Tinh chất {mark} · mỗi 10 tầng 5 mảnh vạn năng"
+                " · mỗi 25 tầng 1 Huy hiệu",
                 f"Tầng N mạnh như ải N×{end.TOWER_POWER:g}. Tầng ≤ {sweep} quét nhanh được. Thua giữ tầng.",
                 f"Mùa còn {end.season_left(g)} ngày · hết mùa về tầng 0, thưởng 10 bụi/tầng"
                 " và 1 mảnh vạn năng/5 tầng.",
@@ -350,6 +371,20 @@ def rows(g, m, h):
         )
     if m == "ascend":
         return ascend_rows(g)
+    if m == "reset":
+        import time as clock
+
+        armed = clock.monotonic() - RESET_ARMED[0] < 10
+        return (
+            "Chơi lại từ đầu",
+            ["Hủy, quay lại", "⚠ Bấm Enter lần nữa để XÓA" if armed else "Xóa nhân vật và chơi lại"],
+            [
+                "Xóa toàn bộ tướng, cấp, đồ, rương, Huy hiệu, Tinh chất, Rune, vàng, bụi và tiến độ ải.",
+                "Bắt đầu lại với Bram và Iris ở ải 1, có hướng dẫn từng bước.",
+                "Trước khi xóa, game lưu 1 bản sao party-before-reset-….json trong thư mục save.",
+                "Muốn xóa cả bản sao: thoát game rồi chạy  afk reset --yes --purge",
+            ],
+        )
     if m == "dungeon":
         return dungeon_rows(g)
     if m == "runebag":
@@ -367,7 +402,7 @@ def rows(g, m, h):
             opts,
             [
                 "Mỗi ngày một lần, chọn độ khó đã phá. Thua được đánh lại.",
-                "Thưởng: 1–2 Hồn Tinh và 1 Ấn Bạch kim cùng sao. Boss tuần thêm 3 Hồn Tinh.",
+                "Thưởng: 1–2 Hồn Tinh và 1 Huy hiệu Bạch kim cùng sao. Boss tuần thêm 3 Hồn Tinh.",
                 end.party_info(g, 1),
             ],
         )
@@ -435,7 +470,7 @@ def dungeon_rows(g):
         tier = min(3, (f - 1) // 3)
         drop = [
             f"Mỗi lượt 1–2 {asc.seal_name(tier, asc.star_now(g))}"
-            f" · {25 + 4 * f}% thêm 1 Ấn hệ ngẫu nhiên",
+            f" · {25 + 4 * f}% thêm 1 Tinh chất ngẫu nhiên",
             "Tầng 1–3 Đồng · 4–6 Bạc · 7–9 Vàng · 10 Bạch kim",
         ]
     from afk_sh import foes
@@ -580,20 +615,20 @@ def ascend_page(g, j, width, height):
     right.append(
         need_row(
             have >= count,
-            f"Ấn {asc.SEALS[tier]} ★{star}",
+            f"Huy hiệu {asc.SEALS[tier]} ★{star}",
             str(count),
             str(have),
-            f"ải {tier * 30 + 1}–{min(100, tier * 30 + 30)} · Đền Ấn",
+            f"ải {tier * 30 + 1}–{min(100, tier * 30 + 30)} · Đền Huy hiệu",
         )
     )
     if c_["mark"]:
         right.append(
             need_row(
                 g["marks"][k] >= c_["mark"],
-                f"Ấn {asc.MARKS[k]}",
+                f"Tinh chất {asc.MARKS[k]}",
                 str(c_["mark"]),
                 str(g["marks"][k]),
-                "Boss ngày · Tháp · Đền Ấn",
+                "Boss ngày · Tháp · Đền Huy hiệu",
             )
         )
     if c_["shards"]:
@@ -629,7 +664,7 @@ def ascend_page(g, j, width, height):
         )
     )
     seals, marks, gems = asc.stock(g)
-    right.append(colored(("KHO ẤN   ", (c.KEY, True)), (" · ".join(seals + marks + gems) or "chưa có", 252)))
+    right.append(colored(("NGUYÊN LIỆU  ", (c.KEY, True)), (" · ".join(seals + marks + gems) or "chưa có", 252)))
     lines = [f" Đột phá & Trùng sinh   ·   {g['gold']:,} vàng"]
     body = max(len(rows) + 1, len(right))
     for y in range(min(body, height - 2)):
@@ -679,7 +714,7 @@ def ascend_detail(g, h):
     ]
     if c["mark"]:
         out.append(
-            f"{ok(g['marks'][k] >= c['mark'])} {c['mark']} Ấn {asc.MARKS[k]} (có {g['marks'][k]})"
+            f"{ok(g['marks'][k] >= c['mark'])} {c['mark']} Tinh chất {asc.MARKS[k]} (có {g['marks'][k]})"
             " · Boss ngày, Tháp"
         )
     if c["shards"]:
@@ -694,7 +729,7 @@ def ascend_detail(g, h):
         )
     out.append("Thưởng: " + gain)
     seals, marks, gems = asc.stock(g)
-    out.append("Kho Ấn: " + (" · ".join(seals + marks + gems) or "chưa có"))
+    out.append("Nguyên liệu: " + (" · ".join(seals + marks + gems) or "chưa có"))
     return out
 
 
@@ -711,6 +746,17 @@ def act(g, m, j, h, battles=None):
         from afk_sh import runes
 
         return runes.run(g, g["dungeon_tab"], j + 1, battles)
+    if m == "reset":
+        import time as clock
+
+        if j == 0:
+            RESET_ARMED[0] = 0.0
+            return "Đã hủy"
+        if clock.monotonic() - RESET_ARMED[0] < 10:
+            RESET_ARMED[0] = 0.0
+            return e.reset_save(g)
+        RESET_ARMED[0] = clock.monotonic()
+        return "⚠ Bấm Enter lần nữa trong 10 giây để xóa vĩnh viễn"
     if m == "runebag":
         from afk_sh import runes
 
@@ -981,8 +1027,16 @@ def panel(g, m, j, h, height, width=80, page=0, data=None):
     if m == "confirm" and height < 8:
         return [" Cần 8 dòng để xem đầy đủ. Esc hủy."]
     if m == "m":
-        key = MENU[j]
+        shown = menu_of(g)
+        key = shown[min(j, len(shown) - 1)]
         hint = " " + HINTS[key]
+        from afk_sh import onboard
+
+        if onboard.fresh(g, key):
+            hint = " ✦ MỚI · " + onboard.TIPS.get(key, HINTS[key])
+        soon = onboard.next_open(g, MENU)
+        if soon and width >= 80:
+            hint += f"   ·   Sắp mở: {label(soon[0])} (ải {soon[1]})"
         if badge(g, key) == "✓ ":
             hint = " Đã nhận thưởng kỳ này"
         elif badge(g, key) == "× ":
@@ -992,31 +1046,37 @@ def panel(g, m, j, h, height, width=80, page=0, data=None):
             }[key]
         elif key == "ruins" and g["dungeon"]:
             hint = " Tiếp tục lượt đang chơi"
+    from afk_sh.ui import short
+
     if m == "m" and height >= 14 and width >= 80:
-        col = min(26, (width - 4) // len(GROUPS))
-        tall = max(len(keys) for _, keys in GROUPS)
-        head = "".join(("   " + name).ljust(col) for name, _ in GROUPS)
+        groups = groups_of(g)
+        col = min(26, (width - 4) // len(groups))
+        tall = max(len(keys) for _, keys in groups)
+        head = "".join(("   " + name).ljust(col) for name, _ in groups)
         lines = [
             f"  HOẠT ĐỘNG     LC {e.team_cp(g):,}    {g['dust']} bụi",
-            "  " + "─" * (col * len(GROUPS) - 2),
+            "  " + "─" * (col * len(groups) - 2),
             head,
         ]
         for r in range(tall):
             cells = []
-            for c, (_, keys) in enumerate(GROUPS):
-                k = MENU.index(keys[r]) if r < len(keys) else -1
+            for c, (_, keys) in enumerate(groups):
+                k = shown.index(keys[r]) if r < len(keys) else -1
                 text = "" if k < 0 else (" › " if j == k else "   ") + opts[k]
                 cells.append(text.ljust(col))
             lines.append("".join(cells).rstrip())
         if height < len(lines) + 2:
             lines.pop(1)
-        return lines + [hint, " ↑↓ Chọn  ←→ Nhóm  Enter Mở  ● có việc  ✓ xong  × khóa  ? giúp  Esc"]
+        return lines + [
+            short(hint, width - 1),
+            " ↑↓ Chọn  ←→ Nhóm  Enter Mở  ● có việc  ✦ mới  ✓ xong  × khóa  ? giúp  Esc",
+        ]
     if m == "m":
         # Narrow: one list with group headings.
         flat = []
-        for name, keys in GROUPS:
+        for name, keys in groups_of(g):
             flat.append((None, name))
-            flat += [(MENU.index(k), opts[MENU.index(k)]) for k in keys]
+            flat += [(shown.index(k), opts[shown.index(k)]) for k in keys]
         at = next(n for n, (k, _) in enumerate(flat) if k == j)
         count = max(1, height - 3)
         start = min(max(0, at - count // 2), max(0, len(flat) - count))
@@ -1374,7 +1434,9 @@ def todo(g):
         out.append(f"M → Trận thua: cách qua boss ải {g['frontier']}")
     elif e.keys(g) and not g["boss"] and g["best"] < e.CAP:
         out.append(f"B đánh boss ải {g['frontier']}")
-    if not g["tally"]["chests"] and e.loot_count(g):
+    from afk_sh import onboard
+
+    if not g["tally"]["chests"] and e.loot_count(g) and not onboard.step(g):
         out.append("I mở kho → 3 mở hết → E tự mặc")
     q = ev.quest(g)
     if q and q[2] < q[3] and q[0] == e.HERO.index("Sora"):

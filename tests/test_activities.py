@@ -49,7 +49,7 @@ class Activities(unittest.TestCase):
         e.discover(g, [item])
         forge.meta(item)["pity"] = 100
         forge.stones(g)[2] = 1
-        forge.apply(g, item, 6)
+        forge.apply(g, item, 3)  # ascend
         self.assertEqual(g["album"], [0, 1])
         g["album"] = [0]
         e.migrate(g)
@@ -149,6 +149,7 @@ class Activities(unittest.TestCase):
             lines = ui.dashboard(self.g, w, h)
             self.assertLessEqual(len(lines), h)
             self.assertTrue(set("cihebm?qj").issubset({b[3] for b in ui.buttons(lines)}))
+        self.g["record"] = 5  # the tower opens at stage 5
         with patch("afk_sh.battle_view.scene", side_effect=AssertionError):
             text = self.run_keys(["m", "right", "\r", "\r", "q"], ["--hide-battle"])
         self.assertIn("Hiện trận", text)

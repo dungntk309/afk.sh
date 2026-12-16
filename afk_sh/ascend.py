@@ -133,7 +133,7 @@ def big(m):
 
 
 def seal_name(tier, star):
-    return f"Ấn {SEALS[tier]} ★{star}"
+    return f"Huy hiệu {SEALS[tier]} ★{star}"
 
 
 def element(h):
@@ -185,7 +185,7 @@ def missing(g, h):
     if c["mark"]:
         k = element(h)
         if g["marks"][k] < c["mark"]:
-            out.append(f"{c['mark'] - g['marks'][k]} Ấn {MARKS[k]}")
+            out.append(f"{c['mark'] - g['marks'][k]} Tinh chất {MARKS[k]}")
     if c["shards"] and shards_of(g, h) < c["shards"]:
         out.append(f"{c['shards'] - shards_of(g, h)} mảnh")
     if c["gems"]:
@@ -300,7 +300,7 @@ def add_seal(g, tier, star, n=1):
 
 def add_mark(g, k, n=1):
     g["marks"][k] += n
-    return f"+{n} Ấn {MARKS[k]}"
+    return f"+{n} Tinh chất {MARKS[k]}"
 
 
 def add_omni(g, n):
@@ -321,13 +321,14 @@ def wave_chance(stage):
 
 def on_wave(g, stage, rng):
     if rng.random() < wave_chance(stage):
-        add_seal(g, region(stage), star_now(g))
+        e.log(g, f"◈ Nhặt {add_seal(g, region(stage), star_now(g))[1:]} ở ải {stage}")
 
 
 def on_boss(g, stage):
-    add_seal(g, region(stage), star_now(g), 2 if stage % 10 == 0 else 1)
+    got = add_seal(g, region(stage), star_now(g), 2 if stage % 10 == 0 else 1)
     if stage % 10 == 0:
-        add_omni(g, 3)
+        got += " · " + add_omni(g, 3)
+    e.log(g, f"◈ Boss ải {stage}: {got}")
 
 
 def today_mark(g, day=None):

@@ -88,6 +88,37 @@ class Runes(unittest.TestCase):
         self.assertLess(sum(r["grade"] == 6 for r in got), 120)
 
 
+class Retired(unittest.TestCase):
+    def test_old_gems_become_runes(self):
+        from afk_sh import forge
+
+        g = e.new()
+        item = e.roll(5, 2, target=(0, 0))
+        forge.meta(item)["gems"] = ["Ruby", "Opal"]
+        g["bag"] = [item]
+        g["rune_bag"] = []
+        runes.normalise(g)
+        self.assertEqual(forge.meta(item)["gems"], [])
+        self.assertEqual(sorted(r["kind"] for r in g["rune_bag"]), ["crit", "force"])
+
+    def test_reset_starts_over_with_a_backup(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        g = e.new()
+        g.update(record=40, gold=999)
+        with tempfile.TemporaryDirectory() as d, patch.object(e, "HOME", Path(d)), patch.object(
+            e, "SAVE", Path(d) / "party.json"
+        ):
+            msg = e.reset_save(g)
+            self.assertIn("bản sao lưu", msg)
+            self.assertEqual(g["record"], 0)
+            self.assertEqual(len(list(Path(d).glob("party-before-reset-*.json"))), 1)
+            e.reset_save(g, purge=True)
+            self.assertEqual(sorted(p.name for p in Path(d).glob("*.json")), ["party.json"])
+
+
 class Balance(unittest.TestCase):
     def test_new_team_clears_first_stages_but_not_much_more(self):
         team = e.lineup(e.new())

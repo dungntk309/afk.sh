@@ -27,10 +27,10 @@ class Gates(unittest.TestCase):
         g["level"][0] = 10
         lack = ascend.missing(g, 0)
         self.assertTrue(any("qua ải 5" in x for x in lack))
-        self.assertTrue(any("Ấn Đồng ★1" in x for x in lack))
+        self.assertTrue(any("Huy hiệu Đồng ★1" in x for x in lack))
         g.update(best=5, record=5, gold=10_000)
         ascend.add_seal(g, 0, 2, 5)  # wrong star: Hard seals do not pay Normal milestones
-        self.assertTrue(any("Ấn Đồng ★1" in x for x in ascend.missing(g, 0)))
+        self.assertTrue(any("Huy hiệu Đồng ★1" in x for x in ascend.missing(g, 0)))
         ascend.add_seal(g, 0, 1, 2)
         g["held"][0] = ascend.hold_cap(g, 0)
         self.assertIn("đột phá Lv10", ascend.advance(g, 0))
@@ -95,7 +95,7 @@ class Page(unittest.TestCase):
         g["breaks"][0] = 4
         lines = pg.panel(g, "ascend", 0, 0, 26, 110)
         text = "\n".join(lines)
-        for word in ("CẦN", "NHẬN", "EXP CHỜ", "KHO ẤN", "Lv60: ô nội tại thứ 4"):
+        for word in ("CẦN", "NHẬN", "EXP CHỜ", "NGUYÊN LIỆU", "Lv60: ô nội tại thứ 4"):
             self.assertIn(word, text)
         self.assertTrue(all(len(x) < 110 for x in lines))
 
@@ -190,3 +190,40 @@ class Sources(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Onboarding(unittest.TestCase):
+    def test_menu_opens_with_records_and_announces(self):
+        from afk_sh import onboard
+
+        g = e.new()
+        self.assertNotIn("dungeon", pg.menu_of(g))
+        self.assertIn("skill", pg.menu_of(g))
+        onboard.announce(g, 9, 10)
+        g["record"] = 10
+        self.assertIn("dungeon", pg.menu_of(g))
+        self.assertEqual(pg.badge(g, "dungeon"), "✦ ")
+        self.assertTrue(any("Mở tính năng: Hầm ngục" in m for m in g["log"]))
+        self.assertEqual(onboard.next_open(g, pg.MENU)[1], 12)
+
+    def test_tutorial_waits_for_each_action(self):
+        from afk_sh import onboard
+
+        g = e.new()
+        self.assertEqual(g["tutorial"], 0)
+        self.assertEqual(onboard.check(g, ""), "")  # not in the store yet
+        self.assertIn("Xong", onboard.check(g, "i"))
+        self.assertIn("Bấm 3", onboard.banner(g, 120))
+        e.open_boxes(g, 99)
+        onboard.check(g, "i")
+        self.assertIn("Bấm E", onboard.banner(g, 120))
+
+    def test_journey_lists_newest_first_without_double_icons(self):
+        from afk_sh import onboard
+
+        g = e.new()
+        e.log(g, "⚷ Nhặt chìa Sói Non (ải 1)!")
+        e.log(g, "Lên cấp • Bram Lv2")
+        newest = onboard.recent(g, 2)
+        self.assertEqual(newest[0][1], "↑")
+        self.assertTrue(newest[1][0].startswith("Nhặt chìa"))

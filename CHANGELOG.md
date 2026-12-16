@@ -1,16 +1,25 @@
 # AFK.sh changes
 
+## 1.3.0 · 2026-12-16
+
+- A seven-step tutorial for new saves runs along the bottom of every screen: each step names the key, says what it does and waits until the player has done it.
+- Activities open with stage records (5, 8, 10, 12, 15, 20) instead of all at once. New ones carry a ✦ mark, a log line announces them, and opening one shows a short guide. The menu shows what opens next.
+- The home journey lists the last half hour and the newest events with icons (bosses, chests, levels, keys, badges, unlocks); taller windows show more, and the hidden-battle home has a log section.
+- Breakthrough materials are renamed: region seals are Huy hiệu, element seals Tinh chất, and the seal dungeon Đền Huy hiệu. The rune giant is Cự Nhân Rune.
+- Gem sockets are gone; gems in old saves turn into ★3 runes of the same stat. Runes are the only thing that sockets into gear.
+- Start over from M → Chơi lại từ đầu (Enter twice within 10 s) or `afk reset --yes`, which keeps a backup unless `--purge` is given.
+
 ## 1.2.2 · 2026-12-16
 
 - Salvage now removes weaker gear even when its level is ahead of the hero; gear that will beat what a hero wears is still kept until it fits.
-- The account upgrades under **R** are called Phù văn, so they no longer share a name with the socketed runes.
+- The party-wide upgrades under **R** are called Phù văn, so they no longer share a name with the socketed runes.
 - The key help (**?**) is rewritten around the current game: getting started, breakthroughs, runes, dungeons and the store.
 - `afk ascend HERO` breaks through (or rebirths) from the shell. Forge messages name what happened (Cường hóa +3/30, Lên ★2, Khảm Ruby 2/3), and a weaker duplicate is now explained when star-up needs the stronger copy.
 
 ## 1.2.1 · 2026-12-16
 
 - Fixed a crash on any mouse click (also when picking skill branches): a loop variable shadowed the click handler.
-- The breakthrough page has two columns: heroes with progress bars on the left; requirements with what you have and where to farm, rewards, the unlocks of the next ten levels, held EXP and seal stock on the right.
+- The breakthrough page has two columns: heroes with progress bars on the left; requirements with what you have and where to farm, rewards, the unlocks of the next ten levels, held EXP and badge stock on the right.
 
 ## 1.2.0 · 2026-12-16
 
@@ -18,17 +27,17 @@
 - Item levels use fixed tiers 0, 10, 25, 50, 75, 100, 125 … that follow the breakthrough pace (Normal stage s gives the tier at or below Lv 2(s − 1)), so gear from bosses and deeper stages can wait for the next breakthrough; stats still follow the stage. Fusing reads the source stage. `afk gallery` plays every skill effect.
 - Every active skill has its own battle effect in the large scene (meteors, chain lightning, ice prisons, vortexes, dragon breath, light pillars…), basic attacks look different per class, each monster family and named boss has its own attack, boss skills (quake, fire storm, night wave, rage) and element reactions are drawn, and critical hits flash. Weapons, rings and a few other items were renamed to match their heroes.
 - Skins have new names (Kim Long Hoàng Đế, Hắc Long Đế Quân, Lục Dực Thiên Sứ…). Portraits take the colour of the worn weapon, armour, helmet and off-hand by rarity (Legendary and Mythic shimmer), heroes swing their weapon every few seconds, and heroes, monsters, bosses and pets are shaded with light from above, bright horns and glowing eyes. `afk gallery --html` writes an animated page.
-- Named bosses with their own art: the daily boss changes by weekday (Viêm Ma Vương, Băng Hậu, Lôi Thần, Thiên Kỵ Sa Ngã; Fri–Sun follows the chosen element), the rune dungeon has Cự Nhân Phù Văn and the seal dungeon Bát Kỳ Xà Vương. Replays use the large battle scene on tall terminals. `afk gallery` prints every boss, skin and pet in colour.
+- Named bosses with their own art: the daily boss changes by weekday (Viêm Ma Vương, Băng Hậu, Lôi Thần, Thiên Kỵ Sa Ngã; Fri–Sun follows the chosen element), the rune dungeon has Cự Nhân Rune and the badge dungeon Bát Kỳ Xà Vương. Replays use the large battle scene on tall terminals. `afk gallery` prints every boss, skin and pet in colour.
 - Runes socket into gear (0–4 holes by rarity): one kind per stat, grades ★1–★6 with random main and sub values, +10 enhancement for gold and dust, four-of-a-kind sets, and the rare Ngộ Đạo rune that lifts an active skill past its cap. Socket at **U**; **M → Rune** auto-sockets, enhances and salvages.
-- **M → Hầm ngục**: a rune dungeon and a seal dungeon, ten floors each, ten shared tickets a day, sweep once cleared.
+- **M → Hầm ngục**: a rune dungeon and a badge dungeon, ten floors each, ten shared tickets a day, sweep once cleared.
 - Combat rebalance: bosses resist chain crowd control, enemies scale with a stage-based toughness (rising to ×32 by stage 25, easing towards stage 100), and chests drop about a seventh as often, so bosses are walls again.
 - Tall terminals (≥ 100 × 32) show a large battle scene: heroes as their wardrobe portraits, ten large animated monsters, bosses with crowns and phase effects. Reborn heroes wear a star halo. Tower seasons last 14 days.
 - Campaign gold grows 4.5% per stage instead of 8.5% (stage 100: about 300 per wave instead of 22,500), so breakthroughs cost hours of farming instead of seconds.
-- Heroes stop at every tenth level until the player breaks through (**H → P** or **M → Đột phá**). Breakthroughs need the matching campaign stage, gold and region seals (Đồng, Bạc, Vàng, Bạch kim, starred by difficulty); Lv50/100/150 also need element seals and shards. EXP earned at a gate is held (up to ten levels) and released on the breakthrough; the rest becomes shared EXP. Each breakthrough gives +5% ATK/HP and a skill point (+10% and 3 points at big milestones).
+- Heroes stop at every tenth level until the player breaks through (**H → P** or **M → Đột phá**). Breakthroughs need the matching campaign stage, gold and region badges (Đồng, Bạc, Vàng, Bạch kim, starred by difficulty); Lv50/100/150 also need element essences and shards. EXP earned at a gate is held (up to ten levels) and released on the breakthrough; the rest becomes shared EXP. Each breakthrough gives +5% ATK/HP and a skill point (+10% and 3 points at big milestones).
 - Lv200 caps Normal. Rebirth (once per difficulty, four in all) keeps the level, raises the cap by 100, adds 20% base stats, five skill levels, the Awakening branch and souls for the soul tree. Soul gems come from the new daily **Boss ải 100** and the weekly boss. The account-wide reset (Chuyển sinh) is gone; old saves keep levels, with past milestones and rebirths granted.
 - Skills unlock at breakthrough milestones (actives Lv20/50/100/150, passives Lv20/40/70/120/180), skill level is capped at hero level ÷ 5, and actives get a fourth branch at Lv20. The skill page draws the selected skill as a branch tree beside the list on terminals of 90×22 or more, with a next-level preview.
-- Element seals from the daily boss by weekday (Mon fire, Tue ice, Wed lightning, Thu holy, Fri–Sun player's pick) and from every tower floor. Universal shards from the daily boss, tower, milestone bosses, the weekly boss and a dust trade (5 a day); expeditions give the sent hero its own shards.
-- Tower floor N now fights like stage N × 1.2, floors under 70% of the campaign record can be swept for their rewards, and every fifth floor pays an element seal, with universal shards and region seals at 10 and 25.
+- Element badges from the daily boss by weekday (Mon fire, Tue ice, Wed lightning, Thu holy, Fri–Sun player's pick) and from every tower floor. Universal shards from the daily boss, tower, milestone bosses, the weekly boss and a dust trade (5 a day); expeditions give the sent hero its own shards.
+- Tower floor N now fights like stage N × 1.2, floors under 70% of the campaign record can be swept for their rewards, and every fifth floor pays an element essence, with universal shards and region badges at 10 and 25.
 - Gold and EXP go straight to the wallet as they are earned; **C** now claims chests and coins only. Pending gold and EXP in older saves move to the wallet on load. The offline summary lists gold and EXP gained, the home screen and tmux bar show the wallet, and a failed level-up names the missing amount.
 - The home screen shows gold, EXP and chests on hand next to pending income, so claiming with **C** is visible. Removed the dust smithing page; Album and signature-gear sources point to the Kho. **G** opens the Kho, which lists gear and opens the comparison on Enter. **A** in the Kho sets automatic salvage (on by default for new saves; the setting left Rune and the menu). **S** on hero, wardrobe and worn-gear screens opens the single Tăng sao page.
 - Legendary labels get a sweeping glint and Mythic labels a flowing rainbow in lists, slot boxes and battle weapons. Screens with moving parts redraw faster. Default hero looks gain capes, a quiver, a scarf, a halo, belts and coloured motes.

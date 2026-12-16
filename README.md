@@ -48,10 +48,10 @@ The wardrobe and pet pages draw large animated portraits. Skins, pets and titles
 
 ## Building a party
 
-- **Break through every ten levels.** Heroes level while away but stop at Lv10, 20, 30 …; EXP earned meanwhile is held. A breakthrough needs the matching campaign stage, gold and region seals, plus element seals and shards at Lv50/100/150. Lv200 caps Normal: clear stage 100 and rebirth a hero with soul gems to go further, once per difficulty.
+- **Break through every ten levels.** Heroes level while away but stop at Lv10, 20, 30 …; EXP earned meanwhile is held. A breakthrough needs the matching campaign stage, gold and region badges, plus element essences and shards at Lv50/100/150. Lv200 caps Normal: clear stage 100 and rebirth a hero with soul gems to go further, once per difficulty.
 - **Build skills as trees.** Each hero has six actives and eight passives. Actives branch at levels 5, 10 and 15, with an Awakening branch at 20 after a rebirth. Skill level is capped at hero level ÷ 5.
 - **Socket runes.** Items have 0–4 rune holes by rarity. One rune kind per stat, grades ★1–★6 with random values, +10 enhancement, four-of-a-kind sets and the rare Ngộ Đạo rune that lifts a skill past its cap.
-- **Farm the dungeons.** The rune dungeon and the seal dungeon have ten floors each and ten shared tickets a day, guarded by their own bosses. The daily boss changes with the weekday and pays element seals; the tower runs in 14-day seasons.
+- **Farm the dungeons.** The rune dungeon and the badge dungeon have ten floors each and ten shared tickets a day, guarded by their own bosses. The daily boss changes with the weekday and pays element essences; the tower runs in 14-day seasons.
 - **Switch strategies.** Save different parties for bosses, gold, farming and the tower, and set rows and skill priorities. Hardcore uses its own save.
 - **Collect looks.** Skins, pets and titles come from the wheel and the coin shop. Run `afk gallery` to see every boss, skin, pet and skill effect in colour, or `afk gallery --html FILE` for an animated page.
 

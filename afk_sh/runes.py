@@ -49,7 +49,7 @@ MAX_LEVEL = 10
 SET_SIZE = 4
 TICKETS = 10  # dungeon runs a day, shared by both dungeons
 FLOORS = 10
-DUNGEONS = ["Hầm Rune", "Đền Ấn"]
+DUNGEONS = ["Hầm Rune", "Đền Huy hiệu"]
 
 
 # ------------------------------------------------------------------ runes
@@ -214,9 +214,24 @@ def defaults():
     return dict(rune_bag=[], dungeon_best=[0, 0], tickets=["", 0], dungeon_tab=0)
 
 
+GEM_RUNE = {"Ruby": "force", "Onyx": "guard", "Opal": "crit"}  # retired gems become runes
+
+
 def normalise(g):
     for key, value in defaults().items():
         g.setdefault(key, value)
+    from afk_sh import forge
+
+    for item in [i for row in g.get("gear", []) for i in row if i] + g.get("bag", []):
+        m = forge.meta(item)
+        for gem in m.get("gems", []) or []:
+            kind = GEM_RUNE.get(gem)
+            if kind:
+                g["rune_bag"].append(
+                    dict(kind=kind, grade=3, level=0, subs={}, main=float(forge.GEMS[gem][1]))
+                )
+        if m.get("gems"):
+            m["gems"] = []
 
 
 def tickets_left(g):
