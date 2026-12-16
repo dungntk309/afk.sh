@@ -10,16 +10,26 @@
     "unlock": 0,
     "kit": 0,
     "items": [
-      "Gai Đêm",
+      "Thánh Kiếm",
       "Giáp Đá",
-      "Mắt Quạ"
+      "Nhẫn Quạ",
+      "Mũ Sắt",
+      "Găng Thép",
+      "Giày Chiến",
+      "Huy Hiệu Sư",
+      "Khiên Tháp",
+      "Bùa Thập Tự",
+      "Khuyên Sắt"
     ],
     "sprite": [
-      " /T\\ ",
-      " [o] ",
-      " /|† ",
-      " / > "
-    ]
+      "  ▲  ",
+      " [ò] ",
+      "◘/█\\†",
+      " ╯ ╰ "
+    ],
+    "color": 110,
+    "weapon": "◘†",
+    "element": 0
   },
   {
     "name": "Iris",
@@ -34,14 +44,24 @@
     "items": [
       "Nguyệt Cung",
       "Áo Gió",
-      "Sao Băng"
+      "Nhẫn Sao Băng",
+      "Mũ Lông Ưng",
+      "Bao Tay Da",
+      "Giày Rừng",
+      "Dây Lá Bạc",
+      "Ống Tên",
+      "Bùa Mũi Tên",
+      "Khuyên Lông"
     ],
     "sprite": [
-      "  ^  ",
-      " (.) ",
-      " /|) ",
-      " / \\ "
-    ]
+      " ╱^╲ ",
+      " (•) ",
+      " /█\\)",
+      " ╯ ╰ "
+    ],
+    "color": 114,
+    "weapon": ")^",
+    "element": 3
   },
   {
     "name": "Sora",
@@ -56,14 +76,24 @@
     "items": [
       "Trượng Sương",
       "Áo Mây",
-      "Hổ Phách"
+      "Nhẫn Hổ Phách",
+      "Mũ Phù Thủy",
+      "Găng Lụa",
+      "Hài Mây",
+      "Chuỗi Sao",
+      "Sách Phép",
+      "Bùa Băng",
+      "Khuyên Sao"
     ],
     "sprite": [
-      "  /\\ ",
-      " (_.)",
-      " /|* ",
-      " / \\ "
-    ]
+      " _▲_ ",
+      " (•)*",
+      " /█\\|",
+      " ╯ ╰ "
+    ],
+    "color": 141,
+    "weapon": "*|",
+    "element": 2
   },
   {
     "name": "Elin",
@@ -76,16 +106,26 @@
     "unlock": 0,
     "kit": 3,
     "items": [
-      "Chuông Bạc",
+      "Quyền Trượng",
       "Áo Bình Minh",
-      "Mạch Suối"
+      "Nhẫn Suối",
+      "Vương Miện",
+      "Găng Trắng",
+      "Dép Thánh",
+      "Tràng Hạt",
+      "Bình Thánh",
+      "Bùa Ánh Sáng",
+      "Khuyên Ngọc"
     ],
     "sprite": [
-      "  +  ",
-      " (o) ",
-      " +|\\ ",
-      " / \\ "
-    ]
+      "  ○  ",
+      " (•) ",
+      "+/█\\ ",
+      " ╯ ╰ "
+    ],
+    "color": 222,
+    "weapon": "+○",
+    "element": 0
   },
   {
     "name": "Kael",
@@ -100,14 +140,24 @@
     "items": [
       "Song Nha",
       "Áo Khói",
-      "Mắt Mèo"
+      "Nhẫn Mắt Mèo",
+      "Mũ Trùm",
+      "Găng Bóng",
+      "Giày Lặng",
+      "Nanh Sói",
+      "Dao Găm",
+      "Bùa Khói",
+      "Khuyên Nanh"
     ],
     "sprite": [
-      "  ^  ",
-      " <.> ",
-      " </> ",
-      " / > "
-    ]
+      "  ▼  ",
+      " <•> ",
+      "‹/█\\›",
+      " ╯ ╰ "
+    ],
+    "color": 203,
+    "weapon": "‹›",
+    "element": 1
   },
   {
     "name": "Nox",
@@ -120,16 +170,26 @@
     "unlock": 15,
     "kit": 5,
     "items": [
-      "Đèn Hồn",
+      "Cầu Hồn",
       "Lụa Đen",
-      "Tro Lạnh"
+      "Nhẫn Tro",
+      "Mặt Nạ Hồn",
+      "Găng Xương",
+      "Giày Tro",
+      "Vòng Linh Hồn",
+      "Đầu Lâu",
+      "Bùa Nguyền",
+      "Khuyên Xương"
     ],
     "sprite": [
-      "  *  ",
-      " [.] ",
-      " /|o ",
-      " / > "
-    ]
+      " ╲*╱ ",
+      " [•] ",
+      " /█\\o",
+      " ╯ ╰ "
+    ],
+    "color": 135,
+    "weapon": "o*",
+    "element": 1
   },
   {
     "name": "Runa",
@@ -142,16 +202,26 @@
     "unlock": 30,
     "kit": 6,
     "items": [
-      "Búa Sấm",
+      "Song Rìu Bão",
       "Da Thú",
-      "Mặt Trời"
+      "Nhẫn Mặt Trời",
+      "Mũ Sừng",
+      "Găng Sấm",
+      "Ủng Da",
+      "Răng Gấu",
+      "Rìu Ném",
+      "Bùa Lửa",
+      "Khuyên Đồng"
     ],
     "sprite": [
-      " V V ",
-      " (o) ",
-      " =|= ",
-      " / > "
-    ]
+      " V▲V ",
+      " (ò) ",
+      "=/█\\=",
+      " ╯ ╰ "
+    ],
+    "color": 209,
+    "weapon": "=",
+    "element": 3
   },
   {
     "name": "Mira",
@@ -164,15 +234,91 @@
     "unlock": 50,
     "kit": 7,
     "items": [
-      "Mầm Xanh",
-      "Lá Non",
-      "Giọt Sương"
+      "Trượng Hoa",
+      "Áo Lá Rừng",
+      "Nhẫn Sương",
+      "Vòng Lá",
+      "Găng Rêu",
+      "Giày Cỏ",
+      "Chuỗi Hạt Gỗ",
+      "Hồ Lô Thuốc",
+      "Bùa Mầm",
+      "Khuyên Hoa"
     ],
     "sprite": [
-      "  v  ",
-      " (.) ",
-      " *|* ",
-      " / > "
-    ]
+      "  ♣  ",
+      " (•) ",
+      "*/█\\*",
+      " ╯ ╰ "
+    ],
+    "color": 79,
+    "weapon": "*♣",
+    "element": 2
+  },
+  {
+    "name": "Lyra",
+    "role": "Valkyrie",
+    "trait": "Đòn lan, hồi máu cả đội",
+    "base": [
+      17,
+      135
+    ],
+    "unlock": 999,
+    "kit": 7,
+    "items": [
+      "Thương Bão",
+      "Giáp Cánh",
+      "Nhẫn Lông Vũ",
+      "Mũ Cánh",
+      "Găng Bạc",
+      "Giày Gió",
+      "Dây Lông Trời",
+      "Khiên Cánh",
+      "Bùa Valkyrie",
+      "Khuyên Cánh"
+    ],
+    "sprite": [
+      " ╲▲╱ ",
+      " (•) ",
+      "↑/█\\◇",
+      " ╯ ╰ "
+    ],
+    "color": 159,
+    "weapon": "↑◇",
+    "rare": true,
+    "element": 3
+  },
+  {
+    "name": "Vex",
+    "role": "Long kỵ",
+    "trait": "Sát thương boss cực mạnh",
+    "base": [
+      24,
+      95
+    ],
+    "unlock": 999,
+    "kit": 1,
+    "items": [
+      "Long Thương",
+      "Vảy Rồng",
+      "Nhẫn Huyết",
+      "Mũ Long",
+      "Găng Vảy",
+      "Ủng Lửa",
+      "Nanh Rồng",
+      "Khiên Vảy",
+      "Bùa Huyết",
+      "Khuyên Lửa"
+    ],
+    "sprite": [
+      " ^▼^ ",
+      " <ò> ",
+      "Ψ/█\\ ",
+      " ╯ ╰ "
+    ],
+    "color": 197,
+    "weapon": "Ψ",
+    "rare": true,
+    "element": 1
   }
 ]

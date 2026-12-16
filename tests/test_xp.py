@@ -1,18 +1,20 @@
 import random
 import unittest
+from unittest import mock
 
-from afk_sh import endgame, progress, ui
 from afk_sh import engine as e
+from afk_sh import progress, ui
 
 
 class XP(unittest.TestCase):
     def test_shares(self):
         g = e.new()
+        g.update(owned=[0, 1, 2, 3], team=[0, 1, 2])
         g["presets"][0] = {"team": [0, 1, 3]}
         g["auto_sets"] = True
         a = e.encounter(g)
         e.advance(g, a["duration"])
-        self.assertEqual(g["personal"], [40, 40, 12, 40, 0, 0, 0, 0])
+        self.assertEqual(g["personal"], [40, 40, 12, 40, 0, 0, 0, 0, 0, 0])
         old = g["personal"].copy()
         e.claim(g)
         self.assertEqual(g["personal"], old)
@@ -23,16 +25,19 @@ class XP(unittest.TestCase):
         self.assertGreater(g["level"][0], 2)
         self.assertLess(g["personal"][0], e.xp_limit(g["level"][0]))
 
+    @mock.patch.object(e, "keys", lambda g, s=None: 1)
     def test_boss(self):
         g = e.new()
+        g.update(owned=[0, 1, 2, 3], team=[0, 1, 2])
         e.challenge(g)
         a = e.encounter(g)
         self.assertTrue(a["win"])
+        wallet = g["xp"]
         e.advance(g, a["duration"])
         self.assertEqual(g["personal"][0], 90)
         self.assertEqual(g["level"][0], 2)
         self.assertEqual(g["personal"][3], 72)
-        self.assertEqual(g["pending"]["xp"], 24)
+        self.assertEqual(g["xp"] - wallet, 24)
         e.claim(g)
         self.assertIn("1:1:1", g["chests"])
         loot = e.open_boxes(g, 6)
@@ -74,15 +79,15 @@ class XP(unittest.TestCase):
         e.equip(g, 0)
         self.assertEqual(g["gear"][0][0][4], 20)
 
-    def test_paths(self):
+    def test_skill_points_follow_levels(self):
+        from afk_sh import kits
+
         g = e.new()
-        for j, lvl in enumerate((3, 6, 9)):
-            endgame.act(g, "spec", j, 1)
-            self.assertEqual(g["paths"][1], j)
-            while g["level"][1] < lvl:
-                e.award(g, e.lineup(g), 1)
-            endgame.act(g, "spec", j, 1)
-            self.assertEqual(g["paths"][1], j + 1)
+        self.assertEqual(kits.points(g, 1), 1)
+        while g["level"][1] < 9:
+            e.award(g, e.lineup(g), 1)
+        self.assertEqual(kits.points(g, 1), 1 + g["level"][1] // 2)
+        self.assertEqual(kits.free(g, 1), 0)  # auto-spent
 
     def test_layout(self):
         g = e.new()

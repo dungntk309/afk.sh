@@ -1,6 +1,7 @@
 """Monochrome terminal renderer driven by the engine's event log."""
 
 from afk_sh import arena, config
+from afk_sh import colors as c
 from afk_sh import engine as e
 
 
@@ -14,16 +15,71 @@ def advice(g):
     a = e.encounter(g, s, True)
     if a["win"]:
         return f"Boss {s} • dự kiến thắng sau {a['duration']:.1f}s • B thử lại"
-    hint = "nâng Iris" if a["reason"] == "Hết giờ" else "thử Elin hoặc nâng giáp"
-    return f"Boss {s} còn {sum(a['frames'][-1].mobs)} HP • {a['reason']} • {hint}"
+    loss = g.get("loss")
+    if loss and loss["stage"] == s:
+        hint = loss["tips"][0].split(":")[0] + " (M → Trận thua)"
+    else:
+        hint = "cần thêm sát thương" if a["reason"] == "Hết giờ" else "cần thêm HP hoặc giảm ST"
+    trait = e.boss_trait(s).split(":")[0]
+    return f"{e.boss_name(s)} ({trait}) còn {sum(a['frames'][-1].mobs)} HP • {a['reason']} • {hint}"
 
 
 HEROES = [h["sprite"] for h in config.heroes]
 BEASTS = [m["sprite"] for m in config.monsters]
+PACKS = [[m["sprite"], *m.get("minions", [])] for m in config.monsters]
+TINT = [m.get("color", 180) for m in config.monsters]
+SKINS = config.cosmetics["skins"]
+
+
+def look(g, h):
+    """Sprite rows and weapon glyphs of a hero, with the equipped skin."""
+    skin = g.get("skin", [None] * (h + 1))[h] if h < len(g.get("skin", [])) else None
+    if skin is not None:
+        return SKINS[skin]["sprite"], SKINS[skin]["weapon"]
+    return HEROES[h], config.heroes[h].get("weapon", "")
+
+
+def beast(zone, stage, j):
+    """Each zone has a pack of monsters; the mix changes from stage to stage."""
+    pack = PACKS[zone % len(PACKS)]
+    return pack[(stage + j * (1 + stage % 2)) % len(pack)]
+
+
 BOSS = [
     ("   /\\_/\\   ", "  / o o \\  ", " <|  V  |> ", "  /|___|\\  ", "  /     \\  "),
     (" \\ /V V\\ / ", "  < ! ! >  ", " /|  W  |\\ ", "< |_____| >", " / /   \\ \\ "),
 ]
+
+
+BOSS_ART = [m.get("boss_sprite", list(BOSS[0])) for m in config.monsters]
+PET_TINT = [208, 153, 117, 197, 214, 219, 221, 255, 180]
+
+
+def boss_art(s, phase=1):
+    """The stage's boss: zone sprite, a crown for its title, enraged eyes in phase 2."""
+    rows = [r.center(11) for r in BOSS_ART[(s - 1) // 10 % len(BOSS_ART)]]
+    crown = e.BOSS_CROWN[(s - 1) % 10]
+    if crown:
+        top = list(rows[0])
+        top[5] = crown
+        rows[0] = "".join(top)
+    if phase >= 2:
+        rows = [r.replace("◉", "✹").replace("◣", "▲").replace("◢", "▲") for r in rows]
+        rows = ["≋" + r[1:-1] + "≋" if n in (1, 3) else r for n, r in enumerate(rows)]
+    return rows
+
+
+def boss_tint(s):
+    k = (s - 1) % 10
+    return e.BOSS_TINT[k] or TINT[(s - 1) // 10 % len(TINT)]
+
+
+def gear_tint(g, h, slot):
+    i = g["gear"][h][slot] if h < len(g["gear"]) else None
+    if not i:
+        return None
+    tint = c.shine(i[2])
+    return tint if isinstance(tint, tuple) else (tint, True)
 
 
 def state(g):
@@ -53,14 +109,26 @@ def scene(g, a, f, recent, w, speed=1):
     count = len(f.mobs)
     width = min(w - 2, 118)
     canvas = [[" "] * width for _ in range(7)]
+    paint = [[None] * width for _ in range(7)]
 
-    def put(y, x, text):
-        for i, c in enumerate(text):
+    def put(y, x, text, color=None):
+        for i, ch in enumerate(text):
             if 0 <= x + i < width:
-                canvas[y][x + i] = c
+                canvas[y][x + i] = ch
+                paint[y][x + i] = color
+
+    def life(v, total):
+        share = v / total if total else 0
+        return c.BAD if share <= 0.3 else 221 if share <= 0.6 else c.GOOD
 
     # Give the front line to the tank. Use a compact row on narrow terminals.
-    order = sorted(range(3), key=lambda j: arena.kit(team[j]) == 0)
+    order = sorted(
+        range(3),
+        key=lambda j: (
+            e.is_blank(team[j]),
+            -dict(team[j].spec).get("row", 1 if arena.kit(team[j]) == 0 else 2),
+        ),
+    )
     step = 9 if width >= 80 else 7 if width >= 60 else 6
     hero_x = [3 + order.index(i) * step for i in range(3)]
     spacing = min(10, (width - 6 - step * 3) // count) if not boss else 11
@@ -88,38 +156,74 @@ def scene(g, a, f, recent, w, speed=1):
             mob_x[j - 3] += 1
     for i, u in enumerate(team):
         x = hero_x[i]
+        if e.is_blank(u):
+            continue
         if not f.hp[i]:
-            put(4, x - 1, "─×─")
+            put(4, x - 1, "─×─", c.DIM)
             continue
         active = any(r.actor == i and t - r.at < 0.23 for r in recent)
-        for y, row in enumerate(HEROES[u.hero]):
-            put(1 + y, x - 2 + int(active), row)
-        put(5, x - 2, bar(f.hp[i], u.hp, 5))
-        put(6, x - 2, e.HERO[u.hero].center(5))
+        art, weapon = look(g, u.hero)
+        blade = gear_tint(g, u.hero, 0) or (c.HERO[u.hero], True)
+        helm = gear_tint(g, u.hero, 3)
+        for y, row in enumerate(art):
+            for dx, ch in enumerate(row):
+                if ch != " ":
+                    tint = (
+                        blade
+                        if ch in weapon
+                        else helm
+                        if y == 0 and helm
+                        else (231 if active else 252)
+                    )
+                    put(1 + y, x - 2 + int(active) + dx, ch, tint)
+        put(5, x - 2, bar(f.hp[i], u.hp, 5), life(f.hp[i], u.hp))
+        put(6, x - 2, e.HERO[u.hero].center(5), (c.HERO[u.hero], True))
+    pet = g.get("pet", -1)
+    if 0 <= pet < len(e.PET_ART) and g["pets"][pet]:
+        shown_heroes = sum(not e.is_blank(u) for u in team)
+        px = 3 + shown_heroes * step - 2
+        hop = int(t * 4) % 2
+        for y, row in enumerate(e.pet_look(g, pet)):
+            put(2 + hop + y, px, row, (PET_TINT[pet], True) if y else (PET_TINT[pet], False))
     for j, hp in enumerate(f.mobs):
         x = mob_x[j]
         if not hp:
             if j + 3 in hits:
-                put(3, x - 1, "·✧·")
+                put(3, x - 1, "·✧·", 221)
             if not any(f.mobs) and t - f.at > 0.25 and j == 0:
-                put(4, x - 1, "[¤]")
+                put(4, x - 1, "[¤]", (221, True))
 
             continue
         if boss and t < 0.38:
-            put(3, x - 5, "« BOSS »")
+            put(3, x - 5, "« BOSS »", (c.BAD, True))
             continue
         if boss:
-            for y, row in enumerate(BOSS[f.phase - 1]):
-                put(y + 1, x - 5, row)
-            put(6, x - 5, bar(hp, a["enemy"], 11))
+            tint = boss_tint(g["stage"])
+            art = boss_art(g["stage"], f.phase)
+            if g.get("_foe"):
+                from afk_sh import foes
+
+                art = foes.small(g["_foe"])
+                tint = foes.FOES[g["_foe"]]["tint"]
+            for y, row in enumerate(art):
+                for dx, ch in enumerate(row):
+                    if ch != " ":
+                        hot = ch in "✹≋" or (j + 3 in hits and ch in "◉◣◢")
+                        put(y + 1, x - 5 + dx, ch, (c.BAD, True) if hot else (tint, f.phase >= 2))
+            put(6, x - 5, bar(hp, a["enemy"], 11), c.BAD)
         else:
             if spacing >= 5:
-                for y, row in enumerate(BEASTS[(zone + j % 3) % 10]):
-                    put(2 + y, x - 2, row)
+                for y, row in enumerate(beast(zone, g["stage"], j)):
+                    put(
+                        2 + y,
+                        x - 2,
+                        row,
+                        (c.BAD, True) if j + 3 in hits else TINT[zone % len(TINT)],
+                    )
             else:
-                put(4, x - 1, "ø" if spacing < 3 else "(o)")
+                put(4, x - 1, "ø" if spacing < 3 else "(o)", TINT[zone % len(TINT)])
             n = max(1, spacing - 1)
-            put(5, x - n // 2, bar(hp, a["frames"][0].mobs[j], n))
+            put(5, x - n // 2, bar(hp, a["frames"][0].mobs[j], n), life(hp, a["frames"][0].mobs[j]))
     for event in a["frames"][len(recent) :]:
         gap = event.at - t
         if gap > 0.4 / speed:
@@ -139,41 +243,181 @@ def scene(g, a, f, recent, w, speed=1):
                         put(
                             max(0, round(3 - gap * speed * 8)),
                             coords[j],
-                            ["✧", "*", "❄", "ϟ"][team[i].path],
+                            ["✧", "*", "❄", "ϟ"][team[i].element],
+                            (c.HERO[team[i].hero], True),
                         )
                     elif kit == 4:
-                        put(3, x - 1, "<·>")
+                        put(3, x - 1, "<·>", 221)
                     else:
-                        put(2 + j % 2, x - 1, ["▣›", "══›", "*", "✚", "·", "◎", "╳", "❋"][kit])
+                        put(
+                            2 + j % 2,
+                            x - 1,
+                            ["▣›", "══›", "*", "✚", "·", "◎", "╳", "❋"][kit],
+                            (221, True),
+                        )
                 else:
-                    put(2 + j % 2, x, symbol)
+                    put(2 + j % 2, x, symbol, 221 if i < 3 else c.BAD)
     for j, until in enumerate(f.effects):
         if until > t * 10:
-            put(1, mob_x[j], "❄")
+            put(1, mob_x[j], "❄", 153)
     for event in recent[-4:]:
         if t - event.at > 0.32 / speed:
             continue
         for j, amt, _ in event.hits:
-            if amt > 0:
-                put(1, hero_x[j], "+")
+            if amt > 0 and j < 3:
+                put(1, hero_x[j], "+", c.GOOD)
+            elif amt > 0 and boss:
+                put(1, mob_x[0], "♥", c.BAD)
     for j, (text, at) in hits.items():
         x = coords[j]
         if j >= 3 and not boss and spacing < 4:
             text = "!" if "!" in text else "*"
-        put(0, x - len(text) // 2, text)
+        put(
+            0,
+            x - len(text) // 2,
+            text,
+            c.GOOD
+            if text.startswith("+")
+            else c.DIM
+            if text == "MISS"
+            else (214, True)
+            if "!" in text
+            else (c.BAD, True),
+        )
         if j >= 3 and not (f.hp + f.mobs)[j]:
             continue
         if t - at < 0.18:
-            put(2, x, "✦")
-    return [" " + "".join(row).rstrip() for row in canvas]
+            put(2, x, "✦", 231)
+    out = []
+    for row, tint in zip(canvas, paint):
+        text = "".join(row).rstrip()
+        out.append(c.Painted(" " + text, [None] + tint[: len(text)]))
+    return out
+
+
+def colored(*parts):
+    return c.Painted("".join(t for t, _ in parts), [color for text, color in parts for _ in text])
+
+
+def section(label, width, color=c.KEY):
+    return colored(
+        ("  " + label + "  ", (color, True)), ("─" * max(0, width - len(label) - 4), c.DIM)
+    )
+
+
+def home_stats(g, w, team, frame=None):
+    """Three formation rows next to the wallet, pending income and per-minute estimates."""
+    from afk_sh.ui import number
+
+    def fmt(n):
+        return f"{n:,}" if n < 10000 else number(n) if n < 1e12 else f"{n:.0e}"
+
+    span = min(w - 3, 104)
+    split = span - 32 if span < 84 else span - 38
+    wide = split >= 46
+    p = g["pending"]
+    gold, xp, chests = e.rates(g, g["stage"])
+    waiting = e.loot_count(p)
+    income = [
+        ("Vàng", fmt(g["gold"]), "", fmt(round(gold)), 221),
+        ("EXP", fmt(g["xp"]), "", fmt(round(xp)), 117),
+        ("Rương", fmt(e.loot_count(g)), f"+{fmt(waiting)} C" if waiting else "", f"{chests:.1f}", 177),
+    ]
+    title = section("ĐỘI HÌNH", split - 2)
+    right = section("TÀI NGUYÊN", span - split, c.TITLE)
+    result = [colored((str(title), None), ("  ", None), (str(right), None))]
+    result[0].colors = title.colors + [None] * 2 + right.colors
+    head = "  Tướng      Cấp      HP" if frame else "  Tướng      Cấp    Sao     LC"
+    if wide:
+        head = head.ljust(31) + ("Năng lượng" if frame else "   EXP")
+    columns = "         Đang có  Mỗi phút"
+    result.append(colored((head.ljust(split), 252), (columns, 252)))
+    for i, u in enumerate(team):
+        if e.is_blank(u):
+            parts = [("  Trống   ·   M → Nhiệm vụ", c.DIM)]
+        else:
+            hero = u.hero
+            parts = [
+                (f"  {e.HERO[hero]:<7} ", (c.HERO[hero], True)),
+                (f"{fmt(g['level'][hero]):>6}   ", None),
+            ]
+            if frame:
+                life = frame.hp[i]
+                parts.append((f"{fmt(life)}/{fmt(u.hp)}", c.BAD if 3 * life < u.hp else c.GOOD))
+                if wide:
+                    parts += [
+                        (" " * max(2, 31 - sum(len(t) for t, _ in parts)), None),
+                        (bar(frame.mana[i], 100, 9), 75),
+                    ]
+            else:
+                parts += [(f" {g['stars'][hero]}★   ", 221), (f"{fmt(e.cp(u)):>6}", None)]
+                if wide:
+                    parts.append((f"   {e.xp_progress(g, hero):.0%}", 117))
+        label, have, pending, rate, color = income[i]
+        parts += [
+            (" " * max(2, split - sum(len(t) for t, _ in parts)), None),
+            (f"{label:<6}  {have:>7}", (color, True)),
+            (f"  {rate:>8}", c.DIM),
+        ]
+        if pending:
+            parts.append((f"  {pending}", (color, True)))
+        result.append(colored(*parts))
+    return result
+
+
+def dashboard(g, w, h):
+    """Keep all controls available without drawing combat or moving health bars."""
+    from afk_sh import progress
+    from afk_sh.ui import short
+
+    p = g["pending"]
+    stage = g["stage"]
+    lines = [
+        f" AFK · Ải {stage} · {e.ZONE[(stage - 1) // 10]} · LC {e.team_cp(g):,}",
+        f" {g['gold']:,} G · {g['xp']:,} EXP · {e.loot_count(p)} rương chờ",
+    ]
+    controls = (
+        " [C] Nhận  [I] Kho  [H] Đội  [E] Tự mặc  [B] Boss  [M] Hoạt động  [?] Phím  [Q] Thoát"
+        if w >= 86
+        else " [C] Nhận  [I] Kho  [H] Đội  [E] Mặc  [B] Boss  [M] Menu  [?]  [Q]"
+        if w >= 70
+        else " [C]  [I]  [H]  [E]  [B]  [M]  [?]  [Q]"
+    )
+    if w >= 72 and h >= 17:
+        from afk_sh.ui import duration
+
+        span = min(w - 3, 104)
+        lines = [
+            lines[0] + "    ·    " + duration(p["seconds"]),
+            "",
+            *home_stats(g, w, e.lineup(g)),
+            "",
+            section("GỢI Ý", span, 177),
+        ]
+        lines.extend("  ▸  " + short(t, w - 6) for t in progress.todo(g)[:3])
+        lines += ["", section("ĐIỀU KHIỂN", span)]
+    elif h >= 7:
+        gold, xp, boxes = e.rates(g, stage)
+        lines.append(f" Mỗi phút · {gold:.0f} G · {xp:.0f} EXP · {boxes:.1f} rương")
+        lines.append(
+            " Đội · " + " · ".join(f"{e.HERO[i]} Lv{g['level'][i]}" for i in g["team"] if i >= 0)
+        )
+    if h >= 9 and (w < 72 or h < 17):
+        lines.extend(" › " + task for task in progress.todo(g)[: min(3, h - 7)])
+    lines += [
+        " [J] Hiện trận  [V] Một dòng"
+        if w < 86
+        else " [J] Hiện trận  [K] Kỹ năng  [R] Rune  [L] Nhật ký  [V] Một dòng",
+        controls,
+    ]
+    return [line if isinstance(line, c.Painted) else short(line, w - 1) for line in lines]
 
 
 def combat(g, w, h, speed=1, still=False):
     a, f, recent = state(g)
     s = g["stage"]
-    enemy = e.MONSTER[(s - 1) // 10]
     alive = sum(v > 0 for v in f.mobs)
-    label = f"Boss {enemy} • P{f.phase}" if g["boss"] else f"Quái {alive}/{len(f.mobs)}"
+    label = f"{e.boss_name(s)} • P{f.phase}" if g["boss"] else f"Quái {alive}/{len(f.mobs)}"
     status = (
         "CLEAR"
         if g["best"] == 100
@@ -189,14 +433,37 @@ def combat(g, w, h, speed=1, still=False):
     ]
     roomy = w >= 72 and h >= 20
     if roomy:
-        head = f"  {s:02}  {e.ZONE[(s - 1) // 10]}    {status}    {label}"
-        tail = f"{e.DIFFICULTY[g['difficulty']]}   LC {sum(e.cp(u) for u in a['team']):,}    Đã qua {g['best']}/100"
+        # Every number in the header carries its own label.
+        phase = (
+            "Đã phá đảo"
+            if g["best"] == 100
+            else f"Đánh boss • P{f.phase}"
+            if g["boss"]
+            else "Thua boss • đang farm"
+            if g["gate"]
+            else "Tự vượt ải: tắt"
+            if not g["auto"]
+            else f"Săn ⚷ chìa ải {g['frontier']}"
+            if not e.keys(g)
+            else f"⚷{e.keys(g)} • Boss sau {max(1, 5 - g['waves'])} đợt"
+        )
+        mobs = e.boss_name(s) if g["boss"] else f"Quái {alive}/{len(f.mobs)}"
+        mode = "" if g["difficulty"] == 0 else e.DIFFICULTY[g["difficulty"]] + "   "
+        head = f"  Ải {s} · {e.ZONE[(s - 1) // 10]}    {phase}    {mobs}"
+        tail = f"{mode}LC {sum(e.cp(u) for u in a['team']):,}    Kỷ lục {g['best']}/100"
         span = min(w - 3, 94)
+        if len(head) + len(tail) + 3 > span:
+            tail = tail.split("    Kỷ lục")[0]
+        if len(head) + len(tail) + 3 > span:
+            head = f"  Ải {s}   ·   {phase}   ·   {mobs}"
         lines = [
-            head.ljust(span - len(tail)) + tail,
+            head.ljust(span - len(tail)) + tail if len(head) + len(tail) + 3 <= span else head,
             "",
-            f"  Đội   {bar(sum(f.hp), a['hp'], 14)}  {sum(f.hp):,}      Địch   {bar(sum(f.mobs), a['enemy'], 14)}  {sum(f.mobs):,}",
         ]
+        if h < 12 or still:
+            lines.append(
+                f"  Đội   {bar(sum(f.hp), a['hp'], 14)}  {sum(f.hp):,}      Địch   {bar(sum(f.mobs), a['enemy'], 14)}  {sum(f.mobs):,}"
+            )
     who = (
         e.HERO[a["team"][f.actor].hero]
         if 0 <= f.actor < 3
@@ -205,60 +472,79 @@ def combat(g, w, h, speed=1, still=False):
         else ""
     )
     event = f" {who}  {f.skill}  {effect(f)}"
+    if a.get("elite", -1) >= 0:
+        event += "   ◆ " + arena.ELITES[a["elite"]]
+    if g["boss"]:
+        event += " · " + e.boss_trait(s)
     if still:
-        event = " " + g["title"] + "   " + e.DIFFICULTY[g["difficulty"]]
+        event = " Danh hiệu: " + g["title"] + "   " + e.DIFFICULTY[g["difficulty"]]
     if not any(f.mobs) and g["elapsed"] - f.at > 0.28:
         event = f" ✧ Hạ {len(f.mobs)} mục tiêu  •  +{e.reward(g, s)[0] * (6 if g['boss'] else 1)}G"
-    if h >= 12 and not still:
+    if h >= 32 and w >= 100 and not still:
+        from afk_sh import bigscene
+
+        lines += bigscene.scene(g, a, f, recent, w, speed)
+    elif h >= 12 and not still:
         lines += scene(g, a, f, recent, w, speed)
     elif h >= 6:
         lines.append(
             " "
-            + " ".join(e.HERO[u.hero] if f.hp[j] else "×" for j, u in enumerate(a["team"]))
+            + " ".join(
+                e.HERO[u.hero] if f.hp[j] else "×"
+                for j, u in enumerate(a["team"])
+                if not e.is_blank(u)
+            )
             + "  ›  "
             + "".join("ø " if hp else "· " for hp in f.mobs)
         )
     if roomy:
-        lines += ["  " + event.strip(), "  " + "─" * (span - 2)]
-    elif h >= 7:
-        lines.append(event)
-    p = g["pending"]
-    lines.append(
-        f" +{p['gold']:,}G   +{p['xp']:,} EXP   [{e.loot_count(p)}]   {int(p['seconds'] // 3600):02}:{int(p['seconds'] // 60) % 60:02}:{int(p['seconds'] % 60):02}"
-    )
-    if roomy:
-        gold, xp, boxes = e.rates(g, s)
-        clock = lines[-1].split()[-1]
-        lines[-1] = (
-            f"  Chờ nhận  {'+' + format(p['gold'], ','):>9} G    {'+' + format(p['xp'], ','):>9} EXP    {e.loot_count(p):5} rương    {clock}"
-        )
-        lines.append(f"  Mỗi phút  {gold:9.0f} G    {xp:9.0f} EXP    {boxes:5.1f} rương")
-        lines.append("  " + (advice(g) if g["gate"] else g["log"][-1]))
-        lines += [
-            "",
-            f"  {'TƯỚNG':<8}{'HP':>11}    {'MANA':<10}{'ATK':>7}{'ĐÒN/s':>9}{'CRIT':>8}{'LC':>10}",
-        ]
-        for i, u in enumerate(a["team"]):
-            life = f"{f.hp[i]}/{u.hp}"
-            lines.append(
-                f"  {e.HERO[u.hero]:<8}{life:>11}    {bar(f.mana[i], 100, 10)}{u.atk:>7}{u.speed:>9.2f}{str(u.crit) + '%':>8}{e.cp(u):>10,}"
-            )
-        if w >= 91:
-            lines[-4] += "   LV   EXP"
-            for k, u in enumerate(a["team"]):
-                lines[-3 + k] += (
-                    f" {g['level'][u.hero]:4}  {int(100 * e.xp_progress(g, u.hero)):2}%"
-                )
-        if h <= 20:
-            lines.pop(1)
+        from afk_sh import progress
+        from afk_sh.ui import duration, short
+
+        lines.append("  " + short(event.strip(), span - 2))
         if h >= 22:
-            lines.append("  " + g["title"])
+            lines.append("")
+        lines += home_stats(g, w, a["team"], f)
+        if h >= 22:
+            lines.append("")
+        if h >= 21:
+            lines.append(section("HÀNH TRÌNH", span, 177))
+        if not g["boss"] and s % 10 == 1 and g["best"] < s and not g["waves"] and not g["gate"]:
+            story = progress.STORIES[(s - 1) // 10]
+        else:
+            story = advice(g) if g["gate"] else g["log"][-1]
+        lines.append("  " + short(story, span - 2))
+        tasks = progress.todo(g)
+        if tasks:
+            lines.append(colored(("  Gợi ý    ", (177, True)), (short(tasks[0], span - 12), None)))
+        if h >= 23:
+            lines.append("")
+        if h >= 24:
+            lines.append(
+                colored(
+                    ("  J Ẩn trận    ", c.KEY),
+                    ("AFK " + duration(g["pending"]["seconds"]), c.DIM),
+                    ("     Danh hiệu   " + (g["title"] or "—"), c.TITLE),
+                )
+            )
+        if len(lines) >= h:
+            lines.pop(1)
         lines.append(
-            "  [C] Nhận    [I] Kho    [H] Đội    [M] Hoạt động    [?] Phím    [Q] Thoát"
-            if w >= 78
+            "  [C] Nhận  [I] Kho  [H] Đội  [E] Tự mặc  [B] Boss  [M] Hoạt động  [?] Phím  [Q] Thoát"
+            if w >= 90
+            else "  [C] Nhận  [I] Kho  [H] Đội  [E] Tự mặc  [B] Boss  [M] Menu  [?]"
+            if w >= 72
             else "  [C] Nhận    [I] Kho    [H] Đội    [M] Hoạt động    [?] Phím"
         )
         return lines
+    if h >= 7:
+        lines.append(event)
+    p = g["pending"]
+    from afk_sh.ui import duration
+
+    lines.append(
+        f" {g['gold']:,}G   {g['xp']:,} EXP   [{e.loot_count(p)} rương chờ]   {duration(p['seconds'])}"
+    )
     if len(lines) + 2 <= h:
         lines.append(" " + (advice(g) if g["gate"] else g["log"][-1]))
     if len(lines) + 2 <= h:
@@ -267,6 +553,9 @@ def combat(g, w, h, speed=1, still=False):
     if len(lines) + 5 <= h:
         lines.append(" TƯỚNG    HP         MANA       ATK    ĐÒN/s    CRIT   LC")
         for i, u in enumerate(a["team"]):
+            if e.is_blank(u):
+                lines.append(" Trống")
+                continue
             lines.append(
                 f" {e.HERO[u.hero]:6} {f.hp[i]:4}/{u.hp:<5} {bar(f.mana[i], 100, 8)} {u.atk:5}    {u.speed:.2f}     {u.crit}%   {e.cp(u):,}"
             )

@@ -1,0 +1,407 @@
+{
+  "skins": [
+    {
+      "id": 0,
+      "hero": "Bram",
+      "name": "Thánh Kỵ Ngân Giáp",
+      "rarity": 0,
+      "stat": "life",
+      "value": 3,
+      "sprite": [
+        "  ♦  ",
+        " [ò] ",
+        "◘/█\\†",
+        " ╯ ╰ "
+      ],
+      "weapon": "◘†"
+    },
+    {
+      "id": 1,
+      "hero": "Bram",
+      "name": "Kim Long Hoàng Đế",
+      "rarity": 2,
+      "stat": "life",
+      "value": 10,
+      "sprite": [
+        " ♛♛♛ ",
+        " [ò] ",
+        "▣/█\\╋",
+        " ╯ ╰ "
+      ],
+      "weapon": "▣╋♛"
+    },
+    {
+      "id": 2,
+      "hero": "Iris",
+      "name": "Xạ Thủ Rừng Thiêng",
+      "rarity": 0,
+      "stat": "speed",
+      "value": 3,
+      "sprite": [
+        " ╱♣╲ ",
+        " (•) ",
+        " /█\\)",
+        " ╯ ╰ "
+      ],
+      "weapon": ")♣"
+    },
+    {
+      "id": 3,
+      "hero": "Iris",
+      "name": "Nguyệt Thần Xạ Tiễn",
+      "rarity": 2,
+      "stat": "crit",
+      "value": 10,
+      "sprite": [
+        " ╱☾╲ ",
+        " (•) ",
+        " /█\\}",
+        " ╯ ╰ "
+      ],
+      "weapon": "}☾"
+    },
+    {
+      "id": 4,
+      "hero": "Sora",
+      "name": "Hỏa Ngục Pháp Sư",
+      "rarity": 0,
+      "stat": "force",
+      "value": 3,
+      "sprite": [
+        " _▲_ ",
+        " (•)*",
+        " /█\\¦",
+        " ╯ ╰ "
+      ],
+      "weapon": "*¦"
+    },
+    {
+      "id": 5,
+      "hero": "Sora",
+      "name": "Tinh Hà Đại Pháp Sư",
+      "rarity": 2,
+      "stat": "force",
+      "value": 10,
+      "sprite": [
+        " _✦_ ",
+        " (•)✧",
+        " /█\\║",
+        " ╯ ╰ "
+      ],
+      "weapon": "✧║✦"
+    },
+    {
+      "id": 6,
+      "hero": "Elin",
+      "name": "Bạch Liên Thánh Nữ",
+      "rarity": 0,
+      "stat": "life",
+      "value": 3,
+      "sprite": [
+        "  ◌  ",
+        " (•) ",
+        "+/█\\ ",
+        " ╯ ╰ "
+      ],
+      "weapon": "+◌"
+    },
+    {
+      "id": 7,
+      "hero": "Elin",
+      "name": "Lục Dực Thiên Sứ",
+      "rarity": 2,
+      "stat": "life",
+      "value": 10,
+      "sprite": [
+        " ˚○˚ ",
+        " (•) ",
+        "✚/█\\ ",
+        "˄╯ ╰˄"
+      ],
+      "weapon": "✚○˄"
+    },
+    {
+      "id": 8,
+      "hero": "Kael",
+      "name": "Dạ Ảnh Sát Thủ",
+      "rarity": 0,
+      "stat": "crit",
+      "value": 3,
+      "sprite": [
+        "  ▼  ",
+        " <-> ",
+        "‹/█\\›",
+        " ╯ ╰ "
+      ],
+      "weapon": "‹›"
+    },
+    {
+      "id": 9,
+      "hero": "Kael",
+      "name": "Huyết Nguyệt Đồ Tể",
+      "rarity": 2,
+      "stat": "bonus",
+      "value": 10,
+      "sprite": [
+        " ╲▼╱ ",
+        " <ò> ",
+        "≺/█\\≻",
+        " ╯ ╰ "
+      ],
+      "weapon": "≺≻"
+    },
+    {
+      "id": 10,
+      "hero": "Nox",
+      "name": "Tử Linh Học Giả",
+      "rarity": 0,
+      "stat": "haste",
+      "value": 3,
+      "sprite": [
+        " ╲*╱ ",
+        " [-] ",
+        " /█\\o",
+        " ╯ ╰ "
+      ],
+      "weapon": "o*"
+    },
+    {
+      "id": 11,
+      "hero": "Nox",
+      "name": "Vực Thẳm Ma Quân",
+      "rarity": 2,
+      "stat": "drain",
+      "value": 10,
+      "sprite": [
+        " ╲♆╱ ",
+        " [ò] ",
+        " /█\\◉",
+        " ╯ ╰ "
+      ],
+      "weapon": "◉♆"
+    },
+    {
+      "id": 12,
+      "hero": "Runa",
+      "name": "Băng Lang Chiến Thần",
+      "rarity": 0,
+      "stat": "life",
+      "value": 3,
+      "sprite": [
+        " V▲V ",
+        " (ò) ",
+        "≡/█\\≡",
+        " ╯ ╰ "
+      ],
+      "weapon": "≡"
+    },
+    {
+      "id": 13,
+      "hero": "Runa",
+      "name": "Long Huyết Cuồng Chiến",
+      "rarity": 2,
+      "stat": "force",
+      "value": 10,
+      "sprite": [
+        " Ψ▲Ψ ",
+        " (ò) ",
+        "╪/█\\╪",
+        " ╯ ╰ "
+      ],
+      "weapon": "╪Ψ"
+    },
+    {
+      "id": 14,
+      "hero": "Mira",
+      "name": "Xuân Hoa Tiên Tử",
+      "rarity": 0,
+      "stat": "life",
+      "value": 3,
+      "sprite": [
+        "  ✿  ",
+        " (•) ",
+        "*/█\\*",
+        " ╯ ╰ "
+      ],
+      "weapon": "*✿"
+    },
+    {
+      "id": 15,
+      "hero": "Mira",
+      "name": "Cổ Mộc Thần Nữ",
+      "rarity": 2,
+      "stat": "guard",
+      "value": 10,
+      "sprite": [
+        " ♣♣♣ ",
+        " (•) ",
+        "❦/█\\❦",
+        " ╯ ╰ "
+      ],
+      "weapon": "❦♣"
+    },
+    {
+      "id": 16,
+      "hero": "Lyra",
+      "name": "Kim Dực Valkyrie",
+      "rarity": 2,
+      "stat": "force",
+      "value": 10,
+      "sprite": [
+        " ╲♛╱ ",
+        " (•) ",
+        "↟/█\\◈",
+        " ╯ ╰ "
+      ],
+      "weapon": "↟◈♛"
+    },
+    {
+      "id": 17,
+      "hero": "Vex",
+      "name": "Hắc Long Đế Quân",
+      "rarity": 2,
+      "stat": "boss",
+      "value": 10,
+      "sprite": [
+        " ^▼^ ",
+        " <◉> ",
+        "Ψ/█\\ ",
+        "~╯ ╰~"
+      ],
+      "weapon": "Ψ◉"
+    }
+  ],
+  "titles": {
+    "Thợ săn": [
+      "force",
+      2
+    ],
+    "Kẻ phá cổng": [
+      "life",
+      3
+    ],
+    "Người giữ tháp": [
+      "guard",
+      4
+    ],
+    "Bất diệt": [
+      "life",
+      6
+    ],
+    "Nhà sưu tầm": [
+      "crit",
+      4
+    ],
+    "Diệt thần": [
+      "boss",
+      6
+    ],
+    "Chúa vực sâu": [
+      "force",
+      8
+    ],
+    "Kẻ được chọn": [
+      "force",
+      5
+    ],
+    "Thiên mệnh": [
+      "life",
+      8
+    ],
+    "Bàn tay vàng": [
+      "crit",
+      8
+    ],
+    "Sứ giả Bình minh": [
+      "speed",
+      4
+    ],
+    "Kẻ gọi Bão": [
+      "crit",
+      5
+    ],
+    "Hiệp sĩ Trăng": [
+      "guard",
+      5
+    ],
+    "Lữ khách Tro": [
+      "life",
+      5
+    ],
+    "Bóng Sao Băng": [
+      "force",
+      5
+    ],
+    "Người canh Vực": [
+      "drain",
+      5
+    ],
+    "Đồ tể": [
+      "force",
+      5
+    ],
+    "Kẻ săn kho báu": [
+      "crit",
+      5
+    ],
+    "Thợ rèn huyền thoại": [
+      "life",
+      6
+    ],
+    "Con cưng vòng quay": [
+      "bonus",
+      8
+    ],
+    "Thủ lĩnh": [
+      "life",
+      5
+    ],
+    "Diệt boss": [
+      "boss",
+      8
+    ],
+    "Thợ săn bình minh": [
+      "boss",
+      8
+    ]
+  },
+  "wheel_titles": [
+    "Kẻ được chọn",
+    "Thiên mệnh",
+    "Bàn tay vàng"
+  ],
+  "weekly_titles": [
+    "Sứ giả Bình minh",
+    "Kẻ gọi Bão",
+    "Hiệp sĩ Trăng",
+    "Lữ khách Tro",
+    "Bóng Sao Băng",
+    "Người canh Vực"
+  ],
+  "frames": {
+    "Đồ tể": [
+      "⟪",
+      "⟫"
+    ],
+    "Kẻ săn kho báu": [
+      "【",
+      "】"
+    ],
+    "Thợ rèn huyền thoại": [
+      "«",
+      "»"
+    ],
+    "Con cưng vòng quay": [
+      "✦ ",
+      " ✦"
+    ],
+    "Thủ lĩnh": [
+      "♛ ",
+      " ♛"
+    ],
+    "Diệt boss": [
+      "⟦",
+      "⟧"
+    ]
+  }
+}

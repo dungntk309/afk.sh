@@ -49,6 +49,31 @@
       "ATK",
       4,
       12
+    ],
+    "pierce": [
+      "Xuyên giáp",
+      3,
+      10
+    ],
+    "elem": [
+      "ST nguyên tố",
+      4,
+      14
+    ],
+    "block": [
+      "Chặn đòn",
+      3,
+      10
+    ],
+    "regen": [
+      "Hồi HP",
+      1,
+      4
+    ],
+    "resist": [
+      "Kháng hiệu ứng",
+      5,
+      15
     ]
   },
   "passives": {

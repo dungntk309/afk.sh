@@ -4,7 +4,7 @@ import shutil
 import signal
 import sys
 
-from afk_sh import config, forge
+from afk_sh import ascend, catalog, colors, config, daily, forge
 
 if os.name != "nt":
     import termios
@@ -13,10 +13,14 @@ import time
 import unicodedata
 
 from afk_sh import engine as e
+from afk_sh import events as ev
 from afk_sh import progress as pg
+from afk_sh import wheel
+from afk_sh.replay import Replay
 
 ESC = "\033["
 RESET = ESC + "0m"
+N = len(e.SLOT)  # equipment slots per hero
 PAGES = {
     "c": "Chiến lợi phẩm",
     "h": "Đội hình",
@@ -57,26 +61,125 @@ def short(s, w):
     return line
 
 
-def key():
+def key(timeout=0.12):
     if os.name == "nt":
         import msvcrt
 
         if not msvcrt.kbhit():
-            time.sleep(0.08)
+            time.sleep(min(timeout, 0.16))
             return ""
         char = msvcrt.getwch()
         if char in ("\x00", "\xe0"):
             return {"H": "up", "P": "down", "K": "left", "M": "right"}.get(msvcrt.getwch(), "")
         return char.lower()
-    if not select.select([sys.stdin], [], [], 0.12)[0]:
+    if not select.select([sys.stdin], [], [], timeout)[0]:
         return ""
     b = os.read(0, 1)
     if not b:
         return "q"
     if b == b"\x1b" and select.select([sys.stdin], [], [], 0.03)[0]:
         if os.read(0, 1) in (b"[", b"O") and select.select([sys.stdin], [], [], 0.03)[0]:
-            return {b"A": "up", b"B": "down", b"C": "right", b"D": "left"}.get(os.read(0, 1), "")
+            c = os.read(0, 1)
+            if c == b"<":  # SGR mouse: ESC [ < b ; x ; y M|m
+                seq = b""
+                while select.select([sys.stdin], [], [], 0.03)[0] and seq[-1:] not in (b"M", b"m"):
+                    seq += os.read(0, 1)
+                return mouse(seq.decode("ascii", "ignore"))
+            return {b"A": "up", b"B": "down", b"C": "right", b"D": "left", b"Z": "backtab"}.get(
+                c, ""
+            )
     return b.decode("ascii", "ignore").lower()
+
+
+def mouse(seq):
+    try:
+        b, x, y = (int(v) for v in seq[:-1].split(";"))
+    except ValueError:
+        return ""
+    if b == 64:
+        return "up"
+    if b == 65:
+        return "down"
+    if b == 0 and seq.endswith("M"):
+        return f"click:{x}:{y}"
+    return ""
+
+
+KEYS = {"Enter": "\r", "Esc": "\x1b"}
+
+
+def buttons(lines):
+    """Clickable buttons on screen: [X] Label, or footer-style 'X Label' segments.
+    Returns (row, start column, end column, key) with 0-based display columns."""
+    import re
+
+    found = []
+    for row, line in enumerate(lines):
+        line = str(line)
+        boxed, bare = [], []
+        for m in re.finditer(r"\S+(?: \S+)*", line):
+            seg = m.group()
+            head = seg.split(" ", 1)[0]
+            start = cells(line[: m.start()])
+            span = (row, start, start + cells(seg))
+            if re.fullmatch(r"\[[A-Z0-9?]\]", head):
+                boxed.append((*span, head[1].lower()))
+            elif seg in KEYS or (" " in seg and (head in KEYS or re.fullmatch(r"[A-Z?]", head))):
+                bare.append((*span, KEYS.get(head, head.lower())))
+        # Bare "X Label" pairs only count on key-hint lines (two or more of them).
+        found += boxed + (bare if len(bare) >= 2 else [])
+    return found
+
+
+def pick(lines, x, y, j, m=""):
+    """Map a click on a list row to a list position. Returns (position, same row?) or None."""
+    lines = [str(v) for v in lines]
+    if m == "m":
+        head = next((n for n, v in enumerate(lines) if "MẠNH LÊN" in v), None)
+        if head is None or pg.GROUPS[1][0] not in lines[head]:
+            if 0 < y < len(lines) - 2:
+                for k, key_ in enumerate(pg.MENU):
+                    if lines[y].strip(" ›●×✓▶") == pg.label(key_):
+                        return k, k == j
+            return None
+        if y <= head:
+            return None
+        col = max(1, lines[head].index(pg.GROUPS[1][0]) - 3)
+        group, row = min(len(pg.GROUPS) - 1, x // col), y - head - 1
+        keys = pg.GROUPS[group][1]
+        if row >= len(keys):
+            return None
+        k = pg.MENU.index(keys[row])
+        return k, k == j
+    top = next((n for n, v in enumerate(lines) if "›" in v[:5]), None)
+    if top is None or not 0 <= y < len(lines):
+        return None
+    c = lines[top].index("›")
+
+    def row(v):
+        body = v[c + 1 :].strip()
+        return v[: c + 1].strip() == "" and body and body[0] not in "─━"
+
+    step = 1 if y > top else -1
+    for n in range(top + step, y + step, step) if y != top else []:
+        if not row(lines[n]):
+            return None
+    return j + (y - top), y == top
+
+
+def cells(s):
+    return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in s)
+
+
+def highlight(line, start, end):
+    """Mark display columns [start, end) of a line as the focused button."""
+    tint = list(getattr(line, "colors", [None] * len(line)))
+    col = 0
+    for i, ch in enumerate(line):
+        if start <= col < end:
+            tint[i] = "focus"
+        col += cells(ch)
+    return colors.Painted(str(line), tint)
 
 
 def status(g):
@@ -91,11 +194,10 @@ def status(g):
 
 def compact(g):
     p = g["pending"]
-    return f"{g['stage']:02}  {status(g)} LC{number(e.team_cp(g))} +{number(p['gold'])}  [{e.loot_count(p)}]  {duration(p['seconds'])}"
+    return f"Ải {g['stage']:02} · LC {number(e.team_cp(g))} · {number(g['gold'])}G · {e.loot_count(p)} rương chờ"
 
 
-from afk_sh import loot
-from afk_sh.battle_view import combat
+from afk_sh.battle_view import combat, dashboard
 
 
 def menu(g, m, j, results, window=20):
@@ -105,23 +207,24 @@ def menu(g, m, j, results, window=20):
     if m == "c":
         rows = [
             f"Thời gian   {duration(p['seconds'])}    •    {p['kills']} quái",
-            f"Vàng        +{p['gold']:,}",
-            f"EXP         +{p['xp']:,}",
             f"Rương       +{e.loot_count(p)}",
             "",
-            "Enter nhận tất cả → kho rương",
+            "Vàng và EXP đã tự vào ví.",
+            "Enter nhận rương → Kho",
         ]
         footer = f"Offline tối đa {12 + g['runes'][3]}h   Esc quay lại"
     elif m == "h":
-        for i, name in enumerate(e.HERO[: e.roster(g)]):
+        for i in e.owned(g):
+            name = e.HERO[i]
             a, b = e.stats(g, i)
             mark = str(g["team"].index(i) + 1) if i in g["team"] else "·"
             rows.append(
                 f"{mark} {name:5} LC {e.cp(e.profile(g, i)):5}  Lv{g['level'][i]:3}  {e.ROLE[i]:8} {a} ATK  {b} HP"
             )
-        x, y = e.cost(g, j)
-        rows += ["", e.TRAIT[j], f"Nâng 1 cấp   {x}G   {y} EXP"]
-        for n, i in enumerate(g["gear"][j]):
+        sel = e.owned(g)[j]
+        x, y = e.cost(g, sel)
+        rows += ["", e.TRAIT[sel], f"Nâng 1 cấp   {x}G   {y} EXP"]
+        for n, i in enumerate(g["gear"][sel]):
             rows.append(e.label(i) if i else e.SLOT[n] + "   —")
         rows += ["Chọn tướng, bấm 1/2/3 để đổi vào vị trí đó."]
         footer = "K kỹ năng   D xem đồ   ↑↓ tướng   Enter +1   X tối đa   1–3 đổi"
@@ -133,7 +236,7 @@ def menu(g, m, j, results, window=20):
         rows += [
             "",
             f"Túi  {len(g['bag'])} món   •   {g['dust']} bụi",
-            "Mở rương hiếm trước. C để nhận đồ AFK.",
+            "Mở rương hiếm trước. C nhận rương AFK.",
             "1 mở một   2 mở mười   3 mở hết",
             "G xem đồ   E mặc tốt nhất   S phân giải",
         ]
@@ -157,9 +260,8 @@ def menu(g, m, j, results, window=20):
             "Mỗi cấp tăng "
             + ["12% vàng", "12% EXP", "10% xác suất rương", "1 giờ offline", "6% ATK và HP"][j],
             f"Kho bụi   {g['dust']}",
-            "Tự phân giải đồ yếu khi mở rương   " + ("BẬT" if g["recycle"] else "TẮT"),
         ]
-        footer = "↑↓ chọn   Enter nâng   D tự phân giải   Esc"
+        footer = "↑↓ chọn   Enter nâng   Esc"
     elif m == "f":
         rows = [("◆ " if g["priority"] == i else "  ") + x for i, x in enumerate(e.PRIORITY)]
         rows += ["", "Ải     Vàng/phút   EXP/phút   Rương/phút"]
@@ -170,24 +272,54 @@ def menu(g, m, j, results, window=20):
             )
         footer = "Enter áp dụng sau boss   A tự vượt   Esc"
     elif m == "l":
-        rows = g["log"] + [f"Tổng quái   {g['kills']:,}"]
+        rows = [
+            text + (f" ×{count}" if count > 1 else "") for text, count in reversed(g["history"])
+        ] or list(reversed(g["log"]))
+        rows.append(f"Tổng quái   {g['kills']:,}")
+        footer = "↑↓ lịch sử gần nhất  Esc"
     elif m == "?":
         rows = [
-            "M hoạt động • K kỹ năng • LC là lực chiến",
-            "C → Enter nhận vàng, EXP và rương",
-            "I → 3 mở hết, E mặc tốt nhất cho đội",
-            "G xem đồ, S lọc đồ yếu để lấy bụi",
-            "H ↑↓ chọn tướng, Enter nâng, D xem đồ đang mặc",
-            "1/2/3 thay tướng dự bị vào đội trong H",
-            "R nâng rune • F chọn ưu tiên farm",
-            "A bật/tắt tự vượt sau 5 đợt • B đánh boss",
-            "Thua boss → farm đến khi nâng cấp hoặc B.",
-            "L nhật ký • V một dòng • Tab đổi màn hình",
-            "Q / Z lưu thoát • đóng game vẫn có thưởng",
-            "HP riêng • đổi đồ có hiệu lực trận sau.",
-            "Rương gắn với ải rơi đồ, mở sau vẫn giữ cấp.",
-            "U trong G hoặc đồ đang mặc để nâng, khóa và khảm.",
+            "CHIẾN ĐẤU",
+            "  J ẩn/hiện trận, giữ menu · V một dòng",
+            "  D xem tiếp mô tả · ? hướng dẫn trong hoạt động",
+            "  Kho · T lọc đồ    Album · G chọn ô và phẩm",
+            "  Thử thách · Enter bỏ qua · F tua · R xem lại ở kết quả",
+            "  B đánh boss ngay      A bật/tắt tự vượt ải sau 5 đợt",
+            "  Boss cần ⚷ chìa khóa: rơi 0,1% mỗi quái thường ở chính ải boss",
+            "  (sau mỗi chìa phải hạ 500 + 30×ải quái mới rơi chìa tiếp) • Thua: M → Trận thua",
+            "  Từ ải 60 quái mạnh dần • mỗi 5 đợt có 1 quái tinh anh (x2 thưởng)",
+            "  Boss từ ải 20 kháng 1 hệ • từ ải 30 có giai đoạn 3 Cuồng bạo",
+            "  F chọn ải farm        V thu gọn thành một dòng",
+            "ĐỒ & RƯƠNG",
+            "  C nhận rương AFK      I kho rương: 1 mở 1 · 2 mở 10 · 3 mở hết",
+            "  I/G kho: rương + đồ    E tự mặc đồ tốt nhất cho cả đội",
+            "  A (trong Kho) cài tự phân giải · S phân giải ngay",
+            "  S phân giải đồ yếu    U (trong túi) rèn · khóa · khảm",
+            "  Kho: F ghép 3 món cùng loại → phẩm cao hơn · K ghép 3 chìa cũ",
+            "  Đá rơi khi đi ải: ◆ đổi dòng ◈ khóa dòng ⬙ thăng phẩm ✧ tinh luyện",
+            "  Thăng phẩm trượt: giữ đồ, lần sau +5% • Thần thoại chỉ từ thăng/ghép",
+            "ĐỘI",
+            "  H đội: ↑↓ chọn · Enter +1 cấp · X tối đa · 1–3 xếp vào đội",
+            "  D xem đồ đang mặc     K kỹ năng     R rune",
+            "  Kỹ năng: 6 chủ động + 8 nội tại riêng mỗi tướng, lắp tự do",
+            "    Enter học/nâng · L lắp/tháo · 1 2 3 nâng cấp phụ (Lv5/10/15)",
+            "  Đội: 2 tướng cùng hệ, 3 hệ khác nhau, tank + hồi máu đều có thưởng",
+            "  M → Đội hình lưu: lưu đội + kỹ năng + đồ, đổi bằng 1 phím",
+            "KHÁC",
+            "  M hoạt động           L nhật ký     Q lưu & thoát",
+            "HÔM NAY & SỔ TAY (M)",
+            "  Nhiệm vụ mở tướng: Sora → Elin → Kael → Nox → Runa → Mira",
+            "  Xu Thiên rơi 0.01% mỗi quái • Vòng quay: skin, Thần khí, Lyra/Vex",
+            "  Tủ đồ: skin, S nâng sao bằng 10 mảnh • Cửa hàng xu • Thành tựu",
+            "  Sự kiện tuần: skin nổi bật, danh hiệu tuần • cuối tuần x2 xu",
+            "  Boss ngày 3 tầng: rương quay ra sách, điểm kỹ năng, ngọc, đá, đồ Huyền thoại",
+            "  Click chuột vào nút, hoặc Tab / Shift+Tab chọn nút rồi Enter.",
+            "MẸO",
+            "  Đóng game vẫn tích thưởng, tối đa " + f"{12 + g['runes'][3]}h kể từ lần lưu cuối.",
+            "  Thua boss → tự farm; nâng đội rồi bấm B để thử lại.",
+            "  LC = lực chiến · ↑ nâng cấp · × chưa đủ cấp",
         ]
+        footer = "↑↓ cuộn  Esc trở lại"
     return rows, footer
 
 
@@ -198,25 +330,9 @@ def panel(g, m, j, results, w, h, detail=False, scroll=0):
     if m == "h":
         return panels.team(g, j, w, h)
     if m == "i" and h >= 12:
-        return panels.chests(g, w, h)
+        return panels.chests(g, w, h, j)
     if m == "worn":
-        hero, slot = divmod(j, 3)
-        u = e.profile(g, hero)
-        item = g["gear"][hero][slot]
-        lines = [
-            f" {e.HERO[hero]}  •  {e.SLOT[slot]}   {slot + 1}/3   "
-            + ("Dự bị" if hero not in g["team"] else "Ra trận"),
-            " " + (e.label(item) if item else "Ô trống"),
-        ]
-        lines += ["   " + v for v in loot.details(item) + forge.summary(item)]
-        lines += [
-            "",
-            f" ATK {u.atk}    HP {u.hp}   {u.speed:.2f} đòn/s   Crit {u.crit}%",
-            f" ST boss +{u.boss}%   Hút máu {u.drain}%   Né {u.evade}%",
-            f" Giảm ST {u.guard}%   Giảm hồi chiêu {u.haste}%",
-            " Nội tại trùng tên chỉ tính một lần.",
-        ]
-        return lines[: h - 1] + [" U nâng đồ   ← → đổi món / tướng   D về đội"]
+        return panels.card(g, j, w, h, scroll)
     if m in ("g", "o") and (g["bag"] if m == "g" else results):
         return panels.gear(g, m, j, results, w, h, detail, scroll)
     rows, footer = menu(g, m, j, results, h)
@@ -235,8 +351,8 @@ def panel(g, m, j, results, w, h, detail=False, scroll=0):
     if m == "c" and size < len(rows):
         p = g["pending"]
         rows = [
-            f"+{number(p['gold'])}G  +{number(p['xp'])} EXP  +{e.loot_count(p)} rương",
-            "Enter nhận tất cả",
+            f"+{e.loot_count(p)} rương",
+            "Enter nhận vào Kho",
         ]
     if m == "i" and size < len(rows):
         rows = [
@@ -266,6 +382,19 @@ def panel(g, m, j, results, w, h, detail=False, scroll=0):
         ]
         + [" " + footer]
     )
+
+
+def rank(g, i):
+    """Upgrades first, then wearable items, then items the hero cannot wear yet."""
+    if i[0] not in g["owned"]:
+        return 3
+    if not e.can_wear(g, i):
+        return 2
+    return 0 if e.better(g, i) else 1
+
+
+def sort_bag(g):
+    g["bag"].sort(key=lambda i: rank(g, i))
 
 
 def swap(g, j, slot):
@@ -302,6 +431,9 @@ def style(lines, args, w):
                         "×": "x",
                         "★": "*",
                         "◆": "*",
+                        "●": "*",
+                        "✓": "+",
+                        "↔": "=",
                         "✧": "*",
                         "✦": "*",
                         "•": ".",
@@ -315,7 +447,13 @@ def style(lines, args, w):
                 .encode("ascii", "replace")
                 .decode()
             )
-        line = short(line, w - 1)
+        cut = short(line, w - 1)
+        if isinstance(line, colors.Painted) and not args.ascii:
+            cut = colors.Painted(cut, line.colors[: len(cut)])
+        line = cut
+        if args.theme == "color" and not args.ascii:
+            out.append(colors.rich(line, n, n == len(lines) - 1))
+            continue
         if not palette and (
             line.startswith(" ›") or any(t in line for t in ("TRANG BỊ", "DÒNG PHỤ", "HIỆU QUẢ"))
         ):
@@ -338,22 +476,42 @@ def loop(g, args):
     focus = None
     scroll = 0
     detail = False
+    spare = 0  # cursor in the hero card's spare-gear list
+    spun = [[], 0.0, 0, "wheel"]  # animation: prizes, start, 1 or 10 spins, wheel or daily
     forced = args.compact or args.minimal
+    hidden = args.hide_battle or g.get("hide_battle", False)
+    collapsed = g["compact"] and not args.hide_battle
     hero = 0
+    cache = catalog.Catalog()
+    grid_rarity = 0
+    guide = False
     activities = ["m", "confirm"] + pg.PAGES
+    replay = None
+    menu_index = 0
+    info_page = 0
+    back = []
+    last_enter = -1.0
     old = []
     dims = None
-    pages = ["", "c", "i", "g", "h", "r", "f", "l", "?"]
+    pages = ["", "i", "g", "h", "r", "f", "l", "?"]
     note = ""
     until = 0
+    tab = None  # index into the on-screen buttons, moved with Tab
+    shown = []
+    plain = []
     saved = time.monotonic()
     previous = time.time() - g["stamp"]
-    if previous > 60:
-        note = " Đã tính AFK • C nhận thưởng"
+    summary = g.pop("_away", "")
+    if summary:
+        note, until = " " + summary, saved + 15
+    elif previous > 60:
+        note = " Đã tính AFK • vàng, EXP vào ví • C nhận rương"
         until = saved + 5
     while True:
         now = time.monotonic()
         e.sync(g, time.time())
+        w, h = shutil.get_terminal_size()
+        colors.LIVE[0] = m in ("wardrobe", "pets") and w >= 72 and h >= 19
         if g["fallen"]:
             return
         if now - saved >= 10:
@@ -364,49 +522,89 @@ def loop(g, args):
             old = []
             dims = (w, h)
             sys.stdout.write(ESC + "2J")
+        view = cache.view(g)
+        order = cache.order(view) if m == "i" else []
         limit = {
-            "worn": 3 * e.roster(g),
+            "worn": N * e.roster(g),
+            "i": max(1, len(order)),
+            "grid": N,
+            "filters": len(catalog.FILTERS),
             "g": len(g["bag"]),
             "o": len(results),
             "h": e.roster(g),
             "r": 5,
             "f": 5,
-            "?": 14,
-            "l": 6,
+            "?": len(menu(g, "?", 0, [], h)[0]) if m == "?" else 1,
+            "l": len(g["history"] or g["log"]) + 1,
         }.get(m, 1)
         if m == "forge":
             limit = len(forge.options(focus))
         if m in activities:
-            limit = len(pg.rows(g, m, hero)[1])
+            ev.CURSOR["j"] = j
+            data = pg.rows(view, m, hero)
+            limit = len(data[1])
         j = max(0, min(j, limit - 1))
         if w < 40 or h < 5:
             lines = [compact(g)] if not m else ["Cần 40 cột × 5 dòng • Esc quay lại"]
+        elif m == "worn" and guide:
+            lines = panels.stat_sheet(view, j, w, h, info_page)
+        elif m == "replay":
+            lines = replay.render(now, w, h)
         elif m == "forge":
-            options = forge.options(focus)
-            lines = [
-                "  RÈN   " + e.label(focus),
-                f"  {g['dust']} bụi    •    " + forge.summary(focus)[0],
-            ]
-            if h >= 16:
-                lines += ["", "  " + "─" * min(w - 5, 60)]
-            for k in panels.window(len(options), j, h - len(lines) - 2):
-                lines.append((" › " if k == j else "   ") + options[k])
-            lines += ["  ↑↓ Chọn   Enter Thực hiện   Esc Về"]
+            lines = panels.forge_view(g, focus, forge.options(focus), j, w, h)
+        elif m == "spin":
+            if spun[3] == "daily":
+                lines = wheel.render(
+                    spun[0],
+                    now - spun[1],
+                    g["coins"],
+                    w,
+                    h,
+                    daily.SEGMENTS,
+                    daily.RANK,
+                    f"  RƯƠNG BOSS NGÀY   ·   {len(spun[0])} quà   ·   {daily.done(g)}/3 tầng",
+                    "  Enter đánh tầng tiếp   Esc về boss ngày"
+                    if daily.done(g) < len(daily.TIERS)
+                    else "  Đã hạ cả 3 tầng · Esc trở về",
+                    show_all=True,
+                )
+            else:
+                lines = wheel.render(spun[0], now - spun[1], g["coins"], w, h)
+        elif m == "grid":
+            lines = catalog.grid(g, j, grid_rarity, w, h)
+        elif m == "filters":
+            lines = cache.panel(view, j, h)
         elif m in activities:
-            lines = pg.panel(g, m, j, hero, h, w)
+            lines = pg.panel(view, m, j, hero, h, w, info_page, data)
+            if m in pg.PAGES:
+                if guide:
+                    lines = pg.guide(view, m, hero, j, w, h, data)
+                if m not in g["guides"] and not guide:
+                    g["guides"].append(m)
+                    note = "? " + pg.HINTS.get(m, "Đồ đặc trưng tăng vàng cho cả đội")
+                    until = now + 5
         elif m:
-            lines = panel(g, m, j, results, w, h, detail, scroll)
-        elif forced or g["compact"]:
+            lines = panel(view, m, j, results, w, h, detail, spare if m == "worn" else scroll)
+        elif forced or collapsed:
             lines = [
-                f"{g['stage']:02}  +{g['pending']['gold']}  [{e.loot_count(g['pending'])}]"
+                f"{g['stage']:02}  {number(g['gold'])}G  [{e.loot_count(g['pending'])}]"
                 if args.minimal
                 else compact(g)
             ]
+        elif hidden:
+            lines = dashboard(view, w, h)
         else:
-            lines = combat(g, w, h, args.speed, args.no_animation)
-        if now < until and h > len(lines) and (m or not g["compact"]):
+            lines = combat(view, w, h, args.speed, args.no_animation)
+        if now < until and h > len(lines) and (m or not (forced or collapsed)):
             lines.append(" " + note)
-        lines = style(lines[:h], args, w)
+        lines = lines[:h]
+        plain = list(lines)
+        shown = buttons(lines)
+        if tab is not None and shown:
+            tab %= len(shown)
+            row, a, b, _ = shown[tab]
+            lines[row] = highlight(lines[row], a, b)
+        lines = style(lines, args, w)
         out = []
         for n in range(max(len(old), len(lines))):
             line = lines[n] if n < len(lines) else ""
@@ -416,30 +614,215 @@ def loop(g, args):
             sys.stdout.write("".join(out))
             sys.stdout.flush()
         old = lines
-        k = key()
+        k = key(
+            0.12
+            if m in ("spin", "replay")
+            or colors.LIVE[0]
+            or (not m and not hidden and not collapsed and not forced)
+            else 0.55
+        )
         if not k:
             continue
+        if k != "d" and not k.startswith("click:"):
+            info_page = 0
+        if k.startswith("click:"):
+            _, x, y = k.split(":")
+            x, y = int(x) - 1, int(y) - 1
+            k = next((b[3] for b in shown if b[0] == y and b[1] <= x < b[2]), "")
+            tab = None
+            if not 0 <= y < len(plain):
+                continue
+            if not k and m == "grid" and 0 < y < len(plain) - 2:
+                selected = next((n for n, line in enumerate(plain) if line.startswith(" › ")), None)
+                if selected is not None and 14 <= x < 32:
+                    j += y - selected
+                    grid_rarity = (x - 14) // 3
+                continue
+            if not k and m == "worn" and any(ch in str(plain[y]) for ch in "┏┌┗└"):
+                top = next(n for n, line in enumerate(plain) if "┏" in line or "┌" in line)
+                s = panels.slot_at(w, x, y - top)
+                if s is not None:
+                    j, spare = j // N * N + s, 0
+                continue
+            if not k and m == "worn" and y == 0:
+                hit = next((n for a, b, n in panels.LIST.get("tabs", []) if a <= x < b), None)
+                if hit is not None:
+                    j, spare = hit * N + j % N, 0
+                continue
+            if (
+                not k
+                and m == "worn"
+                and y >= panels.LIST.get("row", 99)
+                and x >= panels.LIST["col"]
+            ):
+                n = panels.LIST["first"] + y - panels.LIST["row"]
+                if n == spare:
+                    k = "\r"
+                else:
+                    spare = n
+                    continue
+            if not k:
+                hit = pick(plain, x, y, j, m)
+                if not hit:
+                    continue
+                if not hit[1]:
+                    info_page = 0
+                    j = max(0, min(hit[0], limit - 1))
+                    continue
+                k = "\r"
+        elif k in ("\t", "backtab"):
+            if shown:
+                step = 1 if k == "\t" else -1
+                tab = (0 if step > 0 else -1) if tab is None else tab + step
+                tab %= len(shown)
+            continue
+        elif tab is not None:
+            if k in ("\r", "\n") and shown:
+                k = shown[tab % len(shown)][3]
+            tab = None
         e.sync(g, time.time())
         if k in ("q", "z", "\x03"):
             break
+        enter = k in ("\r", "\n", " ")
+        if enter and (m in ("replay", "spin") or m in pg.BATTLES):
+            at = time.monotonic()
+            gap, last_enter = at - last_enter, at
+            if gap < 0.22:
+                continue
+        if guide:
+            if m == "worn" and k == "d":
+                info_page += 1
+                continue
+            guide = False
+            until = 0
+            continue
+        if k == "?" and (m in pg.PAGES or m == "worn"):
+            guide = True
+            until = 0
+            continue
+        if m == "filters":
+            if k in ("up", "down"):
+                j = (j + (1 if k == "down" else -1)) % len(catalog.FILTERS)
+            elif k in ("left", "right"):
+                cache.cycle(j, 1 if k == "right" else -1)
+            elif k == "0":
+                cache.filters[:] = [-1] * len(catalog.FILTERS)
+            elif enter or k in ("t", "\x1b"):
+                m, j = "i", 0
+            continue
+        if m == "grid":
+            if k in ("left", "right"):
+                grid_rarity = (grid_rarity + (1 if k == "right" else -1)) % len(e.RARITY)
+                continue
+            if enter:
+                back.append((m, j, hero))
+                m, j = "i", 0
+                until = 0
+                continue
+        if m == "album" and j == 0 and k == "g":
+            back.append((m, j, hero))
+            m = "grid"
+            j, grid_rarity = next(iter(pg.missing(g)), (0, 0))
+            until = 0
+            continue
+        if m == "i" and k == "t":
+            m, j = "filters", 0
+            until = 0
+            continue
+        if k == "j":
+            hidden = not hidden if not (forced or collapsed) else True
+            if forced or collapsed:
+                forced = collapsed = g["compact"] = False
+            g["hide_battle"] = hidden
+            if m == "replay" and hidden:
+                replay.done = True
+            note = "Đã ẩn trận · J hiện lại" if hidden else "Đã bật cảnh chiến đấu · J để ẩn"
+            until = time.monotonic() + 3
+            e.save(g)
+            continue
+        if m == "replay":
+            if not replay.done:
+                if k == "f":
+                    at = time.monotonic()
+                    speed = min(32, replay.speed * 2)
+                    replay.start = at - (at - replay.start) * replay.speed / speed
+                    replay.speed = speed
+                elif enter or k == "\x1b":
+                    replay.done = True
+                continue
+            if k == "r":
+                replay.speed = args.speed
+                replay.restart(time.monotonic())
+            elif enter and replay.prizes:
+                spun = [replay.prizes, time.monotonic(), j, "daily"]
+                m = "spin"
+            elif k in ("h", "i"):
+                back.append((replay.source, j, hero))
+                m, j = k, 0
+            elif enter or k == "\x1b":
+                m = replay.source
+            continue
+        if k == "d" and m in pg.PAGES:
+            info_page += 1
+            until = 0
+            continue
+        if m == "spin" and k:
+            if time.monotonic() - spun[1] < wheel.SPIN:
+                spun[1] -= wheel.SPIN  # skip to the result
+                continue
+            source = spun[3]
+            if k == "l":
+                back.append((source, j, hero))
+                m, j = "l", 0
+                continue
+            if source == "daily":
+                m, j = "daily", min(daily.done(g), len(daily.TIERS) - 1)
+                if not enter or daily.done(g) >= len(daily.TIERS):
+                    continue
+            elif k in ("\r", "\n", " "):
+                msg = pg.act(g, source, spun[2], hero)
+                cache.reset()
+                last = daily.LAST if source == "daily" else ev.LAST
+                if last:
+                    spun = [list(last), time.monotonic(), spun[2], source]
+                    last.clear()
+                    e.save(g)
+                    continue
+                note, until, m = msg, time.monotonic() + 3, source
+                continue
+            else:
+                m = source
+                continue
         if k == "\x1b":
             if m == "forge":
                 bag_index = next((n for n, x in enumerate(g["bag"]) if x is focus), None)
                 if bag_index is None:
                     m = "worn"
-                    j = focus[0] * 3 + focus[1]
+                    j = e.owned(g).index(focus[0]) * N + focus[1] if focus[0] in g["owned"] else 0
                 else:
                     m = "g"
                     j = bag_index
+            elif back:
+                m, j, hero = back.pop()
+            elif m in activities and m != "m":
+                m, j = "m", menu_index
             else:
                 m = ""
             until = 0
             continue
         msg = ""
         enter = k in ("\r", "\n", " ")
-        if m == "m" and h >= 17 and w >= 64 and k in ("left", "right"):
-            step = (limit + 1) // 2
-            j = j - step if j >= step else min(j + step, limit - 1)
+        if m in ("album", "book") and k in ("left", "right"):
+            m, j = ("book" if m == "album" else "album"), 0
+            until = 0
+            continue
+        if m == "m" and k in ("left", "right"):
+            starts = [pg.MENU.index(keys[0]) for _, keys in pg.GROUPS]
+            group = max(n for n, a in enumerate(starts) if a <= j)
+            row = j - starts[group]
+            group = (group + (1 if k == "right" else -1)) % len(starts)
+            size = len(pg.GROUPS[group][1])
+            j = starts[group] + min(row, size - 1)
             continue
         if m in ("o", "g") and k in ("left", "right"):
             scroll += 1 if k == "right" else -1
@@ -451,8 +834,10 @@ def loop(g, args):
                 forced = False
                 g["compact"] = False
             else:
-                g["compact"] = not g["compact"]
+                g["compact"] = not collapsed
+            collapsed = g["compact"]
             m = ""
+            back.clear()
         elif w < 40 or h < 5:
             continue
         elif k == "d" and m in ("o", "g"):
@@ -468,13 +853,17 @@ def loop(g, args):
                 detail = False
                 until = 0
                 continue
-            if g["gear"][item[0]][item[1]] is item:
+            if g["gear"][item[0]][item[1]] is item and item[0] in g["owned"]:
                 m = "worn"
-                j = item[0] * 3 + item[1]
+                j = e.owned(g).index(item[0]) * N + item[1]
                 continue
             msg = "Món này đã được phân giải"
         elif k == "u" and m in ("g", "worn"):
-            focus = (g["bag"][j] if g["bag"] else None) if m == "g" else g["gear"][j // 3][j % 3]
+            focus = (
+                (g["bag"][j] if g["bag"] else None)
+                if m == "g"
+                else g["gear"][e.owned(g)[j // N]][j % N]
+            )
             if focus:
                 forge.attach(focus)
                 m = "forge"
@@ -484,22 +873,74 @@ def loop(g, args):
             msg = "Ô trống"
         elif m == "forge" and enter:
             msg = forge.apply(g, focus, j)
+            if msg.startswith("Đã nâng"):
+                g["tally"]["forges"] += 1
             e.changed(g)
+        elif m == "skill" and k in ("l", "1", "2", "3", "4"):
+            msg = pg.skill_act(g, hero, j, k)
+            e.changed(g)
+        elif k == "k" and m == "i":
+            msg = e.fuse_keys(g)
         elif k in ("m", "k"):
-            if m == "h":
-                hero = j
+            if m in ("h", "worn"):
+                hero = e.owned(g)[j if m == "h" else j // N]
+            if k == "k" and m != "skill":
+                back.append((m, j, hero))
+            elif k == "m":
+                back.clear()
             m = "m" if k == "m" else "skill"
-            j = 0
+            j = menu_index if m == "m" else 0
             until = 0
             continue
-        elif k in ("left", "right") and m in ("skill", "smith", "trip", "spec"):
-            hero = (hero + (1 if k == "right" else -1)) % e.roster(g)
+        elif k in ("left", "right") and m == "dungeon":
+            g["dungeon_tab"] = 1 - g["dungeon_tab"]
             until = 0
+            continue
+        elif k in ("left", "right") and m == "daily" and ascend.today_mark(g)[1]:
+            pick = ascend.today_mark(g)[0]
+            g["mark_pick"] = (pick + (1 if k == "right" else -1)) % len(ascend.MARKS)
+            until = 0
+            continue
+        elif k in ("left", "right") and m in (
+            "skill",
+            "orders",
+            "trip",
+            "wardrobe",
+            "shop",
+        ):
+            team = e.owned(g)
+            at = team.index(hero) if hero in team else 0
+            hero = team[(at + (1 if k == "right" else -1)) % len(team)]
+            until = 0
+            continue
+        elif m == "worn" and k in ("left", "right", "up", "down", "w", "[", "]", "t"):
+            if k in ("left", "right"):
+                at = e.ORDER.index(j % N) + (1 if k == "right" else -1)
+                j, spare = j // N * N + e.ORDER[at % N], 0
+            elif k in ("[", "]", "t"):
+                n = e.roster(g)
+                j, spare = ((j // N + (-1 if k == "[" else 1)) % n) * N + j % N, 0
+            else:
+                count = len(panels.spares(g, e.owned(g)[j // N], j % N))
+                spare = max(0, min(count - 1, spare + (1 if k == "down" else -1)))
             continue
         elif k in ("up", "down", "w", "left", "right"):
             j = (j + (-1 if k in ("up", "w", "left") else 1)) % max(1, limit)
             continue
-        elif k == "\t" or k in pages:
+        elif k == "c" and m != "forge":
+            p = g["pending"]
+            if e.loot_count(p) or p.get("coins"):
+                msg = e.claim(g) + " • 3 mở hết"
+                m = "i"
+                j = 0
+            else:
+                msg = "Chưa có rương chờ nhận · vàng và EXP tự vào ví"
+        elif k == "e" and m in ("", "h", "worn"):
+            power = e.team_cp(g)
+            msg = e.equip_best(g) + f" · LC {power:,} → {e.team_cp(g):,}"
+        elif k == "\t" or (k in pages and not (m == "i" and k == "f")):
+            if m in activities and k in ("h", "i"):
+                back.append((m, j, hero))
             m = (
                 pages[(pages.index(m) + 1) % len(pages)]
                 if k == "\t" and m in pages
@@ -509,40 +950,76 @@ def loop(g, args):
             )
             detail = False
             j = g["priority"] if m == "f" else 0
+            if m == "g" and h >= 12:
+                m = "i"  # one inventory: Kho lists the gear, Enter opens the comparison
+            if m == "g":
+                sort_bag(g)
+                cache.reset()
             until = 0
             continue
         elif m in activities and enter:
             if m == "m":
-                m = pg.PAGES[j]
+                menu_index = j
+                m = pg.MENU[j]
                 if m == "trip":
-                    hero = next(i for i in range(e.roster(g)) if i not in g["team"])
-                j = 0
+                    hero = next((i for i in e.owned(g) if i not in g["team"]), hero)
+                j = min(2, daily.done(g)) if m == "daily" else 0
                 until = 0
                 continue
-            if m == "rebirth":
-                if not pg.gains(g) or g["mission"]:
-                    msg = "Cần qua ải 20 và kết thúc viễn chinh"
-                elif h < 8:
-                    msg = "Cần cửa sổ ít nhất 8 dòng"
-                else:
-                    m = "confirm"
-                    j = 0
+            if m in ("album", "book"):
+                target = pg.destination(g, m, j, hero)
+                if target:
+                    back.append((m, j, hero))
+                    m, j, hero = target
                     until = 0
-                    continue
-            elif m == "confirm":
-                if j == 1 and h >= 8 and k in ("\r", "\n"):
-                    msg = pg.rebirth(g)
-                m = "m"
-                j = 0
-            else:
-                msg = pg.act(g, m, j, hero)
-                if m in ("trip", "ruins"):
+                continue
+            battles = []
+            if m == "daily":
+                daily.LAST.clear()
+            msg = pg.act(g, m, j, hero, battles)
+            cache.reset()
+            if battles:
+                prizes = list(daily.LAST) if m == "daily" else []
+                if prizes:
+                    daily.LAST.clear()
+                    j = min(daily.done(g), 2)
+                if m == "ruins":
                     j = 0
-                if msg:
-                    e.log(g, msg)
+                e.log(g, msg)
+                e.save(g)
+                replay = Replay(
+                    battles,
+                    msg,
+                    m,
+                    e.group(g, 3 if m == "tower" else 1),
+                    time.monotonic(),
+                    args.speed,
+                    prizes,
+                    args.no_animation or hidden,
+                )
+                m, until = "replay", 0
+                continue
+            last = ev.LAST if m == "wheel" else []
+            if last:
+                spun = [list(last), time.monotonic(), j, m]
+                last.clear()
+                m, msg = "spin", ""
+                e.save(g)
+                continue
+            if m in ("trip", "ruins"):
+                j = 0
+            if msg:
+                e.log(g, msg)
+        elif k == "b" and m == "stage" and j > 0:
+            msg = e.challenge(g, pg.stages(g)[j - 1])
+            m = ""
         elif k == "b":
             msg = e.challenge(g)
             m = ""
+        elif k == "a" and m == "i":
+            back.append((m, j, hero))
+            m, j, until = "filter", g["filter"], 0
+            continue
         elif k == "a":
             g["auto"] = not g["auto"]
             g["gate"] = False
@@ -550,39 +1027,85 @@ def loop(g, args):
         elif m == "c" and enter:
             msg = e.claim(g)
             m = "i"
+        elif m == "i" and enter and not order and any(v >= 0 for v in cache.filters):
+            msg = "Không có món phù hợp · T đổi lọc"
+        elif m == "i" and enter and order and h >= 12:
+            back.append((m, j, hero))
+            j = order[min(j, len(order) - 1)]
+            m = "g"
+            detail = True
+            continue
         elif m == "i" and (enter or k in "123"):
+            if not e.loot_count(g) and e.loot_count(g["pending"]):
+                e.claim(g)
+            before = len(g["album"]), len(g["book"])
+            bag_before, dust_before = len(g["bag"]), g["dust"]
             results = e.open_boxes(g, e.loot_count(g) if k == "3" else 1 if k == "1" else 10)
+            results.sort(key=lambda i: rank(g, i))
             if results:
                 j = 0
                 m = "o"
                 detail = False
-                msg = "↑ Tăng lực chiến    × Chưa đủ cấp"
+                msg = f"Mở {len(results)} món · E tự mặc"
+                recycled = len(results) - (len(g["bag"]) - bag_before)
+                if recycled:
+                    msg += f" · Tách {recycled} (+{g['dust'] - dust_before} bụi)"
+                if len(g["album"]) > before[0]:
+                    msg += f" · Album +{len(g['album']) - before[0]}"
+                if len(g["book"]) > before[1]:
+                    msg += f" · Đồ đặc trưng +{len(g['book']) - before[1]}"
             else:
-                msg = "Kho trống • C để nhận thêm"
+                msg = "Không còn rương • đợi thêm hoặc đánh boss"
         elif m in ("g", "o", "i") and k == "e":
-            msg = e.equip_best(g)
+            power = e.team_cp(g)
+            msg = e.equip_best(g) + f" · LC {power:,} → {e.team_cp(g):,}"
+        elif m == "i" and k == "f":
+            msg = (
+                e.fuse_items(g, order[min(j, len(order) - 1)], set(order))
+                if order
+                else "Không có món phù hợp · T đổi lọc"
+            )
         elif m in ("g", "o", "i") and k == "s":
-            msg = e.salvage(g)
-            m = "g"
+            msg = e.salvage(g, set(order) if m == "i" else None)
+            m = "i" if m == "o" else m  # stay on the screen the player was on
             j = 0
         elif m == "g" and enter and g["bag"]:
             msg = e.equip(g, j)
+        elif m == "h" and k == "s":
+            back.append((m, j, hero))
+            m, until = "stars", 0
+            continue
+        elif m == "h" and k == "p":
+            back.append((m, j, hero))
+            m, until = "ascend", 0
+            continue
         elif m == "h" and k == "d":
             m = "worn"
-            j *= 3
+            j *= N
+            spare = 0
             continue
         elif m == "worn" and k == "d":
             m = "h"
-            j //= 3
+            j //= N
             continue
+        elif m in ("wardrobe", "worn") and k == "s":
+            who = hero if m == "wardrobe" else e.owned(g)[j // N]
+            back.append((m, j, hero))
+            m, j, until = "stars", e.owned(g).index(who), 0
+            continue
+        elif m == "worn" and enter:
+            found = panels.spares(g, e.owned(g)[j // N], j % N)
+            if found:
+                msg = e.equip(g, found[min(spare, len(found) - 1)][0])
+                spare = 0
+            else:
+                msg = "Túi không có món nào cho ô này"
         elif m == "h" and (enter or k == "x"):
-            msg = e.upgrade(g, j, k == "x")
+            msg = e.upgrade(g, e.owned(g)[j], k == "x")
         elif m == "h" and k in "123":
-            msg = swap(g, j, int(k) - 1)
+            msg = swap(g, e.owned(g)[j], int(k) - 1)
         elif m == "r" and enter:
             msg = e.rune(g, j)
-        elif m == "r" and k == "d":
-            g["recycle"] = not g["recycle"]
         elif m == "f" and enter:
             g["priority"] = j
             if not g["boss"]:
@@ -590,6 +1113,9 @@ def loop(g, args):
             msg = "Ưu tiên " + e.PRIORITY[j]
         else:
             continue
+        cache.reset()
+        if msg and m not in activities and (not g["log"] or msg != g["log"][-1]):
+            e.log(g, msg)
         note = msg
         until = time.monotonic() + 3 if msg else 0
         e.save(g)
@@ -619,7 +1145,9 @@ def main(g, args):
     try:
         if os.name != "nt":
             tty.setcbreak(fd)
-        sys.stdout.write(ESC + "?1049h" + ESC + "?25l" + ESC + "?7l")
+        sys.stdout.write(
+            ESC + "?1049h" + ESC + "?25l" + ESC + "?7l" + ESC + "?1000h" + ESC + "?1006h"
+        )
         loop(g, args)
     except KeyboardInterrupt:
         pass
@@ -629,7 +1157,19 @@ def main(g, args):
         try:
             e.save(g)
         finally:
-            sys.stdout.write(RESET + ESC + "?7h" + ESC + "?25h" + ESC + "?1049l")
+            sys.stdout.write(
+                RESET
+                + ESC
+                + "?1006l"
+                + ESC
+                + "?1000l"
+                + ESC
+                + "?7h"
+                + ESC
+                + "?25h"
+                + ESC
+                + "?1049l"
+            )
             sys.stdout.flush()
             if os.name != "nt":
                 termios.tcsetattr(fd, termios.TCSADRAIN, attr)

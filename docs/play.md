@@ -1,6 +1,6 @@
 # Playing AFK.sh
 
-The three heroes share a formation. HP, mana, cooldowns, attacks and status effects are separate. Bram draws attacks and Iris specializes in bosses. Sora hits packs. Elin heals. Clear stages 5, 15, 30 and 50 to unlock four more classes. Character changes take effect on the next fight. An automatic challenge follows five clears until the party loses. It then farms a stage selected by the objective in F.
+The three heroes share a formation. HP, mana, cooldowns, attacks and status effects are separate. Bram draws attacks and Iris specializes in bosses. Sora hits packs. Elin heals. Start with Bram and Iris. Claim quest rewards to unlock Sora, Elin, Kael, Nox, Runa and Mira. Lyra and Vex come from the wheel. Character changes take effect on the next fight. An automatic challenge follows five clears until the party loses. It then farms a stage selected by the objective in F.
 
 | Input | Action |
 | --- | --- |
@@ -11,9 +11,10 @@ The three heroes share a formation. HP, mana, cooldowns, attacks and status effe
 | U on an item | Lock, enhance, merge, socket or reroll |
 | H | Choose hero, Enter to level, X for max, 1–3 to swap |
 | H, D | Inspect worn items, then U for upgrades |
-| K / R | Talent points / permanent runes |
-| M | Activities, specializations, presets, loot filter and late game |
+| K / R | Hero skills / permanent runes |
+| M | Activities, skills, presets, collections and challenges |
 | A / B / F | Auto challenge / fight now / farming objective |
+| J | Toggle battle visuals while keeping menus and income visible. Start with `afk --hide-battle` for one session. |
 | V / Q | Compact view / save and exit |
 
 Offline income uses the same event simulation, capped at 12–24 hours per absence. One item set improves attack, another maximum health and another speed. The first two matching pieces grant 10% and three grant 22%. The auto-equip score estimates effective health and damage. It does not search every set combination. The comparison against the current boss uses a fresh simulation with the manually selected party.
@@ -43,4 +44,4 @@ afk restore /path/to/backup.json --yes
 afk --hardcore
 ```
 
-A boss command starts a fight. Wait for the displayed duration before checking status. Expeditions last 5, 30 or 120 minutes and use the first available reserve. Hardcore stops after a campaign defeat. Only use backups you trust, with the same mod and profile. To display a snapshot in tmux see [tmux.conf](tmux.conf). No shell or tmux settings are changed by installation.
+A boss command starts a fight. Wait for the displayed duration before checking status. Expeditions last 5, 30 or 120 minutes and use the first available reserve. Hardcore stops after a campaign defeat. Only use backups you trust, with the same mod and profile. To display a snapshot in tmux, or the realtime two-line `afk bar` with a mini battle, see [tmux.conf](tmux.conf). No shell or tmux settings are changed by installation.

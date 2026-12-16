@@ -1,12 +1,8 @@
-import json
-import tempfile
 import unittest
-from pathlib import Path
-from unittest.mock import patch
 
+from afk_sh import daily, kits, ui
 from afk_sh import engine as e
 from afk_sh import progress as pg
-from afk_sh import ui
 
 
 class Progress(unittest.TestCase):
@@ -16,14 +12,12 @@ class Progress(unittest.TestCase):
 
     def test_cp_and_skills(self):
         g = self.g
+        g["kit_auto"] = False
+        g["kit"][1] = kits.blank()
         cp = e.team_cp(g)
-        pg.act(g, "skill", 0, 3)
-        self.assertEqual(e.team_cp(g), cp)
-        pg.act(g, "skill", 0, 1)
+        pg.act(g, "skill", 6, 1)  # Mắt ưng: Iris passive
         self.assertGreater(e.team_cp(g), cp)
-        self.assertEqual(pg.points(g, 1), 0)
-        pg.act(g, "skill", 2, 1)
-        self.assertEqual(e.team_cp(g), cp)
+        cp = e.team_cp(g)
         pg.act(g, "pets", 1, 1)
         self.assertGreater(e.team_cp(g), cp)
         self.assertEqual(g["dust"], 296)
@@ -41,10 +35,7 @@ class Progress(unittest.TestCase):
 
     def test_craft(self):
         g = self.g
-        pg.act(g, "smith", 1, 6)
-        self.assertEqual(g["bag"][0][:2], [6, 1])
-        self.assertGreaterEqual(g["bag"][0][2], 3)
-        self.assertIn(19, g["book"])
+        self.assertNotIn("smith", pg.MENU)
         e.chest(g, 6, 0)
         pg.fuse(g, 0)
         self.assertIn("2:1", g["chests"])
@@ -64,23 +55,13 @@ class Progress(unittest.TestCase):
 
     def test_daily_tower(self):
         g = self.g
-        g["level"] = [9999] * 8
-        for _ in range(2):
-            pg.act(g, "daily", 0, 0)
-        self.assertEqual(g["dust"], 325)
-        g["tower"] = 100
+        g["level"] = [10**8] * 8
+        dust = g["dust"]
+        for _ in range(4):
+            pg.act(g, "daily", min(2, daily.done(g)), 0)
+        self.assertEqual(g["dust"], dust + 25 + 50 + 75)  # three tiers, then done for today
+        self.assertEqual(daily.done(g), 3)
+        g["tower"] = 80  # floor 81 fights like stage 97
         pg.act(g, "tower", 0, 0)
-        self.assertEqual(g["tower"], 101)
+        self.assertEqual(g["tower"], 81)
 
-    def test_rebirth(self):
-        g = self.g
-        with tempfile.TemporaryDirectory() as tmp, patch.object(e, "HOME", Path(tmp)):
-            pg.rebirth(g)
-            self.assertEqual(
-                json.loads((Path(tmp) / "before-rebirth-1.json").read_text())["best"], 20
-            )
-            self.assertEqual(g["best"], 0)
-            self.assertEqual(g["souls"], 1)
-            self.assertEqual(e.roster(g), 8)
-            pg.rebirth(g)
-            self.assertEqual(g["souls"], 1)

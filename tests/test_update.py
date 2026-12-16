@@ -4,6 +4,7 @@ import random
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from unittest.mock import patch
 
 from afk_sh import engine as e
@@ -27,7 +28,8 @@ class UpgradeTests(unittest.TestCase):
             self.assertEqual(json.loads((Path(d) / "party-v1.json").read_text()), g)
             self.assertEqual(first["gear"][1][0][:5], g["gear"][1][0])
             self.assertEqual(first["bag"][0][:5], g["bag"][0])
-            self.assertEqual(first["pending"], g["pending"])
+            self.assertEqual(first["pending"], dict(g["pending"], gold=0))
+            self.assertEqual(first["gold"], g["gold"] + 130)  # pending gold moves to the wallet
             self.assertEqual(first["kills"], 120)
             self.assertEqual(first, e.load())
             e.save(first)
@@ -39,7 +41,7 @@ class UpgradeTests(unittest.TestCase):
         for n in range(1200):
             r = n % 6
             i = loot.enrich([1, n % 3, r, 10, 20], rng)
-            self.assertEqual(len(i[5]), min(r, 4))
+            self.assertEqual(len(i[5]), loot.LINES[r])
             self.assertEqual(bool(i[6]), r >= 4)
             for key, value in i[5].items():
                 _, lo, hi = loot.AFFIX[key]
@@ -75,6 +77,7 @@ class UpgradeTests(unittest.TestCase):
             self.assertEqual(g["kills"] - old, size)
         self.assertEqual(sizes, set(range(3, 9)))
 
+    @mock.patch.object(e, "keys", lambda g, s=None: 1)
     def test_freeze(self):
         g = e.new()
         e.challenge(g)

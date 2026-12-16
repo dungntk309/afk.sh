@@ -1,0 +1,4200 @@
+[
+ {
+  "hero": "Bram",
+  "actives": [
+   {
+    "name": "Địa chấn",
+    "cd": 40,
+    "mult": 1.6,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "stun": 8
+    },
+    "desc": "Dậm đất: ST cả đàn, làm choáng",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Khiên xung kích",
+    "cd": 35,
+    "mult": 3.0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "taunt": 30
+    },
+    "desc": "Lao vào ×3 ST, kéo boss đánh mình",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Phán quyết",
+    "cd": 45,
+    "mult": 1.2,
+    "target": "one",
+    "hits": 3,
+    "elem": null,
+    "fx": {
+     "lowhp": 1.0
+    },
+    "desc": "3 nhát chém, càng mất máu càng đau",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Trường bảo hộ",
+    "cd": 60,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "shield": 25
+    },
+    "desc": "Khiên cả đội: giảm 40% ST nhận",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Kiếm thánh",
+    "cd": 50,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "buff": 30,
+     "heal": 0.8
+    },
+    "desc": "Cả đội +30% ATK, hồi máu",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Ý chí bất khuất",
+    "cd": 90,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "revive": 0.5,
+     "heal": 1.5
+    },
+    "desc": "Hồi sinh 1 đồng đội, hồi máu cả đội",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Da thép",
+    "desc": "Giảm ST nhận",
+    "stat": {
+     "guard": 2
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Bền bỉ",
+    "desc": "+HP",
+    "stat": {
+     "life": 4
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Phản đòn",
+    "desc": "Phản lại % ST nhận",
+    "stat": {},
+    "special": {
+     "thorns": 4
+    },
+    "unlock": 1
+   },
+   {
+    "name": "Chặn đòn",
+    "desc": "Tỉ lệ chặn nửa đòn",
+    "stat": {
+     "block": 3
+    },
+    "special": {},
+    "unlock": 20
+   },
+   {
+    "name": "Hồi sức",
+    "desc": "Hạ quái hồi % HP",
+    "stat": {},
+    "special": {
+     "onkill": 1
+    },
+    "unlock": 30
+   },
+   {
+    "name": "Kiên định",
+    "desc": "Kháng hiệu ứng",
+    "stat": {
+     "resist": 5
+    },
+    "special": {},
+    "unlock": 40
+   },
+   {
+    "name": "Hộ vệ",
+    "desc": "Đồng đội nhận ít ST hơn",
+    "stat": {},
+    "special": {
+     "guardian": 2
+    },
+    "unlock": 60
+   },
+   {
+    "name": "Bất tử",
+    "desc": "Một lần mỗi trận: sống lại",
+    "stat": {},
+    "special": {
+     "undying": 5
+    },
+    "unlock": 80
+   }
+  ]
+ },
+ {
+  "hero": "Iris",
+  "actives": [
+   {
+    "name": "Liên tiễn",
+    "cd": 35,
+    "mult": 0.9,
+    "target": "rand3",
+    "hits": 1,
+    "elem": null,
+    "fx": {},
+    "desc": "Bắn 3 mũi tên ngẫu nhiên",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "rand5"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Tên xuyên thấu",
+    "cd": 40,
+    "mult": 2.2,
+    "target": "two",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "pierce": 30
+    },
+    "desc": "Xuyên 2 mục tiêu, bỏ qua giáp",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "all"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Mưa tên",
+    "cd": 50,
+    "mult": 0.8,
+    "target": "all",
+    "hits": 2,
+    "elem": null,
+    "fx": {},
+    "desc": "2 loạt tên lên cả đàn",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Đánh dấu",
+    "cd": 45,
+    "mult": 1.0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "mark": 25
+    },
+    "desc": "Mục tiêu nhận thêm 25% ST",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Phát bắn tử thần",
+    "cd": 70,
+    "mult": 6.0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "execute": 30
+    },
+    "desc": "×6 ST, x2 nếu địch dưới 30% HP",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Mũi tên sét",
+    "cd": 45,
+    "mult": 1.6,
+    "target": "rand5",
+    "hits": 1,
+    "elem": 3,
+    "fx": {
+     "stun": 4
+    },
+    "desc": "Sét lan 5 mục tiêu",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Mắt ưng",
+    "desc": "+Chí mạng",
+    "stat": {
+     "crit": 2
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Đòn hiểm",
+    "desc": "+ST chí mạng",
+    "stat": {
+     "bonus": 6
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Tay nhanh",
+    "desc": "+Tốc đánh",
+    "stat": {
+     "speed": 2
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Xuyên giáp",
+    "desc": "Bỏ qua giáp",
+    "stat": {
+     "pierce": 3
+    },
+    "special": {},
+    "unlock": 20
+   },
+   {
+    "name": "Liên xạ",
+    "desc": "Tỉ lệ bắn thêm 1 tên",
+    "stat": {},
+    "special": {
+     "double": 3
+    },
+    "unlock": 30
+   },
+   {
+    "name": "Săn boss",
+    "desc": "+ST boss",
+    "stat": {
+     "boss": 4
+    },
+    "special": {},
+    "unlock": 40
+   },
+   {
+    "name": "Tĩnh tâm",
+    "desc": "Giảm hồi chiêu",
+    "stat": {
+     "haste": 2
+    },
+    "special": {},
+    "unlock": 60
+   },
+   {
+    "name": "Thợ săn",
+    "desc": "+ST lên địch yếu máu",
+    "stat": {},
+    "special": {
+     "execute": 5
+    },
+    "unlock": 80
+   }
+  ]
+ },
+ {
+  "hero": "Sora",
+  "actives": [
+   {
+    "name": "Bão sao",
+    "cd": 40,
+    "mult": 1.4,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {},
+    "desc": "Mưa sao lên cả đàn",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Cầu lửa",
+    "cd": 35,
+    "mult": 2.4,
+    "target": "one",
+    "hits": 1,
+    "elem": 1,
+    "fx": {
+     "burn": 0.3
+    },
+    "desc": "Hệ Lửa, thiêu đốt",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Băng ngục",
+    "cd": 55,
+    "mult": 1.0,
+    "target": "all",
+    "hits": 1,
+    "elem": 2,
+    "fx": {
+     "freeze": 18
+    },
+    "desc": "Hệ Băng, đóng băng cả đàn",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Sét lan",
+    "cd": 45,
+    "mult": 1.2,
+    "target": "rand5",
+    "hits": 1,
+    "elem": 3,
+    "fx": {
+     "stun": 3
+    },
+    "desc": "Hệ Sét, lan 5 mục tiêu",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Thiên thạch",
+    "cd": 70,
+    "mult": 2.2,
+    "target": "all",
+    "hits": 1,
+    "elem": 1,
+    "fx": {
+     "burn": 0.25
+    },
+    "desc": "Hệ Lửa, đốt cả đàn",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Hố đen",
+    "cd": 80,
+    "mult": 1.5,
+    "target": "all",
+    "hits": 3,
+    "elem": null,
+    "fx": {
+     "mark": 20
+    },
+    "desc": "Hút cả đàn, nhận thêm ST",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Trí tuệ",
+    "desc": "+ATK",
+    "stat": {
+     "force": 3
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Nguyên tố",
+    "desc": "+ST nguyên tố",
+    "stat": {
+     "elem": 5
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Tập trung",
+    "desc": "+Hồi năng lượng",
+    "stat": {},
+    "special": {
+     "focus": 5
+    },
+    "unlock": 1
+   },
+   {
+    "name": "Thiêu đốt",
+    "desc": "Đòn thường gây cháy",
+    "stat": {},
+    "special": {
+     "venom": 4
+    },
+    "unlock": 20
+   },
+   {
+    "name": "Tĩnh tâm",
+    "desc": "Giảm hồi chiêu",
+    "stat": {
+     "haste": 2
+    },
+    "special": {},
+    "unlock": 30
+   },
+   {
+    "name": "Khiên phép",
+    "desc": "+HP",
+    "stat": {
+     "life": 3
+    },
+    "special": {},
+    "unlock": 40
+   },
+   {
+    "name": "Giáp băng",
+    "desc": "Giảm ST nhận",
+    "stat": {
+     "guard": 2
+    },
+    "special": {},
+    "unlock": 60
+   },
+   {
+    "name": "Cuồng phép",
+    "desc": "+Chí mạng",
+    "stat": {
+     "crit": 2
+    },
+    "special": {},
+    "unlock": 80
+   }
+  ]
+ },
+ {
+  "hero": "Elin",
+  "actives": [
+   {
+    "name": "Suối lành",
+    "cd": 40,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "heal": 1.8
+    },
+    "desc": "Hồi máu cả đội",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Ánh thánh",
+    "cd": 35,
+    "mult": 2.0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "drain": 30
+    },
+    "desc": "ST thánh, hồi bằng 30% ST",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Chúc phúc",
+    "cd": 50,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "buff": 30,
+     "mana": 20
+    },
+    "desc": "Cả đội +30% ATK và năng lượng",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Hồi sinh",
+    "cd": 90,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "revive": 0.4
+    },
+    "desc": "Hồi sinh 1 đồng đội",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Cột sáng",
+    "cd": 55,
+    "mult": 2.5,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "heal": 0.8
+    },
+    "desc": "ST cả đàn và hồi máu",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Thiên ân",
+    "cd": 80,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "shield": 30,
+     "heal": 1.2
+    },
+    "desc": "Khiên và hồi máu cả đội",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Thánh lực",
+    "desc": "+ATK",
+    "stat": {
+     "force": 2
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Cầu nguyện",
+    "desc": "+Hồi năng lượng",
+    "stat": {},
+    "special": {
+     "focus": 5
+    },
+    "unlock": 1
+   },
+   {
+    "name": "Lòng tin",
+    "desc": "+HP",
+    "stat": {
+     "life": 4
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Hào quang",
+    "desc": "Đồng đội nhận ít ST hơn",
+    "stat": {},
+    "special": {
+     "guardian": 2
+    },
+    "unlock": 20
+   },
+   {
+    "name": "Thánh khiên",
+    "desc": "Chặn đòn",
+    "stat": {
+     "block": 3
+    },
+    "special": {},
+    "unlock": 30
+   },
+   {
+    "name": "Ân điển",
+    "desc": "Hồi HP mỗi lượt",
+    "stat": {
+     "regen": 1
+    },
+    "special": {},
+    "unlock": 40
+   },
+   {
+    "name": "Thanh tẩy",
+    "desc": "Kháng hiệu ứng",
+    "stat": {
+     "resist": 5
+    },
+    "special": {},
+    "unlock": 60
+   },
+   {
+    "name": "Phục sinh",
+    "desc": "Một lần mỗi trận: sống lại",
+    "stat": {},
+    "special": {
+     "undying": 5
+    },
+    "unlock": 80
+   }
+  ]
+ },
+ {
+  "hero": "Kael",
+  "actives": [
+   {
+    "name": "Tử ấn",
+    "cd": 35,
+    "mult": 2.6,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "execute": 35
+    },
+    "desc": "x2 ST lên địch dưới 35% HP",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Độc dược",
+    "cd": 35,
+    "mult": 1.0,
+    "target": "two",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "poison": 0.4
+    },
+    "desc": "Độc cộng dồn lên 2 mục tiêu",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "all"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Phân thân",
+    "cd": 50,
+    "mult": 0.8,
+    "target": "rand3",
+    "hits": 3,
+    "elem": null,
+    "fx": {},
+    "desc": "Bóng đánh 3 lần",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "rand5"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Ám sát",
+    "cd": 60,
+    "mult": 5.0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "execute": 25
+    },
+    "desc": "Đâm ×5 ST",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Bom khói",
+    "cd": 55,
+    "mult": 0.6,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "stun": 10,
+     "shield": 15
+    },
+    "desc": "Choáng cả đàn, đội né đòn",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Vũ điệu tử thần",
+    "cd": 70,
+    "mult": 1.0,
+    "target": "rand5",
+    "hits": 2,
+    "elem": null,
+    "fx": {
+     "poison": 0.3
+    },
+    "desc": "Lướt qua 5 mục tiêu, tẩm độc",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Sát ý",
+    "desc": "+ATK",
+    "stat": {
+     "force": 3
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Chí mạng",
+    "desc": "+Chí mạng",
+    "stat": {
+     "crit": 2
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Lưỡi tẩm độc",
+    "desc": "Đòn thường gây độc",
+    "stat": {},
+    "special": {
+     "venom": 5
+    },
+    "unlock": 1
+   },
+   {
+    "name": "Nhanh nhẹn",
+    "desc": "+Né",
+    "stat": {
+     "evade": 2
+    },
+    "special": {},
+    "unlock": 20
+   },
+   {
+    "name": "Kết liễu",
+    "desc": "+ST lên địch yếu máu",
+    "stat": {},
+    "special": {
+     "execute": 6
+    },
+    "unlock": 30
+   },
+   {
+    "name": "Bóng tối",
+    "desc": "Tỉ lệ đánh thêm",
+    "stat": {},
+    "special": {
+     "double": 3
+    },
+    "unlock": 40
+   },
+   {
+    "name": "Đòn hiểm",
+    "desc": "+ST chí mạng",
+    "stat": {
+     "bonus": 8
+    },
+    "special": {},
+    "unlock": 60
+   },
+   {
+    "name": "Hút sinh lực",
+    "desc": "Hút máu",
+    "stat": {
+     "drain": 2
+    },
+    "special": {},
+    "unlock": 80
+   }
+  ]
+ },
+ {
+  "hero": "Nox",
+  "actives": [
+   {
+    "name": "Gọi hồn",
+    "cd": 40,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "summon": 3
+    },
+    "desc": "Linh hồn đánh 3 lần",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Nguyền rủa",
+    "cd": 45,
+    "mult": 0.8,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "mark": 20
+    },
+    "desc": "Cả đàn nhận thêm 20% ST",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Hút hồn",
+    "cd": 40,
+    "mult": 2.0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "drain": 60
+    },
+    "desc": "Hút 60% ST thành máu",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Dịch bệnh",
+    "cd": 50,
+    "mult": 0.6,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "poison": 0.3
+    },
+    "desc": "Độc cả đàn",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Đội quân xương",
+    "cd": 70,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "summon": 6
+    },
+    "desc": "Gọi 6 đòn xương",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Lưỡi hái",
+    "cd": 65,
+    "mult": 3.5,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "execute": 20
+    },
+    "desc": "Chém cả đàn",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Hắc thuật",
+    "desc": "+ATK",
+    "stat": {
+     "force": 3
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Hút máu",
+    "desc": "Hút máu",
+    "stat": {
+     "drain": 2
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Linh hồn",
+    "desc": "+Hồi năng lượng",
+    "stat": {},
+    "special": {
+     "focus": 5
+    },
+    "unlock": 1
+   },
+   {
+    "name": "Lời nguyền",
+    "desc": "Đòn thường gây cháy đen",
+    "stat": {},
+    "special": {
+     "venom": 4
+    },
+    "unlock": 20
+   },
+   {
+    "name": "Thân xác",
+    "desc": "+HP",
+    "stat": {
+     "life": 4
+    },
+    "special": {},
+    "unlock": 30
+   },
+   {
+    "name": "Ám ảnh",
+    "desc": "+ST nguyên tố",
+    "stat": {
+     "elem": 5
+    },
+    "special": {},
+    "unlock": 40
+   },
+   {
+    "name": "Bất diệt",
+    "desc": "Một lần mỗi trận: sống lại",
+    "stat": {},
+    "special": {
+     "undying": 4
+    },
+    "unlock": 60
+   },
+   {
+    "name": "Thu hoạch",
+    "desc": "Hạ quái hồi % HP",
+    "stat": {},
+    "special": {
+     "onkill": 2
+    },
+    "unlock": 80
+   }
+  ]
+ },
+ {
+  "hero": "Runa",
+  "actives": [
+   {
+    "name": "Cuồng phong",
+    "cd": 40,
+    "mult": 1.5,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "lowhp": 1.0
+    },
+    "desc": "Xoáy rìu, càng mất máu càng đau",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Xé toạc",
+    "cd": 35,
+    "mult": 1.8,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "bleed": 0.4
+    },
+    "desc": "Gây chảy máu",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Nộ khí",
+    "cd": 55,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "buff": 40
+    },
+    "desc": "Cả đội +40% ATK",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Chém liên hoàn",
+    "cd": 45,
+    "mult": 0.9,
+    "target": "one",
+    "hits": 4,
+    "elem": null,
+    "fx": {},
+    "desc": "4 nhát liên tiếp",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Gầm thét",
+    "cd": 60,
+    "mult": 0.5,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "stun": 10,
+     "mark": 15
+    },
+    "desc": "Choáng và làm yếu cả đàn",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Bất khuất",
+    "cd": 90,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "shield": 30,
+     "heal": 1.0
+    },
+    "desc": "Khiên và hồi máu cả đội",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Cuồng nộ",
+    "desc": "Càng mất máu càng mạnh",
+    "stat": {},
+    "special": {
+     "fury": 6
+    },
+    "unlock": 1
+   },
+   {
+    "name": "Sức mạnh",
+    "desc": "+ATK",
+    "stat": {
+     "force": 3
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Da dày",
+    "desc": "+HP",
+    "stat": {
+     "life": 4
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Chảy máu",
+    "desc": "Đòn thường gây chảy máu",
+    "stat": {},
+    "special": {
+     "venom": 4
+    },
+    "unlock": 20
+   },
+   {
+    "name": "Hồi máu",
+    "desc": "Hồi HP mỗi lượt",
+    "stat": {
+     "regen": 1
+    },
+    "special": {},
+    "unlock": 30
+   },
+   {
+    "name": "Nhanh",
+    "desc": "+Tốc đánh",
+    "stat": {
+     "speed": 2
+    },
+    "special": {},
+    "unlock": 40
+   },
+   {
+    "name": "Khát máu",
+    "desc": "Hút máu",
+    "stat": {
+     "drain": 2
+    },
+    "special": {},
+    "unlock": 60
+   },
+   {
+    "name": "Bất tử",
+    "desc": "Một lần mỗi trận: sống lại",
+    "stat": {},
+    "special": {
+     "undying": 5
+    },
+    "unlock": 80
+   }
+  ]
+ },
+ {
+  "hero": "Mira",
+  "actives": [
+   {
+    "name": "Nở hoa",
+    "cd": 45,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "heal": 1.5
+    },
+    "desc": "Hồi máu cả đội",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Hóa gấu",
+    "cd": 50,
+    "mult": 2.5,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "buff": 25
+    },
+    "desc": "Vồ ×2.5 ST, đội +25% ATK",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Dây leo",
+    "cd": 50,
+    "mult": 0.8,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "stun": 12
+    },
+    "desc": "Trói cả đàn",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Gai độc",
+    "cd": 40,
+    "mult": 1.2,
+    "target": "two",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "poison": 0.35
+    },
+    "desc": "Độc 2 mục tiêu",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "all"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Bão tuyết",
+    "cd": 60,
+    "mult": 1.4,
+    "target": "all",
+    "hits": 1,
+    "elem": 2,
+    "fx": {
+     "freeze": 14
+    },
+    "desc": "Hệ Băng, đóng băng",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Rừng thiêng",
+    "cd": 80,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "heal": 2.5,
+     "shield": 20
+    },
+    "desc": "Hồi máu lớn và khiên",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Sức sống",
+    "desc": "+HP",
+    "stat": {
+     "life": 4
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Thiên nhiên",
+    "desc": "Hồi HP mỗi lượt",
+    "stat": {
+     "regen": 1
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Gai",
+    "desc": "Phản lại % ST nhận",
+    "stat": {},
+    "special": {
+     "thorns": 3
+    },
+    "unlock": 1
+   },
+   {
+    "name": "Sức mạnh",
+    "desc": "+ATK",
+    "stat": {
+     "force": 3
+    },
+    "special": {},
+    "unlock": 20
+   },
+   {
+    "name": "Rễ sâu",
+    "desc": "Giảm ST nhận",
+    "stat": {
+     "guard": 2
+    },
+    "special": {},
+    "unlock": 30
+   },
+   {
+    "name": "Mầm sống",
+    "desc": "Hạ quái hồi % HP",
+    "stat": {},
+    "special": {
+     "onkill": 1
+    },
+    "unlock": 40
+   },
+   {
+    "name": "Gió rừng",
+    "desc": "+Tốc đánh",
+    "stat": {
+     "speed": 2
+    },
+    "special": {},
+    "unlock": 60
+   },
+   {
+    "name": "Nguyên tố",
+    "desc": "+ST nguyên tố",
+    "stat": {
+     "elem": 5
+    },
+    "special": {},
+    "unlock": 80
+   }
+  ]
+ },
+ {
+  "hero": "Lyra",
+  "actives": [
+   {
+    "name": "Thiên thương",
+    "cd": 40,
+    "mult": 2.4,
+    "target": "two",
+    "hits": 1,
+    "elem": 3,
+    "fx": {},
+    "desc": "Thương sét xuyên 2 mục tiêu",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "all"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Cánh thần",
+    "cd": 50,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "shield": 20,
+     "buff": 20
+    },
+    "desc": "Khiên và +20% ATK cả đội",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Phán xét",
+    "cd": 60,
+    "mult": 3.0,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "mark": 20
+    },
+    "desc": "Ánh sáng phán xét cả đàn",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Sấm truy kích",
+    "cd": 40,
+    "mult": 1.0,
+    "target": "rand5",
+    "hits": 1,
+    "elem": 3,
+    "fx": {
+     "stun": 3
+    },
+    "desc": "Sét đuổi 5 mục tiêu",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Lao thánh",
+    "cd": 50,
+    "mult": 4.0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "execute": 30
+    },
+    "desc": "Ném thương ×4 ST",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Valhalla",
+    "cd": 90,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "revive": 0.6,
+     "buff": 30
+    },
+    "desc": "Hồi sinh và +30% ATK",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Thánh chiến",
+    "desc": "+ATK",
+    "stat": {
+     "force": 3
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Giáp thiêng",
+    "desc": "Giảm ST nhận",
+    "stat": {
+     "guard": 2
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Thương pháp",
+    "desc": "+Chí mạng",
+    "stat": {
+     "crit": 2
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Tốc chiến",
+    "desc": "+Tốc đánh",
+    "stat": {
+     "speed": 2
+    },
+    "special": {},
+    "unlock": 20
+   },
+   {
+    "name": "Sấm sét",
+    "desc": "+ST nguyên tố",
+    "stat": {
+     "elem": 5
+    },
+    "special": {},
+    "unlock": 30
+   },
+   {
+    "name": "Khiên sáng",
+    "desc": "Chặn đòn",
+    "stat": {
+     "block": 3
+    },
+    "special": {},
+    "unlock": 40
+   },
+   {
+    "name": "Vinh quang",
+    "desc": "+ST boss",
+    "stat": {
+     "boss": 5
+    },
+    "special": {},
+    "unlock": 60
+   },
+   {
+    "name": "Bất khuất",
+    "desc": "Một lần mỗi trận: sống lại",
+    "stat": {},
+    "special": {
+     "undying": 5
+    },
+    "unlock": 80
+   }
+  ]
+ },
+ {
+  "hero": "Vex",
+  "actives": [
+   {
+    "name": "Long hỏa",
+    "cd": 40,
+    "mult": 1.6,
+    "target": "all",
+    "hits": 1,
+    "elem": 1,
+    "fx": {
+     "burn": 0.3
+    },
+    "desc": "Lửa rồng đốt cả đàn",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Long trảo",
+    "cd": 35,
+    "mult": 2.8,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {},
+    "desc": "Vuốt rồng ×2.8 ST",
+    "unlock": 1,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Long lân",
+    "cd": 55,
+    "mult": 0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "shield": 25
+    },
+    "desc": "Vảy rồng che cả đội",
+    "unlock": 20,
+    "mods": [
+     [
+      {
+       "name": "Mạnh mẽ",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Lan tỏa",
+       "desc": "Hiệu ứng +30%",
+       "power": 0.3
+      },
+      {
+       "name": "Tiếp năng",
+       "desc": "Đồng đội +15 năng lượng",
+       "mana": 15
+      }
+     ],
+     [
+      {
+       "name": "Vĩnh cửu",
+       "desc": "Hồi chiêu −25%",
+       "cd": -0.25
+      },
+      {
+       "name": "Phúc lành",
+       "desc": "Thêm hồi máu cả đội",
+       "heal": 0.6
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Long hống",
+    "cd": 55,
+    "mult": 0.6,
+    "target": "all",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "stun": 10
+    },
+    "desc": "Tiếng gầm làm choáng",
+    "unlock": 40,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Long hồn",
+    "cd": 70,
+    "mult": 4.0,
+    "target": "one",
+    "hits": 1,
+    "elem": null,
+    "fx": {
+     "drain": 40
+    },
+    "desc": "×4 ST, hút máu",
+    "unlock": 60,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Diện rộng",
+       "desc": "Đánh nhiều mục tiêu hơn",
+       "target": "two"
+      }
+     ]
+    ]
+   },
+   {
+    "name": "Thiên long giáng",
+    "cd": 90,
+    "mult": 3.0,
+    "target": "all",
+    "hits": 2,
+    "elem": null,
+    "fx": {
+     "burn": 0.4
+    },
+    "desc": "Rồng giáng 2 lần",
+    "unlock": 80,
+    "mods": [
+     [
+      {
+       "name": "Sắc bén",
+       "desc": "+25% ST",
+       "mult": 0.25
+      },
+      {
+       "name": "Nhanh tay",
+       "desc": "Hồi chiêu −20%",
+       "cd": -0.2
+      }
+     ],
+     [
+      {
+       "name": "Hệ Lửa",
+       "desc": "Thành hệ Lửa, gây cháy",
+       "elem": 1,
+       "burn": 0.15
+      },
+      {
+       "name": "Hệ Băng",
+       "desc": "Thành hệ Băng, đóng băng",
+       "elem": 2,
+       "freeze": 8
+      },
+      {
+       "name": "Hệ Sét",
+       "desc": "Thành hệ Sét, làm choáng",
+       "elem": 3,
+       "stun": 4
+      }
+     ],
+     [
+      {
+       "name": "Liên hoàn",
+       "desc": "+1 đòn",
+       "hits": 1
+      },
+      {
+       "name": "Hủy diệt",
+       "desc": "+40% ST",
+       "mult": 0.4
+      }
+     ]
+    ]
+   }
+  ],
+  "passives": [
+   {
+    "name": "Long huyết",
+    "desc": "+HP",
+    "stat": {
+     "life": 4
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Long lực",
+    "desc": "+ATK",
+    "stat": {
+     "force": 3
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Vảy rồng",
+    "desc": "Giảm ST nhận",
+    "stat": {
+     "guard": 2
+    },
+    "special": {},
+    "unlock": 1
+   },
+   {
+    "name": "Lửa rồng",
+    "desc": "Đòn thường gây cháy",
+    "stat": {},
+    "special": {
+     "venom": 4
+    },
+    "unlock": 20
+   },
+   {
+    "name": "Cánh rồng",
+    "desc": "+Tốc đánh",
+    "stat": {
+     "speed": 2
+    },
+    "special": {},
+    "unlock": 30
+   },
+   {
+    "name": "Long nhãn",
+    "desc": "+Chí mạng",
+    "stat": {
+     "crit": 2
+    },
+    "special": {},
+    "unlock": 40
+   },
+   {
+    "name": "Long uy",
+    "desc": "+ST boss",
+    "stat": {
+     "boss": 5
+    },
+    "special": {},
+    "unlock": 60
+   },
+   {
+    "name": "Long hồn",
+    "desc": "Một lần mỗi trận: sống lại",
+    "stat": {},
+    "special": {
+     "undying": 5
+    },
+    "unlock": 80
+   }
+  ]
+ }
+]

@@ -1,0 +1,180 @@
+import datetime
+import unittest
+from unittest.mock import patch
+
+from afk_sh import ascend, daily, kits
+from afk_sh import endgame as end
+from afk_sh import engine as e
+from afk_sh import progress as pg
+
+
+class Gates(unittest.TestCase):
+    def setUp(self):
+        self.g = e.new()
+
+    def test_hero_stops_at_gate_and_holds_exp(self):
+        g = self.g
+        g["personal"][0] = 10**9
+        ascend.climb(g, 0)
+        self.assertEqual(g["level"][0], 10)
+        self.assertEqual(g["held"][0], ascend.hold_cap(g, 0))
+        self.assertGreater(g["xp"], 90)  # the rest spilled into shared EXP
+        self.assertTrue(ascend.waiting(g, 0))
+        self.assertIn("đột phá", e.upgrade(g, 0))
+
+    def test_breakthrough_needs_stage_gold_and_seals(self):
+        g = self.g
+        g["level"][0] = 10
+        lack = ascend.missing(g, 0)
+        self.assertTrue(any("qua ải 5" in x for x in lack))
+        self.assertTrue(any("Ấn Đồng ★1" in x for x in lack))
+        g.update(best=5, record=5, gold=10_000)
+        ascend.add_seal(g, 0, 2, 5)  # wrong star: Hard seals do not pay Normal milestones
+        self.assertTrue(any("Ấn Đồng ★1" in x for x in ascend.missing(g, 0)))
+        ascend.add_seal(g, 0, 1, 2)
+        g["held"][0] = ascend.hold_cap(g, 0)
+        self.assertIn("đột phá Lv10", ascend.advance(g, 0))
+        self.assertEqual(g["gold"], 9_000)
+        self.assertEqual(g["seals"]["0:1"], 0)
+        self.assertEqual(g["level"][0], 20)  # held EXP is released straight away
+        self.assertEqual(ascend.gate(g, 0), 20)
+
+    def test_big_milestone_asks_marks_and_shards(self):
+        g = self.g
+        g["breaks"][0] = 4
+        c = ascend.cost(g, 0)
+        self.assertEqual((c["level"], c["mark"], c["shards"]), (50, 3, 10))
+        self.assertEqual(c["seal"], (0, 1, 8))
+        g["omni"] = 10
+        g["shards"][0] = 4
+        ascend.spend_shards(g, 0, 10)
+        self.assertEqual((g["shards"][0], g["omni"]), (0, 4))
+
+    def test_rebirth_at_cap(self):
+        g = self.g
+        g["breaks"][0] = 19
+        g["level"][0] = 200
+        c = ascend.cost(g, 0)
+        self.assertEqual(c["kind"], "rebirth")
+        self.assertIn("qua ải 100 Normal", " ".join(ascend.missing(g, 0)))
+        g.update(unlocked=1, gold=10**8)
+        ascend.add_seal(g, 3, 1, 10)
+        ascend.add_gems(g, 1, 20)
+        g["marks"][ascend.element(0)] = 12
+        g["omni"] = 50
+        self.assertIn("TRÙNG SINH 1", ascend.advance(g, 0))
+        self.assertEqual(ascend.limit(g, 0), 300)
+        self.assertEqual(ascend.gate(g, 0), 210)
+        self.assertEqual(ascend.cost(g, 0)["seal"][1], 2)  # Hard milestones want ★2 seals
+        self.assertEqual(ascend.need_stage(210), (1, 10))
+        self.assertGreater(g["souls"], 0)
+
+    def test_old_saves_keep_levels(self):
+        g = self.g
+        for key in ascend.defaults():
+            g.pop(key)
+        g["level"][0] = 57
+        g["level"][1] = 250
+        ascend.normalise(g)
+        self.assertEqual(ascend.gate(g, 0), 60)
+        self.assertEqual(g["reborn"][1], 1)
+        self.assertEqual(ascend.gate(g, 1), 250)
+
+    def test_stats_grow_with_milestones(self):
+        g = self.g
+        base = ascend.bonus(g, 0)
+        g["breaks"][0] = 5  # Lv10–50, one big milestone
+        self.assertAlmostEqual(ascend.bonus(g, 0) - base, 0.3)
+        self.assertEqual(ascend.skill_points(g, 0), 7)
+
+
+class Skills(unittest.TestCase):
+    def test_cap_follows_level_and_awakening_needs_rebirth(self):
+        g = e.new()
+        g.update(books=10**4)
+        g["level"][0] = 20
+        g["breaks"][0] = 1
+        g["sp_bonus"][0] = 50
+        while "tối đa" not in kits.learn(g, 0, "a0"):
+            pass
+        self.assertEqual(kits.level(g, 0, "a0"), 4)  # Lv20 / 5
+        g["level"][0] = 200
+        while "tối đa" not in kits.learn(g, 0, "a0"):
+            pass
+        self.assertEqual(kits.level(g, 0, "a0"), 20)
+        self.assertIn("trùng sinh", kits.choose(g, 0, "a0", 3, 0))
+        g["reborn"][0] = 1
+        self.assertIn("Thức tỉnh", kits.choose(g, 0, "a0", 3, 0))
+        self.assertEqual(kits.cap("a0", g, 0), 25)
+
+    def test_unlocks_and_slots_follow_milestones(self):
+        g = e.new()
+        self.assertEqual(kits.skill(0, "a5")["unlock"], 150)
+        self.assertEqual(kits.skill(0, "p7")["unlock"], 180)
+        g["level"][0] = 150
+        self.assertEqual(kits.slots(g, 0), (3, 5))
+        g["reborn"][0] = 2
+        self.assertEqual(kits.slots(g, 0), (4, 5))
+
+    def test_tree_page_fits(self):
+        g = e.new()
+        g["level"][0] = 60
+        for w, h in ((96, 24), (120, 30)):
+            lines = pg.panel(g, "skill", 0, 0, h, w)
+            self.assertLessEqual(len(lines), h)
+            self.assertTrue(all(len(x) < w for x in lines))
+            self.assertIn("Thức tỉnh", "\n".join(lines))
+
+
+class Sources(unittest.TestCase):
+    def test_daily_boss_gives_marks_and_omni(self):
+        g = e.new()
+        g["level"] = [99999] * len(e.HERO)
+        monday = datetime.date(2026, 12, 14)
+        self.assertEqual(ascend.today_mark(g, monday), (1, False))
+        self.assertTrue(ascend.today_mark(g, monday + datetime.timedelta(days=5))[1])
+        with patch.object(ascend, "today_mark", return_value=(1, False)):
+            daily.fight(g)
+        self.assertEqual(g["marks"][1], 1)
+        self.assertEqual(g["omni"], 3)
+
+    def test_tower_sweep_and_rewards(self):
+        g = e.new()
+        g.update(record=60, best=60)
+        top = end.tower_sweep(g)
+        self.assertEqual(top, 35)
+        dust = g["dust"]
+        pg.act(g, "tower", 4, 0)
+        self.assertEqual(g["tower"], top)
+        self.assertEqual(g["dust"], dust + 3 * top)
+        self.assertEqual(g["omni"], 15)  # floors 10, 20, 30
+        self.assertEqual(sum(g["marks"]), top // 5)
+        self.assertEqual(sum(g["seals"].values()), 1)  # floor 25
+
+    def test_trip_gives_own_shards(self):
+        g = e.new()
+        g["owned"].append(2)
+        g["mission"] = [2, 0, 1, 5]
+        pg.act(g, "trip", 0, 2)
+        self.assertEqual(g["shards"][2], 3)
+
+    def test_dust_trade_limit(self):
+        g = e.new()
+        g["dust"] = 10_000
+        for _ in range(ascend.OMNI_DAILY):
+            self.assertIn("vạn năng", ascend.trade_dust(g))
+        self.assertIn("Hết lượt", ascend.trade_dust(g))
+        self.assertEqual(g["omni"], ascend.OMNI_DAILY)
+
+    def test_seals_drop_by_region(self):
+        g = e.new()
+        ascend.on_boss(g, 40)
+        self.assertEqual(g["seals"], {"1:1": 2})
+        self.assertEqual(g["omni"], 3)
+        g["difficulty"] = 1
+        ascend.on_boss(g, 7)
+        self.assertEqual(g["seals"]["0:2"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

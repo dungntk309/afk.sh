@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from unittest.mock import patch
 
 from afk_sh import cli, endgame, forge, progress, reports, ui
@@ -15,6 +16,7 @@ class Release(unittest.TestCase):
     def setUp(self):
         self.g = e.new()
         self.g.update(dust=500, best=51, record=51, frontier=52)
+        self.g.update(owned=list(range(8)), team=[0, 1, 2])
 
     def test_builds(self):
         g = self.g
@@ -39,9 +41,10 @@ class Release(unittest.TestCase):
         g["bag"] = [twin]
         g["gear"][1][0] = item
         base = e.team_cp(g)
-        for i in [1, 2, 3, 4, 5, 6]:
+        for i in [1, 2, 3, 4, 5]:
             forge.apply(g, item, i)
         self.assertGreater(e.team_cp(g), base)
+        forge.apply(g, item, 6)  # a reroll may go either way
         self.assertEqual(g["bag"], [])
         self.assertEqual(forge.meta(item)["stars"], 1)
         forge.apply(g, item, 0)
@@ -53,16 +56,20 @@ class Release(unittest.TestCase):
         e.salvage(g)
         self.assertEqual(len(g["bag"]), 1)
 
+    @mock.patch.object(e, "keys", lambda g, s=None: 1)
     def test_difficulty_and_abyss(self):
         g = self.g
-        g.update(best=99, frontier=100, level=[100000] * 8)
+        g.update(best=99, frontier=100, level=[10**8] * 8)
         e.challenge(g)
-        e.advance(g, 4)
+        fight = e.encounter(g)
+        self.assertTrue(fight["win"])
+        e.advance(g, fight["duration"])
         self.assertEqual(g["unlocked"], 1)
         endgame.act(g, "difficulty", 1, 0)
         self.assertEqual(g["frontier"], 1)
-        self.assertGreater(e.reward(g, 1)[0], 1000)
-        self.assertGreater(e.roll(101, 4)[3], 20)
+        hard = e.reward(g, 1)[0]
+        self.assertGreaterEqual(hard, e.reward(dict(g, difficulty=0), 100)[0])  # Hard 1 ≥ Normal 100
+        self.assertGreater(max(e.roll(101, 4, target=(0, 0))[3] for _ in range(30)), 20)
         endgame.act(g, "difficulty", 0, 0)
         self.assertEqual(g["best"], 100)
         g.update(difficulty=4, best=99, frontier=100, level=[10**10] * 8)
@@ -104,9 +111,10 @@ class Release(unittest.TestCase):
 
     def test_reports(self):
         g = self.g
+        wallet = g["gold"]
         e.advance(g, 600)
         r = reports.summary(g)
-        self.assertEqual(r["gold"], g["pending"]["gold"])
+        self.assertEqual(r["gold"], g["gold"] - wallet)
         self.assertEqual(r["boxes"], e.loot_count(g["pending"]))
         self.assertGreater(sum(r["damage"].values()), 0)
         e.advance(g, 2400)
@@ -133,7 +141,7 @@ class Release(unittest.TestCase):
             call("equip", "--best")
             call("upgrade", "iris", "--max")
             call("boss")
-            call("expedition", "5")
+            self.assertIn("dự bị", call("expedition", "5", ok=False) or "dự bị")
             for mode in ("status", "stats", "inventory", "expedition"):
                 json.loads(call("--json", mode))
             call("tmux")

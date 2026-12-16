@@ -1,12 +1,14 @@
 # AFK.sh
 
-**An idle RPG that fits in one line of your terminal.** Pick three of eight heroes, watch them take on waves of monsters, then close the terminal and come back to a pile of chests. AFK.sh runs locally on Python 3.11+ with no runtime dependencies. The game interface is in Vietnamese.
+**An idle RPG that fits in one line of your terminal.** Start with Bram and Iris, unlock a roster of ten heroes, watch them take on waves of monsters, then close the terminal and come back to a pile of chests. AFK.sh runs locally on Python 3.11+ with no runtime dependencies. The game interface is in Vietnamese.
 
 ![A party entering the Ash Forest, then fighting its boss](docs/gameplay.gif)
 
 *Campaign view.* Bram takes the front line while Iris and Sora attack from range. Each hero has an independent health bar, mana pool and attack rhythm. Press **V** to collapse the battle into one line.
 
 [Hướng dẫn tiếng Việt](docs/guide-vi.md) · [Gameplay and CLI](docs/play.md) · [Data packs](docs/mods.md) · [Changes](CHANGELOG.md)
+
+Press **M** for tactics, expeditions and daily challenges, **I → T** to filter gear, or **J** to hide combat while keeping menus visible. During regular farming, **F** selects the farming objective and **R** opens runes. Playback controls only appear in challenges.
 
 ## Start playing
 
@@ -20,7 +22,7 @@ python3 -m afk_sh
 
 To make the `afk` command available from any directory, run `pipx install .` inside the checkout. You can also run `./afk` directly on macOS or Linux. Windows support is experimental. Use a UTF-8 terminal with `py -3 -m afk_sh`.
 
-A 96 × 24 window fits the battle, income, party and controls. Press **I → 3 → E** to open the starter chests and equip upgrades. Press **C → Enter** to collect, **H** to check individual XP and boost heroes, **M** for activities, **?** for help and **Q** to save and leave. Press **V** to switch to one line.
+A 96 × 24 window fits the battle, income, party and controls. Press **I → 3 → E** to open the starter chests and equip upgrades. Press **C** to collect (it opens the chest store, where **3** opens everything), **H** to check individual XP and boost heroes, **M** for activities, **?** for help and **Q** to save and leave. Press **J** to hide or show the fight while keeping menus and income visible. This choice is saved. Use `./afk --hide-battle` for one session or **V** for one line.
 
 ## Choosing an upgrade
 
@@ -31,7 +33,7 @@ In this sample fight, Iris trades **8 HP** for **123 more party DPS** against th
 ## Building a party
 
 - **Level up while away.** Heroes in battle earn full XP. Unlocked reserves earn 30%. Spend shared XP and gold to boost a favorite.
-- **Switch strategies.** Unlock specializations at levels 3, 6 and 9. Save different parties for bosses, gold, farming and the tower.
+- **Switch strategies.** Mix active skills, passive abilities and skill upgrades. Save different parties for bosses, gold, farming and the tower.
 - **Take on bigger challenges.** Pick buffs between dungeon rooms, fight the weekly boss or climb the endless tower. Hardcore uses its own save.
 
 ## From the shell

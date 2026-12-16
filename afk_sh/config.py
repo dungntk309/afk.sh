@@ -14,6 +14,7 @@ monsters = read("monsters")
 skills = read("skills")
 items = read("items")
 themes = read("themes")
+cosmetics = read("cosmetics")
 mod = os.environ.get("AFK_MOD")
 if mod:
     patch = json.loads(Path(mod).read_text(encoding="utf8"))

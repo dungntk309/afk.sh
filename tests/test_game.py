@@ -1,6 +1,7 @@
 import copy
 import json
 import os
+from unittest import mock
 
 if os.name != "nt":
     import pty
@@ -19,6 +20,7 @@ from afk_sh import ui
 
 
 class TestGame(unittest.TestCase):
+    @mock.patch.object(e, "keys", lambda g, s=None: 1)
     def test_offline_equals_live(self):
         g = e.new()
         other = copy.deepcopy(g)
@@ -63,6 +65,7 @@ class TestGame(unittest.TestCase):
 
     def test_party(self):
         g = e.new()
+        g.update(owned=[0, 1, 2, 3], team=[0, 1, 2])
         ui.swap(g, 3, 0)
         ui.swap(g, 1, 2)
         self.assertEqual(g["team"], [3, 2, 1])
@@ -74,9 +77,10 @@ class TestGame(unittest.TestCase):
             e.reset(g)
             self.assertTrue(e.encounter(g)["win"])
 
+    @mock.patch.object(e, "keys", lambda g, s=None: 1)
     def test_clear(self):
         g = e.new()
-        g["level"] = [100000] * len(e.HERO)
+        g["level"] = [10**8] * len(e.HERO)  # gearless: needs a huge level now
         e.advance(g, 3600)
         self.assertEqual(g["best"], 100)
         self.assertFalse(g["boss"])
@@ -92,6 +96,7 @@ class TestGame(unittest.TestCase):
         self.assertLessEqual(len(ui.compact(g)), 40)
 
     @unittest.skipIf(os.name == "nt", "requires Unix PTY")
+    @mock.patch.object(e, "keys", lambda g, s=None: 1)
     def test_terminal(self):
         with tempfile.TemporaryDirectory() as tmp:
             master, slave = pty.openpty()
@@ -123,7 +128,7 @@ class TestGame(unittest.TestCase):
                 return json.loads((Path(tmp) / "party.json").read_text())
 
             try:
-                g = play(b"i3esh\x1b[B\rc\rvq", 8)
+                g = play(b"i3esh\x1b[B\rcvq", 8)
                 self.assertTrue(g["compact"])
                 self.assertEqual(g["level"][1], 2)
                 self.assertTrue(any(any(row) for row in g["gear"]))
@@ -131,7 +136,9 @@ class TestGame(unittest.TestCase):
                 (Path(tmp) / "party.json").write_text(json.dumps(g))
                 g = play(b"z", 1)
                 self.assertGreater(g["pending"]["kills"], 0)
-                g = play(b"vc\ri3esh\x1b[A1fbq", 24)
+                g["keys"] = {str(n): 1 for n in range(1, 101)}
+                (Path(tmp) / "party.json").write_text(json.dumps(g))
+                g = play(b"vci3esh\x1b[A1fbq", 24)
                 self.assertEqual(g["team"][0], e.roster(g) - 1)
                 self.assertTrue(g["boss"])
                 self.assertFalse(g["compact"])
