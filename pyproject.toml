@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "afk-sh"
-version = "1.2.0"
+version = "1.2.1"
 description = "A keyboard-first idle party RPG for the terminal"
 readme = "README.md"
 requires-python = ">=3.11"

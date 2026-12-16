@@ -10,7 +10,7 @@ class Afk < Formula
   def install
     # Pure Python with no dependencies: ship the package and a small launcher.
     libexec.install "afk_sh"
-    python = Formula["python@3.13"].opt_bin/"python3.13"
+    python = formula_opt_bin("python@3.13")/"python3.13"
     (bin/"afk").write <<~SH
       #!/bin/bash
       PYTHONPATH="#{libexec}" exec "#{python}" -m afk_sh "$@"

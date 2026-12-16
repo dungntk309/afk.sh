@@ -88,6 +88,18 @@ class Gates(unittest.TestCase):
         self.assertEqual(ascend.skill_points(g, 0), 7)
 
 
+class Page(unittest.TestCase):
+    def test_breakthrough_page_columns(self):
+        g = e.new()
+        g["level"][0] = 50
+        g["breaks"][0] = 4
+        lines = pg.panel(g, "ascend", 0, 0, 26, 110)
+        text = "\n".join(lines)
+        for word in ("CẦN", "NHẬN", "EXP CHỜ", "KHO ẤN", "Lv60: ô nội tại thứ 4"):
+            self.assertIn(word, text)
+        self.assertTrue(all(len(x) < 110 for x in lines))
+
+
 class Skills(unittest.TestCase):
     def test_cap_follows_level_and_awakening_needs_rebirth(self):
         g = e.new()

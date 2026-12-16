@@ -897,8 +897,8 @@ def loop(g, args):
             until = 0
             continue
         elif k in ("left", "right") and m == "daily" and ascend.today_mark(g)[1]:
-            pick = ascend.today_mark(g)[0]
-            g["mark_pick"] = (pick + (1 if k == "right" else -1)) % len(ascend.MARKS)
+            current = ascend.today_mark(g)[0]
+            g["mark_pick"] = (current + (1 if k == "right" else -1)) % len(ascend.MARKS)
             until = 0
             continue
         elif k in ("left", "right") and m in (

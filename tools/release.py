@@ -9,7 +9,7 @@ from setuptools import build_meta
 out = Path("dist")
 out.mkdir(exist_ok=True)
 wheel = out / build_meta.build_wheel(str(out.resolve()))
-archive = out / "afk-sh-1.2.0-source.zip"
+archive = out / "afk-sh-1.2.1-source.zip"
 roots = [
     "afk_sh",
     "tests",

@@ -1,5 +1,10 @@
 # AFK.sh changes
 
+## 1.2.1 · 2026-12-16
+
+- Fixed a crash on any mouse click (also when picking skill branches): a loop variable shadowed the click handler.
+- The breakthrough page has two columns: heroes with progress bars on the left; requirements with what you have and where to farm, rewards, the unlocks of the next ten levels, held EXP and seal stock on the right.
+
 ## 1.2.0 · 2026-12-16
 
 - Saves move from `~/.eclipse-idle` (the game's old name) to `~/.afk-sh`, automatically on first start.

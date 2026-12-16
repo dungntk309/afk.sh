@@ -53,3 +53,22 @@ class Input(unittest.TestCase):
         col = menu[row].index("Vòng quay")
         k, _ = ui.pick(menu, col, row, 0, "m")
         self.assertEqual(ui.pg.MENU[k], "wheel")
+
+
+class Clicks(unittest.TestCase):
+    def test_clicking_in_the_loop_does_not_crash(self):
+        import io
+        from unittest.mock import patch
+
+        from afk_sh import cli
+
+        g = e.new()
+        args = cli.parse(["--theme", "monochrome"])
+        keys = ["m", "click:20:6", "k", "click:50:8", "click:5:12", "\x1b", "q"]
+        with (
+            patch.object(ui, "key", side_effect=keys),
+            patch.object(ui.sys, "stdout", io.StringIO()),
+            patch.object(ui.shutil, "get_terminal_size", return_value=(110, 30)),
+            patch.object(e, "save"),
+        ):
+            ui.loop(g, args)

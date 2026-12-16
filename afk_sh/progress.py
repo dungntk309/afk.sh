@@ -500,6 +500,152 @@ def ascend_rows(g):
     return "Đột phá & Trùng sinh", opts, ascend_detail(g, heroes[j])
 
 
+def unlocks_between(g, h, low, high):
+    """What levels low+1 … high open for a hero, as short phrases."""
+    out = []
+    for sid in kits.ids(h):
+        sk = kits.skill(h, sid)
+        if low < sk["unlock"] <= high:
+            kind = "chiêu" if sid[0] == "a" else "nội tại"
+            out.append(f"Lv{sk['unlock']}: {kind} {sk['name']}")
+    for level, text in ((60, "ô nội tại thứ 4"), (100, "ô chủ động thứ 3"), (150, "ô nội tại thứ 5")):
+        if low < level <= high:
+            out.append(f"Lv{level}: {text}")
+    out.append(f"kỹ năng tối đa tới Lv{min(20 + 5 * g['reborn'][h], high // 5)}")
+    return out
+
+
+def ascend_page(g, j, width, height):
+    """Breakthroughs in two columns: heroes on the left, the next milestone on the right."""
+    from afk_sh import ascend as asc
+    from afk_sh import colors as c
+    from afk_sh.battle_view import colored
+    from afk_sh.ui import short
+
+    heroes = e.owned(g)
+    j = min(j, len(heroes) - 1)
+    h = heroes[j]
+    left = 30
+    rows = []
+    for n, x in enumerate(heroes):
+        gate = asc.gate(g, x)
+        lack = asc.missing(g, x)
+        level = g["level"][x]
+        span = 10
+        prev = gate - 10
+        fill = max(0, min(span, round((level - prev) / 10 * span)))
+        mark = "●" if not lack else "·"
+        tint = c.GOOD if not lack else 221 if asc.waiting(g, x) else c.DIM
+        rows.append(
+            colored(
+                (" › " if n == j else "   ", (231, True)),
+                (f"{e.HERO[x]:6}", (c.HERO[x], True)),
+                (f" Lv{level:>3} ", None),
+                ("━" * fill + "·" * (span - fill), tint),
+                (f" {gate:<3}{mark}", tint),
+            )
+        )
+    c_ = asc.cost(g, h)
+    d, need = c_["stage"]
+    tier, star, count = c_["seal"]
+    k = asc.element(h)
+    ok_c, bad_c = (c.GOOD, True), (c.BAD, True)
+
+    def need_row(done, label, want, have, where=""):
+        return colored(
+            ("  ✓  " if done else "  ✗  ", ok_c if done else bad_c),
+            (f"{label:<14}", (231, True) if not done else 252),
+            (f"{want:>12}", None),
+            (f"   có {have:<16}", ok_c if done else bad_c),
+            (where, c.DIM),
+        )
+
+    if c_["kind"] == "rebirth":
+        head = f"{e.HERO[h].upper()} · TRÙNG SINH {g['reborn'][h] + 1}"
+    else:
+        head = f"{e.HERO[h].upper()} · ĐỘT PHÁ Lv{c_['level']}" + ("  · mốc lớn" if asc.big(c_["level"]) else "")
+    right = [colored((head, (c.TITLE, True))), colored(("─" * (width - left - 6), c.DIM))]
+    right.append(colored(("CẦN", (c.KEY, True))))
+    right.append(need_row(g["level"][h] >= c_["level"], "Cấp", f"Lv{c_['level']}", f"Lv{g['level'][h]}"))
+    right.append(
+        need_row(
+            asc.cleared(g, d) >= need,
+            "Qua ải",
+            f"{need} {e.DIFFICULTY[d]}",
+            f"ải {asc.cleared(g, d)}",
+        )
+    )
+    right.append(need_row(g["gold"] >= c_["gold"], "Vàng", f"{c_['gold']:,}", f"{g['gold']:,}", "đánh ải, treo máy"))
+    have = g["seals"].get(f"{tier}:{star}", 0)
+    right.append(
+        need_row(
+            have >= count,
+            f"Ấn {asc.SEALS[tier]} ★{star}",
+            str(count),
+            str(have),
+            f"ải {tier * 30 + 1}–{min(100, tier * 30 + 30)} · Đền Ấn",
+        )
+    )
+    if c_["mark"]:
+        right.append(
+            need_row(
+                g["marks"][k] >= c_["mark"],
+                f"Ấn {asc.MARKS[k]}",
+                str(c_["mark"]),
+                str(g["marks"][k]),
+                "Boss ngày · Tháp · Đền Ấn",
+            )
+        )
+    if c_["shards"]:
+        right.append(
+            need_row(
+                asc.shards_of(g, h) >= c_["shards"],
+                "Mảnh",
+                str(c_["shards"]),
+                f"{g['shards'][h]} + {g['omni']} vạn năng",
+                "Viễn chinh · Boss ngày",
+            )
+        )
+    if c_["gems"]:
+        gems = g["soul_gems"].get(str(c_["star"]), 0)
+        right.append(need_row(gems >= c_["gems"], f"Hồn Tinh ★{c_['star']}", str(c_["gems"]), str(gems), "Boss ải 100"))
+    right.append("")
+    right.append(colored(("NHẬN", (c.KEY, True))))
+    if c_["kind"] == "rebirth":
+        gain = ["+20% chỉ số gốc", "kỹ năng tối đa +5", "nhánh Thức tỉnh", "hồn cho Cây hồn"]
+    else:
+        gain = ["+10% ATK và HP, +3 điểm kỹ năng" if asc.big(c_["level"]) else "+5% ATK và HP, +1 điểm kỹ năng"]
+        gain += unlocks_between(g, h, c_["level"], c_["level"] + 10)
+    for text in gain:
+        right.append(colored(("  ▸ ", (c.GOOD, True)), (text, 252)))
+    right.append("")
+    cap = asc.hold_cap(g, h)
+    share = g["held"][h] / cap if cap else 0
+    right.append(
+        colored(
+            ("EXP CHỜ  ", (c.KEY, True)),
+            ("━" * round(share * 20) + "·" * (20 - round(share * 20)), 117),
+            (f"  {share:.0%} · lên ngay khi đột phá", c.DIM),
+        )
+    )
+    seals, marks, gems = asc.stock(g)
+    right.append(colored(("KHO ẤN   ", (c.KEY, True)), (" · ".join(seals + marks + gems) or "chưa có", 252)))
+    lines = [f" Đột phá & Trùng sinh   ·   {g['gold']:,} vàng"]
+    body = max(len(rows) + 1, len(right))
+    for y in range(min(body, height - 2)):
+        lt = rows[y] if y < len(rows) else ""
+        rt = right[y] if y < len(right) else ""
+        pad = " " * (left - len(lt))
+        sep = " │ "
+        text = str(lt) + pad + sep + short(str(rt), width - left - 5)
+        tints = (list(lt.colors) if hasattr(lt, "colors") else [None] * len(lt)) + [None] * len(pad)
+        tints += [c.DIM] * 3
+        tints += list(rt.colors)[: len(text) - len(tints)] if hasattr(rt, "colors") else []
+        lines.append(c.Painted(text, tints + [None] * (len(text) - len(tints))))
+    footer = " ↑↓ Tướng   Enter " + ("Trùng sinh" if c_["kind"] == "rebirth" else "Đột phá") + "   Esc"
+    return lines[: height - 1] + [footer]
+
+
 def ascend_detail(g, h):
     from afk_sh import ascend as asc
 
@@ -882,6 +1028,8 @@ def panel(g, m, j, h, height, width=80, page=0, data=None):
 
     from afk_sh.ui import short
 
+    if m == "ascend" and width >= 90 and height >= 20:
+        return ascend_page(g, j, width, height)
     if m == "skill" and width >= 90 and height >= 22:
         return skill_page(g, h, j, width, height)
     if m in ("wardrobe", "pets") and width >= 72 and height >= 19:
