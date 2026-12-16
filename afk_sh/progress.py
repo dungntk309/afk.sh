@@ -8,7 +8,6 @@ from afk_sh import events as ev
 ROUTES = [("Bến sông", 5, 1, 5), ("Đồi hoang", 30, 2, 25), ("Vực sâu", 120, 3, 100)]
 MODES = [
     "Kỹ năng",
-    "Giả kim",
     "Thú đồng hành",
     "Viễn chinh",
     "Boss ngày",
@@ -16,7 +15,7 @@ MODES = [
     "Bộ sưu tập",
     "Đột phá",
 ]
-PAGES = ["skill", "alchemy", "pets", "trip", "daily", "tower", "book", "ascend"]
+PAGES = ["skill", "pets", "trip", "daily", "tower", "book", "ascend"]
 
 PAGES.append("stage")
 MODES.append("Chọn ải")
@@ -40,7 +39,6 @@ GROUPS = [
         "MẠNH LÊN",
         [
             "skill",
-            "alchemy",
             "pets",
             "sets",
             "ascend",
@@ -94,7 +92,6 @@ HINTS = {
     "stage": "Chọn ải kiếm đồ, chìa và đá",
     "loss": "Xem nguyên nhân thua boss chiến dịch",
     "difficulty": "Qua 100 ải để mở độ khó kế tiếp",
-    "alchemy": "Ghép rương để tăng phẩm",
     "pets": "Chọn và nâng thú hỗ trợ cả đội",
     "sets": "Lưu đội riêng cho từng hoạt động",
     "filter": "Đặt ngưỡng phân giải đồ yếu",
@@ -261,21 +258,6 @@ def rows(g, m, h):
         )
     if m == "skill":
         return skill_rows(g, h)
-    if m == "alchemy":
-        return (
-            "Giả kim",
-            [
-                "5 rương Gỗ → 1 Bạc",
-                "5 rương Bạc → 1 Vàng",
-                "5 rương Vàng → 1 Cổ",
-                "5 rương Cổ → 1 Thiên",
-            ],
-            [
-                "Dùng rương cấp thấp trước, cấp mới bằng trung bình làm tròn xuống.",
-                "Đang có   "
-                + "   ".join(name + " " + str(stock(g, t)) for t, name in enumerate(e.CHEST)),
-            ],
-        )
     if m == "pets":
         opts = []
         for i, n in enumerate(g["pets"]):
@@ -411,27 +393,6 @@ def rows(g, m, h):
 
 def stock(g, t):
     return sum(n for k, n in g["chests"].items() if int(k.split(":")[1]) == t)
-
-
-def fuse(g, t):
-    if stock(g, t) < 5:
-        return "Thiếu rương trong kho"
-    need = 5
-    total = 0
-    for key in sorted(list(g["chests"]), key=lambda k: int(k.split(":")[0])):
-        s, kind, *_ = map(int, key.split(":"))
-        if kind != t:
-            continue
-        take = min(need, g["chests"][key])
-        need -= take
-        total += s * take
-        g["chests"][key] -= take
-        if not g["chests"][key]:
-            del g["chests"][key]
-        if not need:
-            break
-    e.chest(g, total // 5, t + 1)
-    return "+1 rương " + e.CHEST[t + 1]
 
 
 def star_desc(g, j):
@@ -792,8 +753,6 @@ def act(g, m, j, h, battles=None):
         msg = skill_act(g, h, j)
         e.changed(g)
         return msg
-    if m == "alchemy":
-        return fuse(g, j)
     if m == "pets":
         n = g["pets"][j]
         if not n and j in e.PET_WHEEL:

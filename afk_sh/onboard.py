@@ -10,7 +10,7 @@ OPEN_AT = {
     "tower": 5, "daily": 5, "stars": 5,
     "pets": 10, "wheel": 10, "shop": 10,
     "dungeon": 20, "runebag": 20, "trip": 20, "vault": 20,
-    "codex": 30, "feats": 30, "badges": 30, "report": 30, "alchemy": 30,
+    "codex": 30, "feats": 30, "badges": 30, "report": 30,
     "ruins": 45, "world": 45,
     "rush": 60, "mirror": 60, "orders": 60, "sets": 60,
 }  # fmt: skip
@@ -23,7 +23,6 @@ TIPS = {
     "stars": "Tăng sao: 10 mảnh cùng tướng lên 1 sao, +5% ATK và HP. Mảnh vạn năng dùng cho mọi tướng.",
     "wheel": "Vòng quay: mỗi Xu Thiên quay 1 lượt ra mảnh, sách, rương, skin, thú, tướng hiếm.",
     "shop": "Cửa hàng xu: đổi Xu Thiên lấy skin, rương Thiên, sách kỹ năng, mảnh tướng.",
-    "alchemy": "Giả kim: ghép 5 rương cùng loại thành 1 rương bậc cao hơn.",
     "report": "Thống kê: sát thương, hồi máu, vàng và rương mỗi giờ của 30 phút gần nhất.",
     "dungeon": "Hầm ngục: Hầm Rune rơi Rune, Đền Huy hiệu rơi Huy hiệu và Tinh chất. 10 vé mỗi ngày, tầng đã qua quét nhanh.",
     "vault": "Săn kho báu: mỗi ngày một gói rương, chọn Thường, Khó hoặc Hiểm.",

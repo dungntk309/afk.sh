@@ -36,10 +36,7 @@ class Progress(unittest.TestCase):
     def test_craft(self):
         g = self.g
         self.assertNotIn("smith", pg.MENU)
-        e.chest(g, 6, 0)
-        pg.fuse(g, 0)
-        self.assertIn("2:1", g["chests"])
-        self.assertEqual(pg.stock(g, 0), 0)
+        self.assertNotIn("alchemy", pg.MENU)
 
     def test_extra_heroes(self):
         g = self.g

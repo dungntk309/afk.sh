@@ -1,8 +1,12 @@
 # AFK.sh changes
 
+## 1.3.2 · 2026-12-16
+
+- Removed Giả kim (chest fusion) to keep the menu short. Chests are opened as they are.
+
 ## 1.3.1 · 2026-12-16
 
-- Activities now open over about five days: stage 5 (Tháp, Boss ngày, Tăng sao), 10 (Thú, Vòng quay, Cửa hàng xu), 20 (Hầm ngục, Rune, Viễn chinh, Săn kho báu), 30 (Sổ quái, Thành tựu, Danh hiệu, Thống kê, Giả kim), 45 (Di tích cổ, Boss tuần) and 60 (Boss Rush, Đấu gương, Chiến thuật, Đội hình lưu).
+- Activities now open over about five days: stage 5 (Tháp, Boss ngày, Tăng sao), 10 (Thú, Vòng quay, Cửa hàng xu), 20 (Hầm ngục, Rune, Viễn chinh, Săn kho báu), 30 (Sổ quái, Thành tựu, Danh hiệu, Thống kê), 45 (Di tích cổ, Boss tuần) and 60 (Boss Rush, Đấu gương, Chiến thuật, Đội hình lưu).
 
 ## 1.3.0 · 2026-12-16
 
