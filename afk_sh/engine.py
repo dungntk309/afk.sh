@@ -456,6 +456,8 @@ def empty():
 
 
 def save(g):
+    if getattr(g, "shared", False):
+        return  # the daemon commits a complete key action, including any nested saves
     g.pop("_when", None)
     g.pop("_away", None)
     HOME.mkdir(parents=True, exist_ok=True)

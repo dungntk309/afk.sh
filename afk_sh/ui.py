@@ -70,7 +70,7 @@ def key(timeout=0.12):
             return ""
         char = msvcrt.getwch()
         if char in ("\x00", "\xe0"):
-            return {"H": "up", "P": "down", "K": "left", "M": "right"}.get(msvcrt.getwch(), "")
+            return {"?": "f5", "H": "up", "P": "down", "K": "left", "M": "right"}.get(msvcrt.getwch(), "")
         return char.lower()
     if not select.select([sys.stdin], [], [], timeout)[0]:
         return ""
@@ -80,6 +80,15 @@ def key(timeout=0.12):
     if b == b"\x1b" and select.select([sys.stdin], [], [], 0.03)[0]:
         if os.read(0, 1) in (b"[", b"O") and select.select([sys.stdin], [], [], 0.03)[0]:
             c = os.read(0, 1)
+            if c in (b"1", b"["):
+                # xterm/Windows Terminal CSI 15~ and Linux console CSI [E.
+                expected = b"5~" if c == b"1" else b"E"
+                for byte in expected:
+                    if not select.select([sys.stdin], [], [], 0.05)[0]:
+                        return ""
+                    if os.read(0, 1) != bytes([byte]):
+                        return ""
+                return "f5"
             if c == b"<":  # SGR mouse: ESC [ < b ; x ; y M|m
                 seq = b""
                 while select.select([sys.stdin], [], [], 0.03)[0] and seq[-1:] not in (b"M", b"m"):
@@ -321,7 +330,8 @@ def menu(g, m, j, results, window=20):
             "  Nhiệm vụ mở tướng · Vòng quay và Cửa hàng xu: skin, thú, Lyra/Vex",
             "  Tủ đồ, Thú, Danh hiệu, Thành tựu, Sưu tập · afk gallery xem hình",
             "KHÁC",
-            "  L nhật ký · Q lưu và thoát · chuột hoặc Tab chọn nút rồi Enter",
+            "  F5 lưu ngay và đồng bộ nếu bật cloud · Q lưu và thoát",
+            "  L nhật ký · chuột hoặc Tab chọn nút rồi Enter",
             "  Đóng game vẫn tích thưởng, tối đa " + f"{12 + g['runes'][3]}h kể từ lần lưu cuối.",
             "  LC = lực chiến · ↑ mạnh hơn · × chưa đủ cấp",
         ]
@@ -529,9 +539,19 @@ def play(g, args):
     elif previous > 60:
         note = " Đã tính AFK • vàng, EXP vào ví • C nhận rương"
         until = saved + 5
+    save_message = ""
+    save_until = 0
+    session = getattr(args, "session", None)
     while True:
         now = time.monotonic()
-        e.sync(g, time.time())
+        if session:
+            if session.frame(g):
+                cache.reset()
+                dialog = None
+            if session.notice:
+                note, until = session.notice, now + 3
+        else:
+            e.sync(g, time.time())
         w, h = shutil.get_terminal_size()
         colors.LIVE[0] = m in ("wardrobe", "pets") and w >= 72 and h >= 19
         if g["fallen"]:
@@ -560,6 +580,11 @@ def play(g, args):
             "?": len(menu(g, "?", 0, [], h)[0]) if m == "?" else 1,
             "l": len(g["history"] or g["log"]) + 1,
         }.get(m, 1)
+        if m == "forge" and not any(item is focus for item in g["bag"]) and not any(
+            item is focus for row in g["gear"] for item in row
+        ):
+            m, focus = "", None
+            note, until = "Trang bị đã đổi • chọn lại món cần rèn", now + 3
         if m == "forge":
             limit = len(forge.options(focus))
         if m in activities:
@@ -668,6 +693,12 @@ def play(g, args):
             elif len(lines) >= 3:
                 lines[-3] = painted  # keep the key row and any message, give up a content row
         lines = lines[:h]
+        if now < save_until and h > 0:
+            # Dedicated status line, also visible over dialogs and compact mode.
+            if len(lines) < h:
+                lines.append(save_message)
+            else:
+                lines[-1] = save_message
         plain = list(lines)
         shown = buttons(lines)
         if tab is not None and shown:
@@ -695,6 +726,23 @@ def play(g, args):
             else 0.55
         )
         if not k:
+            continue
+        if k == "f5":
+            if session:
+                save_message = session.save_now()
+            else:
+                e.sync(g, time.time())
+                e.save(g)
+                save_message = "✓ Đã lưu Local"
+            save_message += time.strftime(" • %H:%M:%S")
+            save_until = time.monotonic() + 4
+            continue
+        if session and k in ("q", "z", "\x03"):
+            break
+        if session and session.frame(g, "begin"):
+            cache.reset()
+            dialog = None
+            note, until = session.notice, now + 3
             continue
         reveal = None
         if card and k not in ("q", "z", "\x03") and not (m == "o" and k == "e"):
@@ -762,7 +810,8 @@ def play(g, args):
             if k in ("\r", "\n") and shown:
                 k = shown[tab % len(shown)][3]
             tab = None
-        e.sync(g, time.time())
+        if not session:
+            e.sync(g, time.time())
         if k in ("q", "z", "\x03"):
             break
         enter = k in ("\r", "\n", " ")

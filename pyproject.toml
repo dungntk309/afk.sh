@@ -8,7 +8,7 @@ version = "1.6.0"
 description = "A keyboard-first idle party RPG for the terminal"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["websockets>=14,<17"]
 
 [project.scripts]
 afk = "afk_sh.cli:run"
@@ -17,7 +17,7 @@ afk = "afk_sh.cli:run"
 packages = ["afk_sh", "afk_sh.data"]
 
 [tool.setuptools.package-data]
-afk_sh = ["data/*.json"]
+afk_sh = ["cloud.sql", "data/*.json"]
 
 [tool.ruff]
 line-length = 100

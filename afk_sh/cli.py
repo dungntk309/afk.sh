@@ -48,6 +48,12 @@ def parse(argv):
     parser.add_argument("--effects", choices=["low", "normal", "ultra"], help="Mức hiệu ứng trận")
     parser.add_argument("--speed", type=int, choices=[1, 2, 4], default=1)
     sub = parser.add_subparsers(dest="command")
+    cloud = sub.add_parser("cloud", help="Đồng bộ đội cá nhân qua Supabase")
+    cloud.add_argument(
+        "action", choices=["setup", "status", "init", "join", "off", "sync", "history", "restore"]
+    )
+    cloud.add_argument("revision", type=int, nargs="?")
+    cloud.add_argument("--yes", action="store_true")
     for name in ["collect", "inventory", "boss", "stats", "tmux", "backup", "status"]:
         sub.add_parser(name)
     gallery = sub.add_parser("gallery", help="In mọi boss, skin và thú có màu")
@@ -116,9 +122,25 @@ def main(argv=None):
         e.HOME = e.HOME / "hardcore"
         e.SAVE = e.HOME / "party.json"
     cmd = args.command
+    if cmd == "cloud":
+        from afk_sh import cloud
+
+        if args.hardcore or config.mod:
+            raise SystemExit("Cloud hỗ trợ đội thường.")
+        if args.action in ("setup", "status", "history"):
+            return cloud.command(args.action, args.revision, args.yes)
+        with lock():
+            return cloud.command(args.action, args.revision, args.yes)
+    if cmd is None and sys.stdin.isatty() and sys.stdout.isatty():
+        from afk_sh import shared
+
+        return shared.play(args)
     if cmd == "reset":
-        g = e.load() if e.SAVE.exists() else e.new()
-        print(e.reset_save(g, purge=args.purge))
+        with lock():
+            if (e.HOME / ".cloud").exists():
+                raise SystemExit("Chạy afk cloud off trước khi reset.")
+            g = e.load() if e.SAVE.exists() else e.new()
+            print(e.reset_save(g, purge=args.purge))
         return
     if cmd == "gallery":
         from afk_sh import gallery
@@ -178,6 +200,8 @@ def main(argv=None):
         if cmd == "backup":
             print(backup())
             return
+        if (e.HOME / ".cloud").exists():
+            raise SystemExit("Cloud đang bật • thao tác trong giao diện afk.")
         if cmd == "restore":
             g = json.loads(args.file.read_text(encoding="utf8"))
             e.migrate(g)
