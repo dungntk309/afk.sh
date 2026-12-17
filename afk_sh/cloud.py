@@ -52,6 +52,21 @@ def pack(game, history, op):
     return base64.b64encode(zlib.compress(encode(value))).decode()
 
 
+def prepare_write(game, head, rev, history, previous, op=None):
+    """Build the same revision history for terminal and mobile clients."""
+    history = list(history)
+    if head:
+        patch = {k: v for k, v in head.items() if k not in game or game[k] != v}
+        history.insert(0, [rev, patch, list(game.keys() - head.keys()), previous])
+    history = history[:12]
+    op = op or secrets.token_hex(16)
+    payload = pack(game, history, op)
+    while history and (len(payload) > 3500000 or len(encode(history)) > 20000000):
+        history.pop()
+        payload = pack(game, history, op)
+    return payload, history, op
+
+
 def unpack(payload):
     try:
         dec = zlib.decompressobj()
@@ -183,8 +198,11 @@ class Cloud:
 
     def rpc(self, known, candidate=None):
         data = dict(pairing=self.secret, known=known, candidate=candidate)
+        return self.request("afk_sync", data)
+
+    def request(self, name, data):
         req = urllib.request.Request(
-            self.url + "/rest/v1/rpc/afk_sync",
+            self.url + "/rest/v1/rpc/" + name,
             encode(data),
             {"apikey": self.key, "Content-Type": "application/json"},
         )
@@ -216,16 +234,9 @@ class Cloud:
         return self.accept(self.read(-1))
 
     def write(self, game, op=None):
-        history = list(self.history)
-        if self.head:
-            patch = {k: v for k, v in self.head.items() if k not in game or game[k] != v}
-            history.insert(0, [self.rev, patch, list(game.keys() - self.head.keys()), self.op])
-        history = history[:12]
-        op = op or secrets.token_hex(16)
-        payload = pack(game, history, op)
-        while history and (len(payload) > 3500000 or len(encode(history)) > 20000000):
-            history.pop()
-            payload = pack(game, history, op)
+        payload, history, op = prepare_write(
+            game, self.head, self.rev, self.history, self.op, op
+        )
         result = self.rpc(self.rev, payload)
         if result["ok"]:
             self.rev = result["revision"]
@@ -334,6 +345,7 @@ def command(action, revision=None, yes=False):
                 out.write(secrets.token_hex(32))
         digest = hashlib.sha256(path.read_text().strip().encode()).hexdigest()
         print(Path(__file__).with_name("cloud.sql").read_text().replace("VERIFIER", digest))
+        print(Path(__file__).with_name("pair.sql").read_text())
         return
     remote = active()
     if action == "status":

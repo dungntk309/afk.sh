@@ -50,8 +50,9 @@ def parse(argv):
     sub = parser.add_subparsers(dest="command")
     cloud = sub.add_parser("cloud", help="Đồng bộ đội cá nhân qua Supabase")
     cloud.add_argument(
-        "action", choices=["setup", "status", "init", "join", "off", "sync", "history", "restore"]
+        "action", choices=["setup", "status", "init", "join", "off", "sync", "history", "restore", "pair"]
     )
+    cloud.add_argument("--url", default="", help="URL HTTPS tin cậy của AFK.sh Mobile")
     cloud.add_argument("revision", type=int, nargs="?")
     cloud.add_argument("--yes", action="store_true")
     for name in ["collect", "inventory", "boss", "stats", "tmux", "backup", "status"]:
@@ -127,6 +128,13 @@ def main(argv=None):
 
         if args.hardcore or config.mod:
             raise SystemExit("Cloud hỗ trợ đội thường.")
+        if args.action == "pair":
+            from afk_sh import mobile_pair
+
+            remote = cloud.active()
+            if not remote:
+                raise ValueError("Cần bật cloud trước khi ghép điện thoại")
+            return mobile_pair.display(remote, args.url)
         if args.action in ("setup", "status", "history"):
             return cloud.command(args.action, args.revision, args.yes)
         with lock():

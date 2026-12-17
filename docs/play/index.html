@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1025" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>AFK.sh · Hành trình</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon192.png" />
+    <link rel="apple-touch-icon" href="icon192.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="arena-art.js"></script>
+    <script defer src="sprites.js"></script>
+    <script defer src="cast.js"></script>
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>AFK<span>.sh</span></strong
+        ><button id="cloud" data-do="go cloud">Trên máy</button>
+      </header>
+      <div id="wallet"></div>
+      <section id="scene">
+        <div class="place">
+          <small id="stage">HÀNH TRÌNH</small>
+          <h1 id="zone">Đồi Sương</h1>
+        </div>
+        <button id="expand" aria-label="Phóng to hoặc thu nhỏ" data-do="zoom">⛶</button>
+        <canvas width="1520" height="563" id="battle" aria-label="Trận chiến"></canvas>
+        <div id="fight"></div>
+      </section>
+      <div id="home"></div>
+      <article hidden>
+        <div class="bar">
+          <button data-do="back" aria-label="Quay lại">‹</button><b id="title"></b
+          ><button data-do="go home" aria-label="Đóng">×</button>
+        </div>
+        <div id="content"></div>
+      </article>
+      <nav></nav>
+    </main>
+    <div id="boot">
+      <img src="icon192.png" width="80" alt="Bram" /><strong>AFK<span>.sh</span></strong>
+      <p>Đang tập hợp đội hình…</p>
+      <progress></progress>
+    </div>
+    <dialog>
+      <h2></h2>
+      <p></p>
+      <button class="gold" data-do="ok">Tiếp tục</button><button data-do="cancel">Hủy</button>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

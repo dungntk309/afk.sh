@@ -8,7 +8,7 @@
 
 **[▶ Animated gallery](https://dungntk309.github.io/afk.sh/gallery.html)** · Explore the battle preview, game screens, 100 campaign bosses, 6 special bosses, 60 skills, costumes and pet evolutions.
 
-[Hướng dẫn tiếng Việt](docs/guide-vi.md) · [Gameplay and CLI](docs/play.md) · [Data packs](docs/mods.md) · [Gallery](https://dungntk309.github.io/afk.sh/gallery.html) · [Changes](CHANGELOG.md)
+[Hướng dẫn tiếng Việt](docs/guide-vi.md) · [Play on mobile](https://dungntk309.github.io/afk.sh/play/) · [Mobile PWA 1.0](docs/mobile-vi.md) · [Gameplay and CLI](docs/play.md) · [Data packs](docs/mods.md) · [Gallery](https://dungntk309.github.io/afk.sh/gallery.html) · [Changes](CHANGELOG.md)
 
 Press **M** for activities (dungeons, tower, daily boss, breakthroughs, runes and more), **I** for the store and gear, or **J** to hide combat while keeping menus visible. During regular farming, **F** selects the farming objective. Playback controls only appear in challenges.
 

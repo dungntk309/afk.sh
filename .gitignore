@@ -11,3 +11,5 @@ dist/
 party*.json
 backup-*.json
 before-rebirth-*.json
+/docs/play/
+/output/playwright/

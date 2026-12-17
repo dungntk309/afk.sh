@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "python3 build.py",
+    "start": "npm run build && python3 serve.py",
+    "test": "node browser.cjs && node browser.cjs webkit && node cloud.cjs"
+  },
+  "dependencies": {
+    "pyodide": "0.27.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "playwright": "^1.66.0"
+  }
+}
