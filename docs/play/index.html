@@ -14,6 +14,9 @@
     <script defer src="arena-art.js"></script>
     <script defer src="sprites.js"></script>
     <script defer src="cast.js"></script>
+    <script defer src="world.js"></script>
+    <script defer src="chibi.js"></script>
+    <script defer src="pixel-hud.js"></script>
     <script defer src="game.js"></script>
   </head>
   <body>
@@ -29,7 +32,17 @@
           <h1 id="zone">Đồi Sương</h1>
         </div>
         <button id="expand" aria-label="Phóng to hoặc thu nhỏ" data-do="zoom">⛶</button>
-        <canvas width="1520" height="563" id="battle" aria-label="Trận chiến"></canvas>
+        <div id="art-controls">
+          <select id="environment" aria-label="Xem thử môi trường">
+            <option value="-1">Cảnh theo ải</option>
+          </select>
+          <select id="creatures" aria-label="Tạo hình quái">
+            <option value="chibi">Quái chibi</option>
+            <option value="local">Quái theo cảnh</option>
+            <option value="classic">Quái gốc</option>
+          </select>
+        </div>
+        <canvas width="1440" height="696" id="battle" aria-label="Trận chiến"></canvas>
         <div id="fight"></div>
       </section>
       <div id="home"></div>

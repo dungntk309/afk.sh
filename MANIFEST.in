@@ -3,3 +3,9 @@ recursive-include afk_sh/data *.json
 recursive-include docs *.md *.gif *.png *.json *.conf
 recursive-include tools *.py
 recursive-include tests *.py
+
+include docs/battle-dots.html tools/micro.html afk_sh/dots.cjs afk_sh/arena-art.js afk_sh/bram-hd.js afk_sh/data/bram-hd.png afk_sh/data/bram-vanguard.png
+
+include afk_sh/sprites.js afk_sh/cast.js afk_sh/data/cast-*.png
+
+include afk_sh/pixel-hud.js mobile/src/world.js mobile/src/chibi.js

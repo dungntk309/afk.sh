@@ -34,9 +34,16 @@ SKINS = config.cosmetics["skins"]
 def look(g, h):
     """Sprite rows and weapon glyphs of a hero, with the equipped skin."""
     skin = e.appearance(g, h)
-    if skin is not None:
-        return SKINS[skin]["sprite"], SKINS[skin]["weapon"]
-    return HEROES[h], config.heroes[h].get("weapon", "")
+    from afk_sh import forms
+
+    spec = SKINS[skin] if skin is not None else config.heroes[h]
+    art = spec["sprite"]
+    if h < len(forms.NAMES):
+        n = forms.current(g, h)
+        if n:
+            left, right = ("", "╱", "V", "◢", forms.SIGILS[h])[n], "  V◣✧"[n]
+            art = [left + art[0][1:4] + right, *art[1:]]
+    return art, spec.get("weapon", "")
 
 
 def beast(zone, stage, j):
@@ -81,6 +88,22 @@ def gear_tint(g, h, slot):
     return tint if isinstance(tint, tuple) else (tint, True)
 
 
+def wave_position(g):
+    """One-based display for the current streak; a boss is not a sixth turn."""
+    if g["boss"]:
+        return None
+    cycle, turn = divmod(g["waves"], 5)
+    return cycle + 1, turn + 1
+
+
+def wave_label(g):
+    position = wave_position(g)
+    if position is None:
+        return "BOSS"
+    cycle, turn = position
+    return f"Vòng {cycle} · Lượt {turn}/5"
+
+
 def state(g):
     a = e.encounter(g)
     t = g["elapsed"]
@@ -119,7 +142,7 @@ def scene(g, a, f, recent, w, speed=1):
                 canvas[y][x + i] = ch
                 paint[y][x + i] = color
 
-    from afk_sh import scenery
+    from afk_sh import choreography, scenery
 
     scenery.ground(put, width, zone, t, g.get("effects", "normal"), 4)
 
@@ -146,6 +169,7 @@ def scene(g, a, f, recent, w, speed=1):
     )
     mob_x = [start + j * spacing + spacing // 2 for j in range(count)]
     coords = hero_x + mob_x
+    actions = choreography.actions(g, a, recent)
     if g.get("effects") == "ultra" and mob_x[0] - 3 * step > 23:
         scenery.landmark(put, (3 * step + mob_x[0]) // 2 - 3, zone, t, floor=4)
     hits = {}
@@ -170,25 +194,50 @@ def scene(g, a, f, recent, w, speed=1):
             put(4, x - 1, "─×─", c.DIM)
             continue
         active = any(r.actor == i and t - r.at < 0.23 for r in recent)
-        art, weapon = look(g, u.hero)
-        blade = gear_tint(g, u.hero, 0) or (c.HERO[u.hero], True)
-        helm = gear_tint(g, u.hero, 3)
-        from afk_sh.showcase import UNIFORMS
+        dx_move, jump = int(active), 0
+        if i in actions:
+            action = actions[i]
+            dest, jump = choreography.position(action, x, coords[action.target], 0.25)
+            dx_move = max(2, min(dest, mob_x[0] - 8)) - x
+            jump = min(1, jump)
+        if not g.get("_classic") and u.hero < len(choreography.INK):
+            from afk_sh import forms, pixel
 
-        uniform = UNIFORMS.get(g.get("uniform", {}).get(str(u.hero)))
-        for y, row in enumerate(art):
-            for dx, ch in enumerate(row):
-                if ch != " ":
-                    tint = (
-                        blade
-                        if ch in weapon
-                        else helm
-                        if y == 0 and helm
-                        else (231 if active else 252)
-                    )
-                    if uniform and ch not in weapon:
-                        tint = (uniform[y % 2], True)
-                    put(1 + y, x - 2 + int(active) + dx, ch, tint)
+            size = min(9, step)
+            phase = 0 if g.get("_still") else t
+            rows = pixel.rows(
+                g,
+                u.hero,
+                forms.current(g, u.hero),
+                e.appearance(g, u.hero),
+                phase,
+                (size, 8),
+                3 if active else 0,
+            )
+            for y, (row, tints) in enumerate(rows):
+                for dx, ch in enumerate(row):
+                    if ch != " ":
+                        put(1 + y - jump, max(0, x + dx_move - size // 2) + dx, ch, tints[dx])
+        else:
+            art, weapon = look(g, u.hero)
+            blade = gear_tint(g, u.hero, 0) or (c.HERO[u.hero], True)
+            helm = gear_tint(g, u.hero, 3)
+            from afk_sh.showcase import UNIFORMS
+
+            uniform = UNIFORMS.get(g.get("uniform", {}).get(str(u.hero)))
+            for y, row in enumerate(art):
+                for dx, ch in enumerate(row):
+                    if ch != " ":
+                        tint = (
+                            blade
+                            if ch in weapon
+                            else helm
+                            if y == 0 and helm
+                            else (231 if active else 252)
+                        )
+                        if uniform and ch not in weapon:
+                            tint = (uniform[y % 2], True)
+                        put(1 + y - jump, x - 2 + dx_move + dx, ch, tint)
         put(5, x - 2, bar(f.hp[i], u.hp, 5), life(f.hp[i], u.hp))
         put(6, x - 2, e.HERO[u.hero].center(5), (c.HERO[u.hero], True))
     pet = g.get("pet", -1)
@@ -274,6 +323,9 @@ def scene(g, a, f, recent, w, speed=1):
                         )
                 else:
                     put(2 + j % 2, x, symbol, 221 if i < 3 else c.BAD)
+    for i, action in actions.items():
+        if f.hp[i]:
+            choreography.effect(put, action, hero_x[i], coords[action.target], 3, compact=True)
     for j, until in enumerate(f.effects):
         if until > t * 10:
             put(1, mob_x[j], "❄", 153)
@@ -341,7 +393,13 @@ def home_stats(g, w, team, frame=None):
     income = [
         ("Vàng", fmt(g["gold"]), "", fmt(round(gold)), 221),
         ("EXP", fmt(g["xp"]), "", fmt(round(xp)), 117),
-        ("Rương", fmt(e.loot_count(g)), f"+{fmt(waiting)} C" if waiting else "", f"{chests:.1f}", 177),
+        (
+            "Rương",
+            fmt(e.loot_count(g)),
+            f"+{fmt(waiting)} C" if waiting else "",
+            f"{chests:.1f}",
+            177,
+        ),
     ]
     title = section("ĐỘI HÌNH", split - 2)
     right = section("TÀI NGUYÊN", span - split, c.TITLE)
@@ -448,15 +506,7 @@ def combat(g, w, h, speed=1, still=False):
     s = g["stage"]
     alive = sum(v > 0 for v in f.mobs)
     label = f"{e.boss_name(s)} • P{f.phase}" if g["boss"] else f"Quái {alive}/{len(f.mobs)}"
-    status = (
-        "CLEAR"
-        if g["best"] == 100
-        else "FARM"
-        if g["gate"] or not g["auto"]
-        else "BOSS"
-        if g["boss"]
-        else f"{min(5, g['waves'])}/5"
-    )
+    status = wave_label(g)
     lines = [
         f" LC {e.team_cp(g):,}   {s:02} {e.ZONE[(s - 1) // 10]}  {status}   {label}   Đã qua {g['best']}/100",
         f" {bar(sum(f.hp), a['hp'], 9)} {sum(f.hp):5}   {bar(sum(f.mobs), a['enemy'], 9)} {sum(f.mobs)}",
@@ -475,7 +525,9 @@ def combat(g, w, h, speed=1, still=False):
             if not g["auto"]
             else f"Săn ⚷ chìa ải {g['frontier']}"
             if not e.keys(g)
-            else f"⚷{e.keys(g)} • Boss sau {max(1, 5 - g['waves'])} đợt"
+            else "Đủ lượt · có chìa boss"
+            if g["waves"] >= 5
+            else f"⚷{e.keys(g)} • Boss sau {5 - g['waves']} lượt thắng"
         )
         mobs = e.boss_name(s) if g["boss"] else f"Quái {alive}/{len(f.mobs)}"
         mode = "" if g["difficulty"] == 0 else e.DIFFICULTY[g["difficulty"]] + "   "
@@ -486,6 +538,11 @@ def combat(g, w, h, speed=1, still=False):
             tail = tail.split("    Kỷ lục")[0]
         if len(head) + len(tail) + 3 > span:
             head = f"  Ải {s}   ·   {phase}   ·   {mobs}"
+        if g.get("_hd") and not still and h >= 24 and w >= 80:
+            # The picture already carries the stage, wave and enemy meters.
+            head = f"  {phase}"
+        elif not g["boss"]:
+            head = f"  Ải {s} · {status} · {phase} · {mobs}"
         lines = [
             head.ljust(span - len(tail)) + tail if len(head) + len(tail) + 3 <= span else head,
             "",
@@ -510,10 +567,16 @@ def combat(g, w, h, speed=1, still=False):
         event = " Danh hiệu: " + g["title"] + "   " + e.DIFFICULTY[g["difficulty"]]
     if not any(f.mobs) and g["elapsed"] - f.at > 0.28:
         event = f" ✧ Hạ {len(f.mobs)} mục tiêu  •  +{e.reward(g, s)[0] * (6 if g['boss'] else 1)}G"
-    if h >= 32 and w >= 100 and not still:
+    # Reuse the full colour stage on standard terminals. Keep the team table
+    # and shortcuts by dropping duplicate information under the sprites.
+    fitted = not still and not g.get("_classic") and h >= 24 and w >= 80 and (h < 32 or w < 100)
+    if (h >= 32 and w >= 100 or fitted) and not still:
         from afk_sh import bigscene
 
-        lines += bigscene.scene(g, a, f, recent, w, speed)
+        stage = bigscene.scene(g, a, f, recent, w, speed, height=h)
+        if fitted and h < 30:
+            stage = stage[:10] + [stage[11], stage[12]]
+        lines += stage
     elif h >= 12 and not still:
         lines += scene(g, a, f, recent, w, speed)
     elif h >= 6:
@@ -568,6 +631,12 @@ def combat(g, w, h, speed=1, still=False):
                     ("     Danh hiệu   " + (g["title"] or "—"), c.TITLE),
                 )
             )
+        if g.get("_hd") and not still and h>=24 and w>=80:
+            lines.pop(1)
+        if fitted:
+            # Leave any empty battlefield rows in place.
+            while len(lines) >= h and "" in lines[1 + len(stage) :]:
+                lines.pop(lines.index("", 1 + len(stage)))
         if len(lines) >= h:
             lines.pop(1)
         lines.append(

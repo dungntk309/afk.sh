@@ -135,7 +135,9 @@ def compare(g, i, width, detail=False):
 def gear(g, m, j, results, w, h, detail=False, scroll=0):
     items = g["bag"] if m == "g" else results
     i = items[j]
-    title = ("TRANG BỊ" if m == "g" else "ĐÃ MỞ") + f"    {j + 1}/{len(items)}    ·    {g['dust']} bụi"
+    title = (
+        "TRANG BỊ" if m == "g" else "ĐÃ MỞ"
+    ) + f"    {j + 1}/{len(items)}    ·    {g['dust']} bụi"
     foot = (
         "↑↓ Chọn   D Chi tiết   "
         + ("Enter Mặc   U Rèn" if m == "g" else "G Tới món")
@@ -213,7 +215,9 @@ def team(g, j, w, h):
         if ascend.waiting(g, i):
             meter = "đột phá Lv" + str(ascend.gate(g, i))
             meter = meter.ljust(size)[:size]
-            line = f"{mark} {e.HERO[i]:6} {g['level'][i]:4}   {meter} ●   {e.cp(e.profile(g, i)):>7}"
+            line = (
+                f"{mark} {e.HERO[i]:6} {g['level'][i]:4}   {meter} ●   {e.cp(e.profile(g, i)):>7}"
+            )
         else:
             line = f"{mark} {e.HERO[i]:6} {g['level'][i]:4}   {meter} {int(100 * e.xp_progress(g, i)):2}%  {e.cp(e.profile(g, i)):>7}"
         if w >= 64:
@@ -326,9 +330,7 @@ def chests(g, w, h, j=0):
     active = " · ".join(v for v, x in zip(cache.labels(), cache.filters) if x >= 0)
     if active:
         lines[0] = "  T Lọc · " + active
-    salvage = (
-        f"Tự phân giải ≤ {e.RARITY[g['filter']]}" if g["recycle"] else "Tự phân giải TẮT"
-    )
+    salvage = f"Tự phân giải ≤ {e.RARITY[g['filter']]}" if g["recycle"] else "Tự phân giải TẮT"
     lines.append(
         f"  T Lọc · {len(order)}/{len(g['bag'])} món"
         + (f"   ·   ↑ {better} mạnh hơn" if better else "")
@@ -555,7 +557,6 @@ def card(g, j, w, h, pick=0):
         f"  {events.framed(g, e.HERO[hero].upper())}  ·  {e.ROLE[hero]}  ·  Lv{g['level'][hero]}"
         f"  ·  {stars}  ·  {role}  ·  {shard}",
     ]
-    art, _ = battle_view.look(g, hero)
     pct = e.xp_progress(g, hero)
     skin = e.appearance(g, hero)
     look = events.SKINS[skin]["name"] if skin is not None else "Mặc định"
@@ -586,8 +587,20 @@ def card(g, j, w, h, pick=0):
         info.append(
             f"Bộ {e.ZONE[z]} {n}/8    ·    4 món +6% ATK/HP    6 món +10% {stat}    8 món +25%"
         )
-    for k, text in enumerate(info):
-        lines.append(f"  {art[k] if k < len(art) else '':7}   {fit(text, w - 14)}")
+    from afk_sh import forms, pixel
+
+    if not g.get("_classic") and hero < len(forms.NAMES):
+        size = min(14, 2 * len(info))
+        rows = pixel.rows(g, hero, forms.current(g, hero), skin, 0, (size, size))
+        for (text, tints), stat in zip(rows, info):
+            line = "  " + text + "  " + fit(stat, w - size - 6)
+            lines.append(
+                colors.Painted(line, [None, None] + tints + [None] * (len(line) - size - 2))
+            )
+    else:
+        art, _ = battle_view.look(g, hero)
+        for k, text in enumerate(info):
+            lines.append(f"  {art[k] if k < len(art) else '':7}   {fit(text, w - 14)}")
     lines += slot_bar(g, hero, slot, w)
     i = g["gear"][hero][slot]
     found = spares(g, hero, slot)

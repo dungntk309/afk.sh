@@ -672,17 +672,28 @@ def wardrobe(g, h, j, width, height):
     j = min(j, len(opts) - 1)
     pick = looks[j - 1] if j else None
     rarity = pick["rarity"] if pick else -1
-    art = hero(
-        h,
-        pick["id"] if pick else None,
-        rarity=rarity,
-        t=clock,
-        reborn=g["reborn"][h] if "reborn" in g else 0,
-        gear=gear_tints(g, h),
-        uniform=g.get("uniform", {}).get(str(h), 0)
-        if (pick["id"] if pick else None) == worn
-        else 0,
-    )
+    from afk_sh import forms, pixel
+
+    index = forms.current(g, h)
+    if h < len(forms.NAMES) and not g.get("_classic"):
+        size = (48, 72) if width >= 88 and height >= 44 else (24, 24)
+        if h == 0 and index == 4 and not pick and width >= 96 and height >= 44:
+            menu_width = max(map(len, opts)) + 5
+            size = (max(48, min(68, width - menu_width - 6)), 72)
+        outfit_view = g if (pick["id"] if pick else None) == worn else dict(g, uniform={})
+        art = pixel.rows(dict(outfit_view, _motion_preview=True), h, index, pick["id"] if pick else None, clock, size)
+    else:
+        art = hero(
+            h,
+            pick["id"] if pick else None,
+            rarity=rarity,
+            t=clock,
+            reborn=g["reborn"][h] if "reborn" in g else 0,
+            gear=gear_tints(g, h),
+            uniform=g.get("uniform", {}).get(str(h), 0)
+            if (pick["id"] if pick else None) == worn
+            else 0,
+        )
     border = RARITY_TINT[rarity] if pick else c.DIM
     if rarity == 2 and int(clock * 2) % 2:
         border = 219
@@ -706,8 +717,33 @@ def wardrobe(g, h, j, width, height):
         info.append("Chưa có · " + source)
     n = g["stars"][h]
     info.append(f"Sao {'★' * n}{'☆' * (ev.MAX_STARS - n)}   Mảnh {g['shards'][h]}/{ev.SHARDS}")
-    footer = " ↑↓ Skin  ←→ Tướng  Enter Mặc  X Chỉ dáng  P Xem  T Bộ  S Sao  Esc"
-    return page(f"Tủ đồ · {e.HERO[h]}", opts, j, art, info, footer, width, height)
+    title = f"Tủ đồ · {e.HERO[h]}"
+    if h < len(forms.NAMES):
+        level = forms.LEVELS[index]
+        status = "Ghim" if g.get("form_pins", {}).get(str(h)) == index else "Mở"
+        if index > forms.unlocked(g, h):
+            status = "Cần trùng sinh" if index == 4 else f"Cần đột phá {level}"
+        marks = "✦" * max(0, g["reborn"][h] - 1)
+        title += f" · {forms.NAMES[h][index]} {marks} · {status}"
+        strip = " ".join(
+            f"[{v}]" if i == index else v for i, v in enumerate(("Gốc", "50", "100", "150", "200"))
+        )
+        info.insert(0, strip + "   [ ] đổi mốc · G ghim/bỏ")
+    footer = " ↑↓ Skin ←→ Tướng Enter Mặc X Dáng P Xem T Bộ S Sao [ ] Mốc G Ghim Esc"
+    if h == 0 and g.get("_hd") and not g.get("_classic"):
+        art += [(" " * len(art[0][0]), [None] * len(art[0][0]))] * max(0, height - 8 - len(art))
+    lines = page(title, opts, j, art, info, footer, width, height)
+    if h == 0 and g.get("_hd") and not g.get("_classic"):
+        left = lines[1].choice[1] + 2
+        # Keep the selectable terminal rows beside the square portrait.
+        lines[1].dots_state = dict(
+            wardrobeLeft=left, rank=index, clock=round(clock * 1000),
+            bramSkin=pick["id"] if pick else None,
+            uniform=outfit_view.get("uniform", {}).get("0", 0),
+        )
+        for row in lines[1:1 + len(art)]:
+            row.dots_area = True
+    return lines
 
 
 def pet_action(g, j):

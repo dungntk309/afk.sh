@@ -90,7 +90,9 @@ def render(
             )
             art = None
             if skin:
-                art = showcase.hero(e.HERO.index(skin["hero"]), skin["id"], t, skin["rarity"])
+                from afk_sh import pixel
+
+                art = pixel.rows({}, e.HERO.index(skin["hero"]), 0, skin["id"], t)
             elif pet is not None:
                 art = showcase.pet(pet, "TIẾN HÓA" in top and t >= SPIN + 0.7, t)
             if art:

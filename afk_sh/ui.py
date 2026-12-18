@@ -14,7 +14,7 @@ import unicodedata
 
 from afk_sh import engine as e
 from afk_sh import events as ev
-from afk_sh import kits, studio, wheel
+from afk_sh import forms, kits, studio, wheel
 from afk_sh import progress as pg
 from afk_sh.replay import Replay
 
@@ -206,7 +206,7 @@ def status(g):
         return "CLEAR"
     if g["gate"] or not g["auto"]:
         return "FARM"
-    return f"{min(5, g['waves'])}/5"
+    return wave_label(g)
 
 
 def compact(g):
@@ -214,7 +214,7 @@ def compact(g):
     return f"Ải {g['stage']:02} · LC {number(e.team_cp(g))} · {number(g['gold'])}G · {e.loot_count(p)} rương chờ"
 
 
-from afk_sh.battle_view import combat, dashboard
+from afk_sh.battle_view import combat, dashboard, wave_label
 
 
 def menu(g, m, j, results, window=20):
@@ -489,12 +489,18 @@ def loop(g, args):
     previous = colors.STILL
     colors.STILL = args.no_animation
     try:
-        play(g, args)
+        from afk_sh import dots
+
+        canvas = dots.Canvas()
+        try:
+            play(g, args, canvas)
+        finally:
+            canvas.close()
     finally:
         colors.STILL = previous
 
 
-def play(g, args):
+def play(g, args, canvas):
     m = ""
     j = 0
     results = []
@@ -514,6 +520,7 @@ def play(g, args):
     replay = None
     dialog = None
     reveal = None
+    preview_form = None
     effects = getattr(args, "effects", None) or g.get("effects", "normal")
     menu_index = 0
     info_page = 0
@@ -565,7 +572,22 @@ def play(g, args):
             dims = (w, h)
             sys.stdout.write(ESC + "2J")
         view = cache.view(g)
-        view.update(effects=effects, _still=args.no_animation)
+        view.update(
+            effects=effects, _still=args.no_animation, _classic=args.ascii or args.theme != "color"
+        )
+        view["_hd"] = (
+            not canvas.failed
+            and not view["_classic"]
+            and not args.no_animation
+            and not os.getenv("AFK_NO_DOTS")
+            and w >= 80
+            and h >= 24
+            and sys.stdout.isatty()
+        )
+        if m != "wardrobe" or (preview_form and preview_form[0] != hero):
+            preview_form = None
+        if preview_form:
+            view["_preview_form"] = preview_form[1]
         order = cache.order(view) if m == "i" else []
         limit = {
             "worn": N * e.roster(g),
@@ -670,7 +692,9 @@ def play(g, args):
             note = ""
         card = False
         if reveal and not dialog and m == reveal.page and now < reveal.end:
-            card = reveal.page in ("o", "i", "forge") and reveal.rare and h >= 10 and w >= 48
+            card = reveal.page == "ascend" or (
+                reveal.page in ("o", "i", "forge") and reveal.rare and h >= 10 and w >= 48
+            )
             reveal.draw(lines, w, h, now, args.no_animation)
             colors.LIVE[0] = not args.no_animation
         if not dialog and note and now < until and (m or not (forced or collapsed)):
@@ -705,24 +729,49 @@ def play(g, args):
             tab %= len(shown)
             row, a, b, _ = shown[tab]
             lines[row] = highlight(lines[row], a, b)
+        picture = ""
+        if view["_hd"]:
+            for idx, line in enumerate(lines):
+                if hasattr(line, "dots_state"):
+                    end = idx + 1
+                    while end < len(lines) and getattr(lines[end], "dots_area", False):
+                        end += 1
+                    picture = canvas.frame(line.dots_state, w, end - idx, idx + 1)
+                    if picture:
+                        left = line.dots_state.get("wardrobeLeft", 0)
+                        if left:
+                            lines[idx:end] = [
+                                colors.Painted(row[:left], row.colors[:left])
+                                for row in lines[idx:end]
+                            ]
+                        else:
+                            lines[idx:end] = [""] * (end - idx)
+                    break
+        if not picture:
+            canvas.clear()
         lines = style(lines, args, w)
         out = []
         for n in range(max(len(old), len(lines))):
             line = lines[n] if n < len(lines) else ""
             if n >= len(old) or line != old[n]:
                 out.append(f"{ESC}{n + 1};1H" + line + ESC + "K")
+        if picture:
+            out.append(picture)
         if out:
             sys.stdout.write("".join(out))
             sys.stdout.flush()
         old = lines
+        animated_fight = (
+            (not m and not hidden and not collapsed and not forced)
+            or m == "replay"
+            or isinstance(dialog, studio.Practice)
+            or isinstance(dialog, studio.Dialog)
+            and dialog.mode in ("skin", "skill")
+        )
+        fast = animated_fight and not view.get("_classic") and effects != "low"
         k = key(
-            0.12
-            if not args.no_animation
-            and (
-                m in ("spin", "replay")
-                or colors.LIVE[0]
-                or (not m and not hidden and not collapsed and not forced)
-            )
+            (0.05 if fast else 0.12)
+            if not args.no_animation and (m == "spin" or colors.LIVE[0] or animated_fight)
             else 0.55
         )
         if not k:
@@ -868,6 +917,17 @@ def play(g, args):
                     ):
                         old_pick = pg.picks_of(g, hero, sid)[tier]
                         dialog = studio.Dialog("branch", hero, j, tier, old_pick or 0)
+            elif m == "wardrobe" and hero < len(forms.NAMES) and k in ("[", "]", "g"):
+                index = forms.current(view, hero)
+                if k == "g":
+                    note, until = forms.pin(g, hero, index), now + 3
+                    preview_form = None
+                    e.save(g)
+                else:
+                    index = (index + (1 if k == "]" else -1)) % len(forms.LEVELS)
+                    preview_form = (hero, index)
+                    note, until = forms.NAMES[hero][index], now + 2 if w < 72 or h < 19 else 0
+                continue
             elif k == "p":
                 dialog = studio.Dialog("pet" if m == "pets" else "skin", hero, j)
             elif m == "wardrobe" and k == "t":
@@ -1158,7 +1218,10 @@ def play(g, args):
                 until = 0
                 if onboard.fresh(g, m):
                     onboard.seen(g, m)
-                    note, until = " ✦ " + onboard.TIPS.get(m, pg.HINTS.get(m, "")), time.monotonic() + 8
+                    note, until = (
+                        " ✦ " + onboard.TIPS.get(m, pg.HINTS.get(m, "")),
+                        time.monotonic() + 8,
+                    )
                 if m == "trip":
                     hero = next((i for i in e.owned(g) if i not in g["team"]), hero)
                 j = min(2, daily.done(g)) if m == "daily" else 0
@@ -1179,8 +1242,14 @@ def play(g, args):
             if m == "daily":
                 daily.LAST.clear()
             previous_pets, previous_skins = list(g["pets"]), len(g["skins"])
+            if m == "ascend":
+                who = e.owned(g)[min(j, len(e.owned(g)) - 1)]
+                previous_form = forms.unlocked(g, who)
             msg = pg.act(g, m, j, hero, battles)
             reveal = studio.acquired(g, m, previous_pets, previous_skins, now)
+            if m == "ascend" and who < len(forms.NAMES) and forms.unlocked(g, who) > previous_form:
+                reveal = studio.Transformation(view, who, now)
+                msg += " · " + forms.NAMES[who][forms.unlocked(g, who)]
             cache.reset()
             if battles:
                 prizes = list(daily.LAST) if m == "daily" else []

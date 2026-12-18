@@ -337,16 +337,12 @@ function render() {
     `<div class="reward"><div><b>▣ Rương AFK · ${v.pending}</b><br><small>${new Date(v.seconds * 1000).toISOString().slice(11, 19)} · ${v.boxes} trong kho</small></div>${v.pending ? btn('Nhận ngay', 'claim', 'gold') : btn('Mở kho', 'tab bag', 'gold')}</div>` +
     btn('Nhiệm vụ mở tướng   ›', 'go quest', 'between')
   if (loaded)
-    all('.hero canvas').forEach((c) =>
-      pixelCast.portrait(
-        c.getContext('2d'),
-        Number(c.parentElement.dataset.do.split(' ')[1]),
-        0,
-        0,
-        60,
-        64,
-      ),
-    )
+    all('.hero canvas').forEach((canvas) => {
+      const h = Number(canvas.parentElement.dataset.do.split(' ')[1])
+      const ctx = canvas.getContext('2d')
+      ctx.imageSmoothingEnabled = false
+      ctx.drawImage(Chibi.hero(h, 0, 0, pixelCast.dye(h)), -2, 0, 64, 64)
+    })
   $('article').hidden = page === 'home'
   if (page !== 'home') {
     $('#title').textContent = names[page] || v.pages.find((a) => a[0] === page)?.[1]
@@ -553,13 +549,27 @@ function finish() {
   }
   render()
 }
+const environment = $('#environment')
+const creatures = $('#creatures')
+BattleWorld.themes.forEach(({ name }, i) => environment.add(new Option(name, i)))
+if (['classic', 'local', 'chibi'].includes(localStorage.creatures))
+  creatures.value = localStorage.creatures
+creatures.onchange = () => {
+  localStorage.creatures = creatures.value
+  drawOnce()
+}
+environment.onchange = () => drawOnce()
 function drawOnce() {
   last = -1000
   draw(performance.now(), true)
 }
+// Preserve the native battlefield and the terminal HUD's separate pixel grids.
+const field = Object.assign(document.createElement('canvas'), { width: 1440, height: 600 })
+const hud = Object.assign(document.createElement('canvas'), { width: 1520, height: 630 })
+const sumHP = (values) => values.reduce((total, value) => total + value, 0)
 function draw(t, once = false) {
   if (!once) requestAnimationFrame(draw)
-  if (!loaded || !v || t - last < (low ? 120 : 32)) return
+  if (!loaded || !v || t - last < (low ? 120 : 15)) return
   last = t
   if (trial && (t - trial.at) * replaySpeed > trial.duration * 1000 + 700) finish()
   const f = trial || v,
@@ -568,22 +578,37 @@ function draw(t, once = false) {
       : Math.min(v.duration, v.elapsed + (t - clock) / 1000)
   const zone = trial ? trial.zone : v.monster,
     boss = f.boss,
-    c = $('#battle').getContext('2d')
+    c = field.getContext('2d')
+  c.setTransform(1, 0, 0, 1, 0, 0)
   c.imageSmoothingEnabled = false
-  c.fillStyle = '#10162d'
-  c.fillRect(0, 0, 1520, 630)
-  c.drawImage(ArenaArt.setting(zone), 0, 0, 608, 211, 0, 0, 1520, 528)
+  const theme = environment.value === '-1' ? zone : Number(environment.value)
   const events = f.frames.filter((a) => a[0] <= time),
     [, hp, mobs, mana] = events.at(-1)
+  // Reserve each slot for the whole wave, including after a knockout.
+  const count = f.frames[0][2].length
+  const gap = Math.min(37, 136 / Math.max(1, count - 1))
+  const right = count === 3 ? 276 : 286
+  const left = right - (count - 1) * gap
+  const offset = Chibi.march(left, time, boss, low)
+  const bar = Math.min(110, Math.floor(gap * 4))
   const pos = [
     [109, 102],
     [60, 102],
     [23, 102],
-    ...[...mobs].map((_, i) => [boss ? 236 : 202 + (i % 3) * 37, 102 - (i > 2 ? 25 : 0)]),
+    ...mobs.map((_, i) => (boss ? [236, 102] : [left + i * gap + offset, i % 2 ? 99 : 102])),
   ]
+  const region = creatures.value === 'local' ? theme : -1
+  const targets = pos.map(([x, y], i) => {
+    const up = i < 3 ? 0 : Chibi.flightHeight(f.monster, t, i, low, region)
+    return [x, y - (up * 563) / 1000]
+  })
+  BattleWorld.draw(c, theme, t, low, events, time, targets, f.party)
+  // Keep the original battle coordinates for motion, bars, projectiles and labels.
+  c.setTransform(c.canvas.width / 1520, 0, 0, c.canvas.height / 563, 0, 0)
   const front = [],
     fx = [],
     s = {
+      paintHero: Chibi.actor,
       clock: t,
       ranks: [0, 0, 0],
       hp,
@@ -598,11 +623,15 @@ function draw(t, once = false) {
     const [x, y] = pos[i]
     if (i >= 3) {
       if (!mobs[i - 3] && hit > 180) continue
-      pixelCast.monster(c, f.monster, d, hit, t, i, x, y, boss, mobs.length > 3, i > 5, 5, low)
+      if (creatures.value === 'classic') {
+        pixelCast.monster(c, f.monster, d, hit, t, i, x, targets[i][1], boss, false, false, 5, low)
+      } else {
+        Chibi.monster(c, f.monster, d, hit, t, i, x, y, boss, offset, low, region)
+      }
       c.fillStyle = '#200f24'
-      c.fillRect(x * 5 - 57, y * 5 + 16, 114, 12)
+      c.fillRect(x * 5 - bar / 2 - 2, y * 5 + 16, bar + 4, 12)
       c.fillStyle = '#ff776d'
-      c.fillRect(x * 5 - 55, y * 5 + 18, (110 * mobs[i - 3]) / f.frames[0][2][i - 3], 8)
+      c.fillRect(x * 5 - bar / 2, y * 5 + 18, (bar * mobs[i - 3]) / f.frames[0][2][i - 3], 8)
     } else {
       const h = f.party[i]
       if (h < 0) continue
@@ -616,7 +645,7 @@ function draw(t, once = false) {
         hit,
         s,
         pos[target][0],
-        pos[target][1],
+        targets[target][1],
         x,
         '#ffd57d',
         [0, 4, 6, 8, 9].includes(h),
@@ -648,10 +677,22 @@ function draw(t, once = false) {
   c.textAlign = 'center'
   c.lineWidth = 8
   c.strokeStyle = '#0b1025'
+  // Reserve a separate line when rapid hits or skill names share a target.
+  const labels = []
   function label(text, x, y, color) {
-    c.strokeText(text, x, y)
-    c.fillStyle = color
-    c.fillText(text, x, y)
+    const half = c.measureText(text).width / 2 + 8
+    x = Math.max(half, Math.min(1520 - half, x))
+    const free = (row) =>
+      labels.every((l) => Math.abs(l.x - x) >= half + l.half || Math.abs(l.y - row) >= 50)
+    for (const offset of [0, -52, 52, -104, 104, -156, 156, -208]) {
+      const row = y + offset
+      if (row >= 126 && row <= 335 && free(row)) {
+        y = row
+        break
+      }
+    }
+    labels.push({ x, y, half })
+    PixelHUD.floating(c, text, x, y, 5, color, Math.ceil(half * 2))
   }
   for (const [at, , , , actor, hits, skill] of events.slice(-6)) {
     const age = time - at
@@ -665,6 +706,36 @@ function draw(t, once = false) {
         n > 0 ? '#79ffbb' : mark ? '#ffe17a' : 'white',
       )
   }
+  const overlay = hud.getContext('2d')
+  overlay.clearRect(0, 0, hud.width, hud.height)
+  const party = f.party.map((h) => v.heroes.find((a) => a.id === h))
+  PixelHUD.draw(
+    overlay,
+    {
+      stage: f.stage ?? v.stage,
+      zoneName: f.zoneName ?? v.zone,
+      position: boss || trial ? null : [Math.floor(v.waves / 5) + 1, (v.waves % 5) + 1],
+      boss,
+      phase: events.at(-1)[7] || 1,
+      mobs,
+      enemy: sumHP(mobs) / Math.max(1, sumHP(f.frames[0][2])),
+      clock: Math.round(time * 1000),
+      duration: Math.round(f.duration * 1000),
+      name: f.label || v.foe,
+      heroes: f.party,
+      levels: party.map((a) => a?.level ?? 1),
+      hp: hp.map((value, i) => value / Math.max(1, f.frames[0][1][i])),
+      mana: mana.map((value) => value / 100),
+    },
+    null,
+    party.map((a) => a?.name ?? ''),
+    zone,
+  )
+  const screen = $('#battle').getContext('2d')
+  screen.imageSmoothingEnabled = false
+  screen.drawImage(field, 0, 0)
+  screen.drawImage(hud, 0, 0, 1520, 530, 0, 0, 1440, 502)
+  screen.drawImage(hud, 0, 530, 1520, 100, 0, 600, 1440, 96)
   if ($('#pet') && v.petArt) {
     const pet = $('#pet'),
       phase = low ? 0 : Math.floor(t / 400) % 2

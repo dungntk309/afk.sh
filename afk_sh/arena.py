@@ -195,6 +195,8 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
     used_revive = set()
     pet_ready = any(s.get("pet_aid") for s in spec)
     frames = [frame(0)]
+    # Reaction labels can replace Frame.skill. Preserve the original cast for visuals.
+    casts = {}
     clock = [5, 7, 9] + [14 + 3 * j for j in range(count)]
     for i in range(3):
         if not health[i]:  # empty team slot
@@ -259,6 +261,7 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                     mana[source] = 0
                     ready[source][pick] = tick + round(act[1] * (1 - u.haste / 100))
                     skill = act[0]
+                    casts[len(frames)] = (skill, act[5] or u.element)
             cast = act is not None
             fx = dict(act[6]) if cast else {}
 
@@ -573,6 +576,7 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
         if milestone
         else None,
         frames=frames,
+        casts=casts,
         duration=max(2, duration),
         win=won,
         reason="Cần cả đội sống sót"

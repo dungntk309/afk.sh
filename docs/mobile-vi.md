@@ -15,6 +15,16 @@ npm --prefix mobile start
 
 Mở [bản cục bộ](http://127.0.0.1:8759/) trên chính máy đang chạy lệnh. Nếu cổng 8759 đang chạy sẵn thì chỉ cần mở trang. Để build riêng, chạy `npm --prefix mobile run build`. Kết quả nằm ở `docs/play/` và `dist/afk-mobile-1.0.zip`. GitHub Pages phục vụ bản phát hành trong docs/play. Khi cổng 8759 đã chạy đúng game, lệnh start sẽ in lại URL. Nếu cổng đó là ứng dụng khác, dùng địa chỉ mới mà lệnh in ra.
 
+## Cảnh chiến đấu và quái
+
+Trong màn hình chiến đấu, **Cảnh theo ải** tự đổi môi trường sau mỗi 10 ải. Chọn tên bất kỳ để xem thử trong trận hiện tại. Thay cảnh chỉ đổi hình ảnh. Chọn lại **Cảnh theo ải** để trở về mặc định.
+
+**Quái chibi** giữ loài quái của ải. **Quái theo cảnh** đổi tạo hình theo môi trường đang xem. **Quái gốc** dùng sprite cũ. Tùy chọn này được lưu trên trình duyệt. Màu trang phục của đội hình được áp dụng lên tướng chibi.
+
+[Thư viện 10 nền](battle-worlds/index.html) chạy độc lập với save. Chọn một cảnh, dừng ở khung hình mình thích và tải PNG 480 × 200. Khi cần phóng to, dùng nearest-neighbor theo bội số nguyên.
+
+Mã vẽ nằm trong `mobile/src/world.js` và `mobile/src/chibi.js`. Để cập nhật phần web mà giữ gói Python đã có trong `docs/play/engine.zip`, chạy `python3 mobile/build.py --keep-engine`. Chạy `python3 mobile/serve.py` rồi dùng `node mobile/world-test.cjs` để kiểm tra cảnh trên Chrome. Ảnh kiểm tra nằm trong `output/playwright/worlds/`.
+
 ## Chơi trên điện thoại
 
 1. Giải nén gói web lên một địa chỉ HTTPS do bạn kiểm soát. Có thể đặt dưới thư mục con như `/play/`. Phục vụ tệp .wasm với kiểu application/wasm và cho phép tải .zip, .py, .js và .webmanifest. Dùng tên miền riêng cho game khi bật cloud. Các trang cùng origin có thể đọc IndexedDB của nhau.

@@ -374,7 +374,9 @@ def rows(g, m, h, *, wide=True):
                 f"{e.HERO[i]:6}  {'★' * g['stars'][i]}{'☆' * (MAX_STARS - g['stars'][i])}   {star_status(g, i)}"
                 for i in e.owned(g)
             ]
-            + [f"Đổi {OMNI_DUST} bụi → 1 mảnh vạn năng   (còn {omni_left(g)}/{OMNI_DAILY} lượt hôm nay)"],
+            + [
+                f"Đổi {OMNI_DUST} bụi → 1 mảnh vạn năng   (còn {omni_left(g)}/{OMNI_DAILY} lượt hôm nay)"
+            ],
             [],
         )
     if m == "quest":
@@ -455,7 +457,13 @@ def rows(g, m, h, *, wide=True):
         from afk_sh import battle_view
 
         at = CURSOR.get("j", 0)
-        art = battle_view.HEROES[h] if at == 0 or at > len(looks) else looks[at - 1]["sprite"]
+        from afk_sh import forms, pixel
+
+        if not g.get("_classic") and h < len(forms.NAMES):
+            skin = looks[at - 1]["id"] if 0 < at <= len(looks) else None
+            art = [row for row, _ in pixel.rows(g, h, forms.current(g, h), skin, 0, (12, 8))]
+        else:
+            art = battle_view.HEROES[h] if at == 0 or at > len(looks) else looks[at - 1]["sprite"]
         titles = [t for t in TITLES if t in available_titles(g)]
         return (
             f"Tủ đồ • {e.HERO[h]}",

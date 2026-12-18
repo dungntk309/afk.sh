@@ -259,18 +259,20 @@ window.loadCast = async function (urls) {
     const hover = air ? 4 + (s.reduced ? 0 : 1.3 * sin(t * 0.005 + i)) : 0
     const arc = altitude(h, a, s) / 20
     const y = ground - leap - hover - arc * 20
-    const frame = hero(h, a, hit, s, i)
+    const frame = s.paintHero ? null : hero(h, a, hit, s, i)
     const draw = () => {
       c.save()
       c.imageSmoothingEnabled = false
       const X = round(x * step),
         Y = round(y * step)
-      const combat = h === 1 && (dyes.has(h) ? originalHero(h, a, hit, s, i)[2] : frame[2]) !== 0
-      const shadow = combat ? 80 : air ? 40 : active && depart > 0.4 ? 85 : 55
-      c.fillStyle = '#05081bbd'
-      c.beginPath()
-      c.ellipse(X, ground * step - 4, shadow * (1 - 0.34 * arc), 8 - 3 * arc, 0, 0, PI * 2)
-      c.fill()
+      if (!s.paintHero) {
+        const combat = h === 1 && (dyes.has(h) ? originalHero(h, a, hit, s, i)[2] : frame[2]) !== 0
+        const shadow = combat ? 80 : air ? 40 : active && depart > 0.4 ? 85 : 55
+        c.fillStyle = '#05081bbd'
+        c.beginPath()
+        c.ellipse(X, ground * step - 4, shadow * (1 - 0.34 * arc), 8 - 3 * arc, 0, 0, PI * 2)
+        c.fill()
+      }
       if (s.victory >= 0 && !s.reduced && s.hp[i]) {
         c.save()
         for (let j = 0; j < 14; j++) {
@@ -303,6 +305,12 @@ window.loadCast = async function (urls) {
           )
         }
         c.restore()
+      }
+      if (s.paintHero) {
+        c.globalAlpha = s.hp[i] ? 1 : 1 - smooth(hit / 220)
+        s.paintHero(c, h, d, hit, t, X, Y, ground * step, s.reduced, dyes.get(h)?.colors)
+        c.restore()
+        return
       }
       if (!s.reduced && travel > 0 && d > -160 && d < 44) {
         for (let j = 3; j > 0; j--) {
@@ -352,5 +360,5 @@ window.loadCast = async function (urls) {
             : 1.12
     paint(c, frame, round(x * step), round(y * step), scale)
   }
-  window.pixelCast = { dress, hero, actor, monster, portrait, heights, altitude }
+  window.pixelCast = { dress, hero, actor, monster, portrait, heights, altitude, dye: (h) => dyes.get(h)?.colors }
 }

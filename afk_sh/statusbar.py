@@ -7,11 +7,10 @@ Segments are dropped by priority until the line fits the client width.
 import time
 import unicodedata
 
-from afk_sh import arena, colors, config
+from afk_sh import arena, colors, forms
 from afk_sh import engine as e
 from afk_sh.battle_view import TINT, beast, boss_art, state
 
-HEAD = [h["sprite"][1].strip() for h in config.heroes]
 SHOT = ["╱", "─›", "✧", "+", "»", "°", "×", "*"]
 BLOCKS = " ▏▎▍▌▋▊▉█"
 
@@ -182,7 +181,10 @@ def scene(g, w, tmux=True, news=()):
             party.append(("·" * size + "  ", "fg=colour240"))
             continue
         acting = any(r.actor == i and t - r.at < 0.6 for r in recent[-6:])
-        party.append((HEAD[u.hero], "fg=colour231,bold" if acting else "fg=colour250"))
+        # A single tmux line can show a hero crest and the form tier.
+        rank = forms.current(g, u.hero)
+        crest = forms.SIGILS[u.hero] + "▁▂▄▆█"[rank]
+        party.append((crest, "fg=colour231,bold" if acting else f"fg=colour{colors.HERO[u.hero]}"))
         if roomy:
             party.append((name, "fg=colour250"))
         party.append((" ", ""))
@@ -263,7 +265,9 @@ def stats(g, w, tmux=True, away=0.0):
         if g["gate"] or not g["auto"]
         else (f"SĂN ⚷ ải {g['frontier']}", "fg=colour222")
         if not e.keys(g)
-        else (f"⚷{e.keys(g)} Boss sau {max(0, 5 - g['waves'])} đợt", "fg=colour245")
+        else ("Đủ lượt · có chìa boss", "fg=colour222")
+        if g["waves"] >= 5
+        else (f"⚷{e.keys(g)} Boss sau {5 - g['waves']} lượt thắng", "fg=colour245")
     )
     cap = 3600 * (12 + g["runes"][3])
     if away >= cap - 7200:

@@ -20,7 +20,7 @@ afk = "afk_sh.cli:run"
 packages = ["afk_sh", "afk_sh.data"]
 
 [tool.setuptools.package-data]
-afk_sh = ["cloud.sql", "pair.sql", "data/*.json"]
+afk_sh = ["cloud.sql", "pair.sql", "data/*.json", "data/bram-hd.png", "data/bram-vanguard.png", "data/cast-*.png", "*.cjs", "*.js"]
 
 [tool.ruff]
 line-length = 100

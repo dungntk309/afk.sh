@@ -49,7 +49,7 @@ def theme(g, index):
     return result
 
 
-def preview(g, h, skin, t, width, large, sid="a0"):
+def preview(g, h, skin, t, width, large, sid="a0", height=32):
     """Stage a single cast, even if the real foe would die in one hit."""
     view = dict(g, appearance={str(h): skin}, uniform={}, boss=True, elapsed=t, pet=-1)
     u = e.profile(view, h)
@@ -61,7 +61,7 @@ def preview(g, h, skin, t, width, large, sid="a0"):
     fight = dict(team=team, frames=[start, strike], enemy=1000)
     recent = fight["frames"] if t >= strike.at else [start]
     if large:
-        return bigscene.scene(view, fight, recent[-1], recent, width, now=t)
+        return bigscene.scene(view, fight, recent[-1], recent, width, now=t, height=height)
     return battle_view.scene(view, fight, recent[-1], recent, width)
 
 
@@ -206,7 +206,17 @@ class Dialog:
             skin = costume(h, j)
             title += " · " + (events.SKINS[skin]["name"] if skin is not None else "Mặc định")
             large = w >= 76 and height >= 17 and not self.index
-            body = preview(dict(g, effects="normal"), h, skin, t, w, large)
+            from afk_sh import forms
+
+            trial = dict(g, effects="normal")
+            sid = "a0"
+            if h < len(forms.NAMES):
+                n = forms.current(g, h)
+                trial["_preview_form"] = n
+                title += " · " + forms.NAMES[h][n]
+                if n == 4:
+                    sid = f"a{forms.SIGNATURE[h]}"
+            body = preview(trial, h, skin, t, w, large, sid, height)
             footer = " ←→ Cỡ cảnh   Esc về" if w >= 76 and height >= 17 else " Cảnh nhỏ · Esc về"
         else:
             sid = kits.ids(h)[j]
@@ -216,7 +226,16 @@ class Dialog:
                 body += [
                     " " + p for p in wrap("Cấp sau · " + progress.skill_preview(g, h, sid), w - 3)
                 ]
-            if sid.startswith("a"):
+            available = height - len(body) - 2
+            if (
+                sid.startswith("a")
+                and w >= 80
+                and available >= bigscene.ROWS
+                and not g.get("_classic")
+            ):
+                tall = height >= 44 and available >= bigscene.ROWS + 12
+                body += preview(g, h, e.appearance(g, h), t, w, True, sid, 44 if tall else 32)
+            elif sid.startswith("a"):
                 body += [
                     c.Painted(a, b) for a, b in gallery.skill_panel(h, sid, min(1, t / 1.35))[:-1]
                 ]
@@ -319,7 +338,7 @@ class Practice:
                     " Enter về tập   Esc" if self.still else " Enter về tập   R xem lại   Esc"
                 )
                 if not self.replay.battles[-1][3]["win"]:
-                    lines[1:1] = [" "+part for part in wrap(self.result, w-3)]
+                    lines[1:1] = [" " + part for part in wrap(self.result, w - 3)]
             return lines[: height - 1] + [lines[-1]] if len(lines) > height else lines
         team = self.team()
         lines = [ink(f" PHÒNG TẬP   ·   Boss {self.stage}   ·   Miễn phí", c.TITLE)]
@@ -339,17 +358,35 @@ class Practice:
             "",
         ] + [" ✦ " + b[0] for b in e.bonds(team)]
         if height >= 21 and w >= 57:
-            for y in range(4):
-                lines.insert(
-                    4 + y,
-                    "   "
-                    + "   ".join(
-                        (" " if e.is_blank(u) else battle_view.look(self.g, u.hero)[0][y]).center(
-                            13
+            if not self.g.get("_classic"):
+                from afk_sh import forms, pixel
+
+                stage = bigscene.Stage(w - 2)
+                for slot, unit in enumerate(team):
+                    if not e.is_blank(unit):
+                        h = unit.hero
+                        rows = pixel.rows(
+                            self.g,
+                            h,
+                            forms.current(self.g, h),
+                            e.appearance(self.g, h),
+                            now,
+                            (13, 8),
                         )
-                        for u in team
-                    ),
-                )
+                        stage.blit(0, 2 + slot * 16, rows)
+                lines[4:4] = stage.lines()[:4]
+            else:
+                for y in range(4):
+                    lines.insert(
+                        4 + y,
+                        "   "
+                        + "   ".join(
+                            (
+                                " " if e.is_blank(u) else battle_view.look(self.g, u.hero)[0][y]
+                            ).center(13)
+                            for u in team
+                        ),
+                    )
             lines.insert(
                 8,
                 "   "
@@ -484,3 +521,49 @@ def welcome(g, before):
         if now["levels"][i] > before["levels"][i]:
             lines.append(f"  {e.HERO[i]} Lv{before['levels'][i]} → {now['levels'][i]}")
     return lines
+
+
+class Transformation:
+    """An interruptible cosmetic reveal, after the transaction has completed."""
+
+    page = "ascend"
+    rare = True
+
+    def __init__(self, view, hero, now):
+        self.view, self.hero, self.end = view, hero, now + 1.6
+
+    def draw(self, lines, w, h, now, still):
+        from afk_sh import forms, pixel
+
+        g, hero = self.view, self.hero
+        n = forms.unlocked(g, hero)
+        elapsed = 1.6 if still or g.get("effects") == "low" else now - self.end + 1.6
+        title = (
+            ("HÓA THẦN" if n == 4 else f"ĐỘT PHÁ {forms.LEVELS[n]}") + " · " + forms.NAMES[hero][n]
+        )
+        if h < 13 or w < 40 or g.get("_classic"):
+            lines[0] = ink(title[: w - 1], c.TITLE)
+            return
+        size = (48, 72) if h >= 40 and w >= 56 else (24, 24) if h >= 16 else (16, 18)
+        art = pixel.rows(
+            g,
+            hero,
+            n - int(elapsed < 0.62),
+            e.appearance(g, hero),
+            elapsed,
+            size,
+            cast=int(0.3 <= elapsed < 0.9),
+            kneel=elapsed < 0.65,
+        )
+        pad = " " * ((w - 1 - size[0]) // 2)
+        lines[:] = [ink(title.center(w - 1), c.TITLE)]
+        for row, (text, tints) in enumerate(art):
+            if 0.3 <= elapsed < 1.2:
+                for i, (x, y) in enumerate(
+                    ((1, 4), (2, 2), (5, 1), (8, 2), (14, 1), (18, 3), (21, 2))
+                ):
+                    if row == y and i < (elapsed - 0.3) * 16 and x < len(text):
+                        text = text[:x] + "✦" + text[x + 1 :]
+                        tints[x] = 229
+            lines.append(c.Painted(pad + text, [None] * len(pad) + tints))
+        lines.append(" Nhấn phím để bỏ qua")

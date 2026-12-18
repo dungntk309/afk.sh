@@ -87,10 +87,12 @@ class Replay:
                 ]
                 if h >= 12 and w >= 56 and self.source != "mirror":
                     state = dict(self.party, stage=stage, boss=boss, elapsed=elapsed, _foe=key)
-                    if h >= 30 and w >= 100:
+                    if (h >= 30 and w >= 100) or (
+                        h >= 20 and w >= 80 and not state.get("_classic")
+                    ):
                         from afk_sh import bigscene
 
-                        lines.extend(bigscene.scene(state, a, f, recent, w, self.speed))
+                        lines.extend(bigscene.scene(state, a, f, recent, w, self.speed, height=h))
                     else:
                         lines.extend(view.scene(state, a, f, recent, w, self.speed))
                 elif self.source == "mirror" and h >= 9:

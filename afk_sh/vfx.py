@@ -445,6 +445,53 @@ def recipe(event, team, zone, boss, foe, kit_of):
     return BEAST[zone % len(BEAST)]
 
 
+def divine(cx, h):
+    """Each final form adds a motif to one signature cast."""
+    x, y = cx.caster
+    phase = int(cx.p * 3)
+    if h == 0:
+        space = abs(round(6 - 12 * cx.p))
+        for sign in (-1, 1):
+            cx.put(y, x + sign * space, "◈" if space else "✦", tone(GOLD, phase))
+        cx.put(y - space // 2, x, "✦", tone(ICE, 0))
+    elif h == 1:
+        orbit(cx, "☾", ICE, count=1)
+        rain(cx, "♣·", NATURE, density=8)
+    elif h == 2:
+        vortex(cx, FIRE, "◉")
+        burst(cx, "◉✧·", FIRE, start=0.55)
+    elif h in (3, 7):
+        for ax, ay in cx.allies:
+            cx.put(
+                ay + 3,
+                ax - 1,
+                (" ˚ ", "(✿)", "❀✿❀")[phase] if h == 3 else (" ♣ ", "❀✿❀", " ● ")[phase],
+                tone(HOLY if h == 3 else NATURE, phase),
+            )
+    elif h == 4:
+        for side in (-1, 1):
+            cx.put(
+                y, x + side * round(6 - 12 * cx.p), "◢" if side == 1 else "◣", tone(BLOOD, phase)
+            )
+    elif h == 5:
+        rise(cx, "◉◇", SHADOW, on="targets")
+        cx.put(y + 2 - phase, x, "☠", tone(SHADOW, phase))
+    elif h == 6:
+        orbit(cx, "∴", ICE, count=6)
+    elif h == 8:
+        for i in range(6):
+            cx.put(y + round((i - 2.5) * (1 - cx.p)), x + round(12 * cx.p), "✧", tone(GOLD, i))
+    elif h == 9:
+        for tx, ty in cx.targets:
+            for side in (-1, 1):
+                cx.put(
+                    ty + side * round(3 - 6 * cx.p),
+                    round(x + (tx - x) * cx.p),
+                    "♆≈",
+                    tone(DRAGON, phase),
+                )
+
+
 def draw(st, a, recent, t, team, coords, area, zone, boss, foe=None, game=None):
     """Paint every effect still running at battle time t."""
     from afk_sh import arena
@@ -467,10 +514,16 @@ def draw(st, a, recent, t, team, coords, area, zone, boss, foe=None, game=None):
             continue
         ctx = Ctx(st, age / DURATION, coords[event.actor], targets or allies, allies, area, n + 1)
         signature = None
+        awakened = False
         if game and event.skill and 0 <= event.actor < 3:
-            from afk_sh import engine, events
+            from afk_sh import engine, events, forms
 
             h = team[event.actor].hero
+            awakened = (
+                h < len(forms.NAMES)
+                and forms.current(game, h) == 4
+                and event.skill == forms.signature(h)
+            )
             skin = engine.appearance(game, h)
             if skin is not None and events.SKINS[skin]["rarity"] == 2:
                 signature = [GOLD, ICE, ARCANE, HOLY, BLOOD, SHADOW, FIRE, NATURE, BOLT, DRAGON][h]
@@ -478,6 +531,8 @@ def draw(st, a, recent, t, team, coords, area, zone, boss, foe=None, game=None):
             if signature and "palette" in params:
                 params = dict(params, palette=signature)
             P[name](ctx, **params)
+        if awakened:
+            divine(ctx, h)
         if signature:
             burst(ctx, ring="♛✦·" if h % 2 == 0 else "◇✧·", palette=signature, size=3, start=0)
         for j, amount, mark in event.hits:

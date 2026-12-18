@@ -11,5 +11,8 @@ dist/
 party*.json
 backup-*.json
 before-rebirth-*.json
-/docs/play/
+/docs/play/*
+!/docs/play/world.js
+!/docs/play/chibi.js
+!/docs/play/pixel-hud.js
 /output/playwright/

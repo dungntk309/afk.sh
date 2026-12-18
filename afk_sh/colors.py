@@ -67,7 +67,9 @@ ESC = "\033["
 RESET = ESC + "0m"
 
 
-def fg(n, bold=False):
+def fg(n, bold=False, background=None):
+    if background is not None:
+        return f"{ESC}38;5;{n};48;5;{background}m"
     return f"{ESC}{'1;' if bold else ''}38;5;{n}m"
 
 
@@ -85,6 +87,8 @@ def paint(text, colors):
     current = None
     for c, k in zip(text, colors + [None] * (len(text) - len(colors))):
         if k != current:
+            if isinstance(current, tuple) and len(current) == 3 and k is not None:
+                out.append(ESC + "49m")
             out.append(
                 RESET
                 if k is None

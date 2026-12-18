@@ -59,6 +59,7 @@ def parse(argv):
         sub.add_parser(name)
     gallery = sub.add_parser("gallery", help="In mọi boss, skin và thú có màu")
     gallery.add_argument("--html", metavar="FILE", help="Ghi ra trang HTML có màu")
+    sub.add_parser("dots", help="Diễn chiêu từ battle-dots.html trong Ghostty hoặc Kitty")
     sub.add_parser("equip").add_argument("--best", action="store_true", required=True)
     sub.add_parser("open").add_argument("count", nargs="?", default="10")
     u = sub.add_parser("upgrade")
@@ -143,6 +144,10 @@ def main(argv=None):
         from afk_sh import shared
 
         return shared.play(args)
+    if cmd == "dots":
+        from afk_sh import dots
+
+        return dots.demo()
     if cmd == "reset":
         with lock():
             if (e.HOME / ".cloud").exists():

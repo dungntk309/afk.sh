@@ -131,6 +131,7 @@ def view(g, page, h, idx, start):
             "pin",
             "record",
             "count",
+            "waves",
         )
     }
     v.update(
@@ -226,6 +227,8 @@ def run(save, request):
             dict(
                 battle(fight),
                 zone=zone,
+                stage=stage,
+                zoneName=e.ZONE[zone],
                 boss=boss,
                 label=name,
                 monster=special.get(key[0], zone) if key else zone,

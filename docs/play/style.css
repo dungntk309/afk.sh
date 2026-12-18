@@ -107,7 +107,7 @@ strong span,
   isolation: isolate;
   background: #080f32;
   overflow: hidden;
-  padding-top: 74px;
+  padding-top: 48px;
 }
 #scene:before {
   content: '';
@@ -144,13 +144,12 @@ h1 {
   image-rendering: pixelated;
   width: 100%;
   display: block;
-  margin-top: -29px;
-  mask-image: linear-gradient(transparent, #000 22%);
+  aspect-ratio: 1440 / 696;
   touch-action: manipulation;
 }
 #expand {
   position: absolute;
-  top: 10px;
+  top: 0;
   right: 10px;
   z-index: 2;
   font-size: 23px;
@@ -386,9 +385,6 @@ dialog button {
   display: none;
 }
 @media (max-height: 750px) {
-  #scene {
-    padding-top: 22px;
-  }
   header {
     height: 48px;
   }
@@ -442,4 +438,31 @@ select {
 }
 .zoom #battle {
   margin-bottom: 0;
+}
+#art-controls {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  right: 52px;
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+}
+#art-controls select {
+  font-size: 12px;
+  min-width: 0;
+  flex: 1;
+  height: 38px;
+  padding: 0 5px;
+  background: #10162d;
+  color: #d1def5;
+}
+.zoom #art-controls {
+  right: 55px;
+  max-width: 410px;
+}
+@media (max-height: 470px) {
+  .zoom #art-controls {
+    display: none;
+  }
 }

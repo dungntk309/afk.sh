@@ -57,7 +57,9 @@ def boss_block(zone, t=T):
 
 
 def portrait(h, skin, rarity, name, tint, sub="", t=T):
-    rows = showcase.hero(h, skin, t, rarity)
+    from afk_sh import pixel
+
+    rows = pixel.rows({}, h, 0, skin, t)
     return [*rows, label(name, showcase.W, tint), label(sub, showcase.W, c.DIM)]
 
 
@@ -78,8 +80,9 @@ def skill_panel(h, sid, p):
     skill = kits.skill(h, sid)
     st = bigscene.Stage(PANEL)
     hero = config.heroes[h]
-    for y, row in enumerate(hero["sprite"]):
-        st.put(3 + y, 1, row, (c.HERO[h], True))
+    from afk_sh import pixel
+
+    st.blit(0, 0, pixel.rows({}, h, 0, None, p, (16, 16), 3 if 0.25 <= p <= 0.6 else 0))
     beast = config.monsters[0]
     count = {"one": 1, "two": 2}.get(skill["target"], 3)
     spots = [(24, 5), (30, 5), (36, 5)][:count]
@@ -90,7 +93,9 @@ def skill_panel(h, sid, p):
     for name, params in vfx.SKILLS[skill["name"]]:
         vfx.P[name](ctx, **params)
     rows = [(str(line), list(line.colors)) for line in st.lines()[: vfx.GROUND + 2]]
-    rows = [(text.ljust(PANEL + 1), tints + [None] * (PANEL + 1 - len(tints))) for text, tints in rows]
+    rows = [
+        (text.ljust(PANEL + 1), tints + [None] * (PANEL + 1 - len(tints))) for text, tints in rows
+    ]
     return [*rows, label(f"{hero['name']} · {skill['name']}", PANEL + 1, (c.HERO[h], True))]
 
 
@@ -120,7 +125,11 @@ def render(width=None, t=T):
         rows = foes.big(key, t)
         tint = (foe["tint"], True)
         blocks.append(
-            [*rows, label(foe["name"], foes.WIDTH + 2, tint), label(where[key], foes.WIDTH + 2, c.DIM)]
+            [
+                *rows,
+                label(foe["name"], foes.WIDTH + 2, tint),
+                label(where[key], foes.WIDTH + 2, c.DIM),
+            ]
         )
     for group in chunks(blocks, max(1, width // (foes.WIDTH + 6))):
         out += row_of(group, 4) + [""]
@@ -133,6 +142,18 @@ def render(width=None, t=T):
         text = f"  ải x{(k + 1) % 10}  {crown}  {title:<12} {e.boss_trait(k + 1)}"
         out.append(paint(text, [None] * 9 + [(tint, True)] * (len(text) - 9)))
     out.append("")
+    from afk_sh import forms, pixel
+
+    out.append(heading("HÌNH THÁI · Hóa Thần khi trùng sinh lần đầu"))
+    for h, names in enumerate(forms.NAMES):
+        blocks = []
+        for n, name in enumerate(names):
+            title = e.HERO[h] + (" · Gốc" if not n else f" · Lv{forms.LEVELS[n]}")
+            blocks.append(
+                [*pixel.rows({}, h, n, None, t), label(title, 24, c.KEY), label(name, 24, c.TITLE)]
+            )
+        for group in chunks(blocks, max(1, width // 26)):
+            out += row_of(group) + [""]
     out.append(heading("SKIN TƯỚNG · mặc định và mọi skin"))
     skins = config.cosmetics["skins"]
     names = ["Thường", "Hiếm", "Siêu hiếm"]
@@ -153,7 +174,9 @@ def render(width=None, t=T):
     for group in chunks(panels, max(1, width // (PANEL + 3))):
         out += row_of(group, 2) + [""]
     out.append(heading("THÚ ĐỒNG HÀNH · thường và tiến hóa (Lv10)"))
-    blocks = [b for k in range(len(e.PETS)) for b in (pet_block(k, False, t), pet_block(k, True, t))]
+    blocks = [
+        b for k in range(len(e.PETS)) for b in (pet_block(k, False, t), pet_block(k, True, t))
+    ]
     for group in chunks(blocks, per):
         out += row_of(group) + [""]
     return out
@@ -177,6 +200,26 @@ def xterm(n):
     return f"{v:02x}" * 3
 
 
+def ansi_style(sequence, colour, bg):
+    """Decode the SGR sequences emitted by colors.paint, including paired half blocks."""
+    codes = iter(sequence.split(";"))
+    bold = False
+    for code in codes:
+        if code in ("0", ""):
+            colour, bg, bold = None, None, False
+        elif code == "1":
+            bold = True
+        elif code == "49":
+            bg = None
+        elif code in ("38", "48") and next(codes, None) == "5":
+            tint = xterm(int(next(codes)))
+            if code == "38":
+                colour = tint
+            else:
+                bg = tint
+    return colour, bold, bg
+
+
 def to_html(lines):
     """ANSI lines → the inner HTML of one <pre>."""
     import html as escape
@@ -184,20 +227,16 @@ def to_html(lines):
 
     out = []
     for line in lines:
-        parts, colour, bold = [], None, False
+        parts, colour, bold, bg = [], None, False, None
         for chunk in re.split(r"(\x1b\[[0-9;]*m)", line):
             if chunk.startswith("\x1b["):
-                codes = chunk[2:-1].split(";")
-                if codes == ["0"] or codes == [""]:
-                    colour, bold = None, False
-                else:
-                    bold = "1" in codes[:1]
-                    if "38" in codes:
-                        colour = xterm(int(codes[codes.index("38") + 2]))
+                colour, bold, bg = ansi_style(chunk[2:-1], colour, bg)
                 continue
             if not chunk:
                 continue
             style = (f"color:#{colour};" if colour else "") + ("font-weight:bold;" if bold else "")
+            if bg:
+                style += f"background-color:#{bg};"
             text = escape.escape(chunk)
             parts.append(f'<span style="{style}">{text}</span>' if style else text)
         out.append("".join(parts))
