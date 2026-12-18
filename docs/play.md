@@ -1,3 +1,7 @@
+---
+permalink: /playing.html
+---
+
 # Playing AFK.sh
 
 The three heroes share a formation. HP, mana, cooldowns, attacks and status effects are separate. Bram draws attacks and Iris specializes in bosses. Sora hits packs. Elin heals. Start with Bram and Iris. Claim quest rewards to unlock Sora, Elin, Kael, Nox, Runa and Mira. Lyra and Vex come from the wheel. Character changes take effect on the next fight. An automatic challenge follows five clears until the party loses. It then farms a stage selected by the objective in F.
