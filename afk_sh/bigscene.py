@@ -365,6 +365,14 @@ def scene(g, a, f, recent, w, speed=1, now=None, height=32):
     zone = (g["stage"] - 1) // 10
     large = height >= 44 and w >= 160 and not g.get("_classic")
     extra = 12 if large else 0
+    if g.get("_hd"):
+        from afk_sh import dots
+
+        result = [c.Painted(" ") for _ in range(ROWS + extra)]
+        result[0].dots_state = dots.snapshot(g, a, f, recent)
+        for row in result:
+            row.dots_area = True
+        return result
     width = min(w - 2, 178 if large else 150)
     st = Stage(width, extra)
     quality = g.get("effects", "normal")
@@ -607,11 +615,4 @@ def scene(g, a, f, recent, w, speed=1, now=None, height=32):
             text,
             color,
         )
-    result = st.lines()
-    if g.get("_hd"):
-        from afk_sh import dots
-
-        result[0].dots_state = dots.snapshot(g, a, f, recent)
-        for row in result:
-            row.dots_area = True
-    return result
+    return st.lines()

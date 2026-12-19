@@ -168,7 +168,21 @@ def books_for(sid, lv):
     return 0 if sid[0] == "p" or lv == 0 else lv // 2 + 1
 
 
+def _dispatch(name, reference, g, *args):
+    from afk_sh import arena
+
+    if arena.BACKEND == "python":
+        return reference(g, *args)
+    from afk_sh import native
+
+    return native.dispatch(name, reference, g, *args)
+
+
 def learn(g, h, sid):
+    return _dispatch("learn", reference_learn, g, h, sid)
+
+
+def reference_learn(g, h, sid):
     s = skill(h, sid)
     lv = level(g, h, sid)
     if g["level"][h] < s["unlock"]:
@@ -185,12 +199,16 @@ def learn(g, h, sid):
     g["books"] = g.get("books", 0) - books
     state(g, h)["lv"][sid] = lv + 1
     if lv == 0:
-        place(g, h, sid, quiet=True)
+        reference_place(g, h, sid, quiet=True)
     return f"{s['name']} Lv{lv + 1}" + (f" • -{books} sách" if books else "")
 
 
 def place(g, h, sid, quiet=False):
     """Equip or unequip a learned skill."""
+    return _dispatch("place", reference_place, g, h, sid, bool(quiet))
+
+
+def reference_place(g, h, sid, quiet=False):
     st = state(g, h)
     group = "act" if sid[0] == "a" else "pas"
     room = slots(g, h)[0 if group == "act" else 1]
@@ -211,6 +229,10 @@ def place(g, h, sid, quiet=False):
 
 
 def choose(g, h, sid, tier, option):
+    return _dispatch("choose", reference_choose, g, h, sid, tier, option)
+
+
+def reference_choose(g, h, sid, tier, option):
     s = skill(h, sid)
     if sid[0] != "a" or not 0 <= tier < len(TIERS):
         return ""
@@ -235,6 +257,10 @@ def choose(g, h, sid, tier, option):
 
 
 def reset(g, h):
+    return _dispatch("reset_kit", reference_reset, g, h)
+
+
+def reference_reset(g, h):
     if g["dust"] < RESET:
         return f"Cần {RESET} bụi"
     g["dust"] -= RESET
@@ -244,6 +270,18 @@ def reset(g, h):
 
 def auto(g, h):
     """Spend free points for idle players: fill empty slots, then level what is worn."""
+    from afk_sh import arena
+
+    if not g.get("kit_auto", True):
+        return 0
+    if arena.BACKEND in ("rust", "verify"):
+        from afk_sh import native
+
+        return native.auto(g, h, state(g, h))
+    return reference_auto(g, h)
+
+
+def reference_auto(g, h):
     if not g.get("kit_auto", True):
         return 0
     st = state(g, h)
@@ -256,15 +294,15 @@ def auto(g, h):
             if sid in st[group] or g["level"][h] < skill(h, sid)["unlock"] or free(g, h) <= 0:
                 continue
             if not level(g, h, sid):
-                learn(g, h, sid)
+                reference_learn(g, h, sid)
                 n += 1
-            place(g, h, sid, quiet=True)
+            reference_place(g, h, sid, quiet=True)
     while free(g, h) > 0:
         worn = [x for x in st["act"] + st["pas"] if level(g, h, x) < cap(x, g, h)]
         worn = [x for x in worn if g.get("books", 0) >= books_for(x, level(g, h, x))]
         if not worn:
             break
-        learn(g, h, min(worn, key=lambda x: (level(g, h, x) / cap(x, g, h), x)))
+        reference_learn(g, h, min(worn, key=lambda x: (level(g, h, x) / cap(x, g, h), x)))
         n += 1
     return n
 

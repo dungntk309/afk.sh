@@ -1,7 +1,10 @@
 """Immutable combat timelines, replayed identically online and offline."""
 
 import math
+import os
+import sys
 from functools import lru_cache
+from pathlib import Path
 from random import Random
 from typing import NamedTuple
 
@@ -54,6 +57,7 @@ class Frame(NamedTuple):
     skill: str
     phase: int
     effects: tuple = ()
+    triggers: tuple = ()  # (kind, owner slot, affected slot), render only
 
 
 ELEMENTS = ["—", "Lửa", "Băng", "Sét"]
@@ -119,8 +123,38 @@ def kit(u):
     return config.heroes[u.hero]["kit"]
 
 
+# Prefer a bundled library, then a source build.
+_CORE = Path(__file__).resolve().parents[1] / "core"
+CORE_LIB = _CORE / "target/release" / {
+    "darwin": "libafk_core.dylib",
+    "win32": "afk_core.dll",
+}.get(sys.platform, "libafk_core.so")
+_BUNDLED = Path(__file__).resolve().parent / "bin" / CORE_LIB.name
+if _BUNDLED.is_file():
+    CORE_LIB = _BUNDLED
+BACKEND = os.getenv("AFK_CORE") or (
+    "rust" if CORE_LIB.is_file() and (CORE_LIB == _BUNDLED or (_CORE / "Cargo.toml").is_file()) else "python"
+)
+
+
 @lru_cache(1024)
 def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", daily_tier=0):
+    args = (team, stage, boss, variant)
+    options = dict(tower=tower, start_hp=start_hp, rule=rule, daily_tier=daily_tier)
+    if BACKEND in ("rust", "verify"):
+        from afk_sh import native
+
+        result = native.fight(*args, **options)
+        if BACKEND == "verify":
+            expected = reference_fight(*args, **options)
+            if result != expected:
+                keys = [k for k in expected if result.get(k) != expected[k]]
+                raise AssertionError(f"afk-core mismatch at stage {stage}, variant {variant}: {keys}")
+        return result
+    return reference_fight(*args, **options)
+
+
+def reference_fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", daily_tier=0):
     rng = Random(stage * 337 + variant)
     scale = 1.071 ** (min(stage, 100) - 1) * (1 + max(0, stage - 100) * 0.12) ** 2
     scale *= hardness(stage)
@@ -158,7 +192,7 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
     phase = 1
     spec = [dict(u.spec) for u in team]
 
-    def frame(t, actor=-1, hits=(), skill=""):
+    def frame(t, actor=-1, hits=(), skill="", triggers=()):
         return Frame(
             t,
             tuple(health),
@@ -169,6 +203,7 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
             skill,
             phase,
             tuple(ice),
+            tuple(triggers),
         )
 
     ice = [0] * count
@@ -229,6 +264,7 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                     phase = 2
                 frames.append(frame(tick / 10, i, [(j + 3, -dmg, "")], tag))
             continue
+        triggers = []
         source = clock.index(tick)
         hits = []
         skill = ""
@@ -236,6 +272,8 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
             u = team[source]
             h = kit(u)
             mine = spec[source]
+            if trait == 8 and u.resist:
+                triggers.append(("resist", source, source))
             slow = 1 + 0.15 * (1 - u.resist / 100) if trait == 8 else 1
             clock[source] += max(3, round(10 / u.speed * slow))
             attacks[source] += 1
@@ -320,6 +358,8 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                 targets = living[:2] if h == 2 else living[:1]
                 if mine.get("double") and rng.randrange(100) < mine["double"]:
                     targets = targets + living[:1]
+                    if u.hero == 1:
+                        triggers.append(("iris-double", source, source))
             if u.echo and attacks[source] % 4 == 0 and living:
                 targets = targets + [living[0]]
                 skill += " ✦"
@@ -343,12 +383,18 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                     if pair == 3:
                         amount *= 1.35
                         skill = "Sốc nhiệt"
+                        if u.hero == 1:
+                            triggers.append(("iris-thermal", source, j + 3))
                     elif pair == 4:
                         gap = max(0, gap - 20)
                         skill = "Phá giáp"
+                        if u.hero == 1:
+                            triggers.append(("iris-break", source, j + 3))
                     else:
                         clock[j + 3] += 4
                         skill = "Tê cóng"
+                        if u.hero == 1:
+                            triggers.append(("iris-chill", source, j + 3))
                     aura[j] = (0, 0)
                 elif element:
                     aura[j] = (element, tick + 20)
@@ -373,11 +419,15 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                     amount *= 2.5
                     ice[j] = 0
                     skill = "Vỡ băng"
+                    if u.hero == 1:
+                        triggers.append(("iris-shatter", source, j + 3))
                 low = mobs[j] * 100 <= frames[0].mobs[j] * 35
                 if h == 4 and low:
                     amount *= 2
                 if mine.get("execute") and mobs[j] * 100 <= frames[0].mobs[j] * 30:
                     amount *= 1 + mine["execute"] / 100
+                    if u.hero == 1:
+                        triggers.append(("iris-execute", source, j + 3))
                 if h == 6:
                     amount *= 2 - health[source] / u.hp
                 missing = 1 - health[source] / u.hp
@@ -389,11 +439,20 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                         amount *= 1 + fx["lowhp"] * missing
                     if fx.get("execute") and mobs[j] * 100 <= frames[0].mobs[j] * fx["execute"]:
                         amount *= 2
+                        if u.hero == 1:
+                            triggers.append(("iris-fatal", source, j + 3))
+                    turn_before = clock[j + 3]
                     if fx.get("stun"):
                         stall(j, fx["stun"])
                     if fx.get("freeze"):
                         stall(j, fx["freeze"] / 2)
                         ice[j] = tick + round(fx["freeze"])
+                    if u.hero == 1 and (fx.get("stun") or fx.get("freeze")):
+                        # Keep the actual delay after the boss cap, even when zero.
+                        delay = clock[j + 3] - turn_before
+                        if boss:
+                            triggers.append(("iris-resist", source, j + 3))
+                        triggers.extend(("iris-delay", source, j + 3) for _ in range(min(delay, 32)))
                     if fx.get("mark"):
                         marked[j] = tick + 30
                         mark_amount[j] = max(mark_amount[j], fx["mark"])
@@ -418,8 +477,13 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                 if not mobs[j]:
                     clock[3 + j] = 999
                     if mine.get("onkill"):
+                        before = health[source]
                         heal(source, round(u.hp * mine["onkill"] / 100))
+                        if health[source] > before:
+                            triggers.append(("onkill", source, source))
                 if (trait == 1 or champion == 1 and j == 0) and health[source] > 1:
+                    if u.resist:
+                        triggers.append(("resist", source, source))
                     thorn = min(
                         health[source] - 1, max(1, round(dmg * 0.08 * (1 - u.resist / 100)))
                     )
@@ -506,12 +570,15 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                     base *= 0.6
                 if guard_aura and spec[i].get("guardian", 0) < guard_aura:
                     base *= 1 - min(40, guard_aura) / 100
+                    triggers.extend(("guardian", k, i) for k in active if k != i and spec[k].get("guardian"))
                 if u.ward and health[i] * 2 < u.hp:
                     base *= 0.65
                 if u.block and rng.randrange(100) < u.block:
+                    triggers.append(("block", i, i))
                     base *= 0.5
                 dmg = max(1, round(base * (1 - u.guard / 100)))
                 if dmg >= health[i] and undying[i]:
+                    triggers.append(("undying", i, i))
                     undying[i] = False
                     dmg = health[i] - 1
                     heal_back = round(u.hp * min(60, spec[i]["undying"]) / 100)
@@ -527,6 +594,7 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                 if not health[i]:
                     clock[i] = 999
                 if spec[i].get("thorns") and mobs[source - 3]:
+                    triggers.append(("thorns", i, source))
                     j = source - 3
                     back = min(mobs[j], max(1, round(dmg * spec[i]["thorns"] / 100)))
                     mobs[j] -= back
@@ -541,6 +609,8 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
             if trait == 3:
                 skill = skill or "Thiêu đốt"
                 for i in [k for k, hp in enumerate(health) if hp]:
+                    if team[i].resist:
+                        triggers.append(("resist", i, i))
                     burn = min(
                         health[i], max(1, round(team[i].hp * 0.03 * (1 - team[i].resist / 100)))
                     )
@@ -557,7 +627,7 @@ def fight(team, stage, boss, variant, *, tower=False, start_hp=(), rule="", dail
                 health[i] += amount
                 hits.append((i, amount, "♥"))
                 pet_ready = False
-        frames.append(frame(tick / 10, source, hits, skill))
+        frames.append(frame(tick / 10, source, hits, skill, triggers))
     lost_guard = (
         tower
         and floor % 10 == 0

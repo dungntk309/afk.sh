@@ -54,6 +54,61 @@ class Recovery(unittest.TestCase):
         cloud.marker().write_text(self.a.identity)
         self.g = self.a.start()
 
+    def test_slow_upload_does_not_lock_game_or_undo_later_keys(self):
+        import threading
+
+        async def run():
+            party = shared.Party(False, self.a)
+            started = asyncio.Event()
+            release = threading.Event()
+            loop = asyncio.get_running_loop()
+
+            def delayed(*args):
+                loop.call_soon_threadsafe(started.set)
+                if not release.wait(3):
+                    raise TimeoutError
+                return self.server.rpc(*args)
+
+            with patch.object(self.a, "rpc", delayed):
+                await party.publish(dict(party.game, gold=71), background=True)
+                task = asyncio.create_task(party.upload_pending())
+                try:
+                    await asyncio.wait_for(started.wait(), 1)
+                    self.assertFalse(party.lock.locked())
+                    async with party.lock:
+                        await party.publish(dict(party.game, gold=42), background=True)
+                    self.assertEqual(e.load()["gold"], 42)
+                finally:
+                    release.set()
+                    await task
+            self.assertEqual(party.game["gold"], 42)
+            self.assertEqual(self.a.pending["base"]["gold"], 71)
+            await party.upload_pending()
+            self.assertEqual(cloud.Cloud().load()["gold"], 42)
+            self.assertFalse(self.a.outbox.exists())
+
+        asyncio.run(run())
+
+    def test_background_lost_ack_and_next_key_survive_restart(self):
+        party = shared.Party(False, self.a)
+        asyncio.run(party.publish(dict(party.game, gold=72), background=True))
+        self.server.drop = True
+        asyncio.run(party.upload_pending())
+        self.assertEqual(party.notice, shared.OFFLINE)
+        asyncio.run(party.publish(dict(party.game, gold=51), background=True))
+        self.assertEqual(cloud.Cloud().start()["gold"], 51)
+        self.assertEqual(self.server.rev, 3)
+
+    def test_background_conflict_preserves_local_action(self):
+        party = shared.Party(False, self.a)
+        b = cloud.Cloud()
+        b.write(dict(b.load(), gold=22))
+        asyncio.run(party.publish(dict(party.game, gold=33), background=True))
+        asyncio.run(party.upload_pending())
+        self.assertEqual(party.game["gold"], 22)
+        (backup,) = e.HOME.glob("party-conflict-*.json")
+        self.assertEqual(json.loads(backup.read_text())["gold"], 33)
+
     def test_offline_last_close_and_resume(self):
         async def run():
             party = shared.Party(False, self.a)

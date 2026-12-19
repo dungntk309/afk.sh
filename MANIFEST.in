@@ -6,6 +6,25 @@ recursive-include tests *.py
 
 include docs/battle-dots.html tools/micro.html afk_sh/dots.cjs afk_sh/arena-art.js afk_sh/bram-hd.js afk_sh/data/bram-hd.png afk_sh/data/bram-vanguard.png
 
+include afk_sh/iris.js afk_sh/iris-data.js
+include afk_sh/bram.js afk_sh/bram-data.js
 include afk_sh/sprites.js afk_sh/cast.js afk_sh/data/cast-*.png
 
 include afk_sh/pixel-hud.js mobile/src/world.js mobile/src/chibi.js
+
+include renderer/Cargo.toml renderer/Cargo.lock
+recursive-include renderer/src *.rs *.js *.json
+include tools/export_hud.cjs tools/export_world.cjs renderer/src/world.bin
+
+include core/Cargo.toml core/Cargo.lock
+recursive-include core/src *.rs
+recursive-include core/examples *.rs
+
+include cli/Cargo.toml cli/Cargo.lock
+recursive-include cli/src *.rs
+include core/data/tables.json cli/data/term.json
+include afk_sh/cloud.sql afk_sh/pair.sql
+include mobile/build.py
+recursive-include mobile/src *.js *.css *.html *.webmanifest *.png *.py
+include tools/export_art.cjs tests/render_frames.json tests/render_frames.sha256
+include mobile/package.json mobile/package-lock.json mobile/*.cjs mobile/serve.py

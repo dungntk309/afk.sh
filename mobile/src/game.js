@@ -3,6 +3,7 @@ const $ = (s) => document.querySelector(s),
 const worker = new Worker('worker.js')
 let link = location.hash.startsWith('#pair=') ? location.hash.slice(6) : ''
 if (link) history.replaceState(null, '', location.pathname)
+let climb, autoClimb = false, climbTimer, restoreScroll
 let deferred,
   playback = [],
   summary = '',
@@ -15,6 +16,8 @@ let page = link ? 'cloud' : 'home',
   v,
   state = {},
   busy = false,
+  refreshing = false,
+  refreshRevision,
   loaded = false,
   trial,
   clock = 0,
@@ -81,6 +84,8 @@ function modal(label, text, fn) {
 function send(cmd, j = 0, sub = 0) {
   if (busy) return
   busy = true
+  refreshing = !cmd
+  refreshRevision = state.revision
   worker.postMessage({
     revision: state.revision,
     page,
@@ -94,8 +99,24 @@ function send(cmd, j = 0, sub = 0) {
     link: cmd === 'pair' ? link : '',
   })
 }
+function stopClimb() {
+  clearTimeout(climbTimer)
+  autoClimb = false
+  climb = null
+}
+function nextFloor() {
+  if (!climb || trial || busy || document.hidden || $('dialog').open) {
+    autoClimb = false
+    return
+  }
+  const { page: target, j, sub } = climb
+  climb = null
+  page = target
+  send('continue', j, sub)
+}
 function go(next, id = -1, remember = true) {
-  if (remember && page !== next) stack.push({ page, idx, start, hero })
+  stopClimb()
+  if (remember && page !== next) stack.push({ page, idx, start, hero, scroll: $('article').scrollTop })
   if (!remember || next === 'home') stack = []
   page = next
   idx = id
@@ -107,6 +128,7 @@ function back() {
   const prev = stack.pop()
   if (!prev) return go('home')
   ;({ page, idx, start, hero } = prev)
+  restoreScroll = prev.scroll
   $('article').scrollTop = 0
   send()
 }
@@ -241,12 +263,19 @@ function panel() {
   const [label, opts, info] = v.panel
   let html =
     (['skill', 'wardrobe', 'shop', 'trip', 'orders'].includes(page) ? choose : '') + title(label)
+  if (page === 'trip' && v.runner) {
+    if (v.runner[1] !== null) html = title(label)
+    html += '<canvas id="trail" width="128" height="40" style="width:100%;image-rendering:pixelated"></canvas>'
+  }
+  if (['stars', 'ascend'].includes(page) && v.omni) html += btn(v.omni, 'omni', 'gold') + desc('Chỉ bù phần thiếu khi đột phá hoặc trùng sinh.')
   if (page === 'dungeon')
     html += row(btn('Hầm Rune', 'dungeon 0'), btn('Đền Huy hiệu', 'dungeon 1'))
+  if (page === 'tower' || (page === 'dungeon' && v.canClimb))
+    html += btn('Tự đánh liên tiếp' + (page === 'dungeon' ? ' · dùng vé' : ' · thế đầu tiên'), 'climb', 'gold')
   if (page === 'skill' && v.detail) {
     return (
       html +
-      desc(v.detail.slice(0, 3).join('\n')) +
+      desc(v.detail.join('\n').replaceAll('Enter', 'Nâng cấp').replaceAll('• L để', '• Chạm Lắp / tháo để').replace('Bấm 1–4 để xem. ', '')) +
       row(btn('Học / nâng', 'act ' + idx, 'gold'), btn('Lắp / tháo', 'place')) +
       v.mods
         .map(
@@ -262,7 +291,9 @@ function panel() {
     const skin = page === 'wardrobe'
     return (
       html +
-      (skin ? '<canvas id="look" width="92" height="96"></canvas>' : '<pre id="pet"></pre>') +
+      (skin
+        ? '<canvas id="look" width="92" height="96"></canvas>'
+        : '<canvas id="pet" width="96" height="96"></canvas>') +
       (idx >= 0
         ? row(
             btn(skin ? 'Mặc cả bộ' : 'Chọn / nâng', 'act ' + idx, 'gold'),
@@ -275,11 +306,15 @@ function panel() {
   }
   const clean = (t) => t.replaceAll('Enter', 'Chạm').replaceAll('← →', '‹ ›').replaceAll('  ', ' ')
   if (!['pets', 'wardrobe', 'skill'].includes(page))
-    html += desc(info.filter(Boolean).map(clean).join('\n'))
+    html += desc(info.filter(Boolean).map((t) => '• ' + clean(t)).join('\n'))
   return (
     html +
     opts
       .map((text, i) => {
+        if (page === 'stars' && i < v.canStar.length)
+          return btn(text, 'act ' + i, 'list', !v.canStar[i])
+        if (page === 'dungeon' && i === v.cursor && v.canClimb)
+          return btn('Đi tiếp · ' + clean(text), 'act ' + i, 'list lit')
         if (page === 'skill' && i > v.skills)
           return btn('Hoàn điểm · ' + v.refund + ' bụi', 'refund')
         if (['album', 'codex', 'report'].includes(page)) return desc(text)
@@ -288,15 +323,14 @@ function panel() {
       .join('')
   )
 }
-function ink(n) {
-  if (Array.isArray(n)) n = n[0]
-  if (n >= 232) return 'hsl(0 0% ' + (8 + (n - 232) * 10) / 2.55 + '%)'
-  if (n < 16) return '#ddd'
-  const channel = (i) => [0, 95, 135, 175, 215, 255][Math.floor((n - 16) / i) % 6]
-  return 'rgb(' + [36, 6, 1].map(channel).join(',') + ')'
-}
 function render() {
-  if (loaded) for (const h of v.heroes) pixelCast.dress(h.id, h.palette)
+  if (loaded) {
+    Chibi.equip(
+      v.heroes.map((h) => h.id),
+      v.heroes,
+    )
+    for (const h of v.heroes) pixelCast.dress(h.id, h.palette)
+  }
   $('#home').inert = page !== 'home'
   const active = stack[0]?.page || page
   $('nav').innerHTML = tabs
@@ -319,6 +353,11 @@ function render() {
     : 'ẢI ' + v.stage + ' / 100  ·  ' + (v.boss ? 'BOSS ' : '') + v.foe.toUpperCase()
   $('#fight').innerHTML = trial
     ? btn('Tốc độ ×' + replaySpeed, 'speed') + btn('Kết thúc', 'skip')
+      + (autoClimb ? btn('Dừng tự đánh', 'stopClimb') : '')
+    : climb
+      ? btn('Đi tiếp · ' + climb.floor, 'nextFloor', 'gold') +
+        btn(autoClimb ? 'Dừng tự đánh' : 'Tự đánh', 'toggleClimb') +
+        btn('Về', 'go ' + climb.page)
     : btn(v.pin ? 'Ải ' + v.pin : 'Chọn ải', 'go stage') +
       btn('Auto ' + (v.auto ? '●' : '○'), 'auto', v.auto ? 'lit' : '') +
       btn('Boss · ' + v.keys + ' chìa', 'boss', 'gold')
@@ -335,7 +374,7 @@ function render() {
       }),
     ) +
     `<div class="reward"><div><b>▣ Rương AFK · ${v.pending}</b><br><small>${new Date(v.seconds * 1000).toISOString().slice(11, 19)} · ${v.boxes} trong kho</small></div>${v.pending ? btn('Nhận ngay', 'claim', 'gold') : btn('Mở kho', 'tab bag', 'gold')}</div>` +
-    btn('Nhiệm vụ mở tướng   ›', 'go quest', 'between')
+    btn('Thành tựu mở tướng   ›', 'go quest', 'between') + btn('Nhiệm vụ ngày   ›', 'go tasks', 'between') + btn('Nhiệm vụ tuần   ›', 'go weekly', 'between')
   if (loaded)
     all('.hero canvas').forEach((canvas) => {
       const h = Number(canvas.parentElement.dataset.do.split(' ')[1])
@@ -355,17 +394,16 @@ function render() {
       $('#content').dataset.last = html
       if ($('#pair')) $('#pair').value = link
     }
+    if (restoreScroll != null) {
+      $('article').scrollTop = restoreScroll
+      restoreScroll = null
+    }
     if ($('#look') && v.preview) {
       const pen = $('#look').getContext('2d')
       pen.clearRect(0, 0, 92, 96)
-      v.preview.forEach((line, y) =>
-        line.forEach((n, x) => {
-          if (n !== null) {
-            pen.fillStyle = ink(n)
-            pen.fillRect(x, y, 1, 1)
-          }
-        }),
-      )
+      const { hero, skin, palette } = v.preview
+      pen.imageSmoothingEnabled = false
+      pen.drawImage(Chibi.hero(hero, 0, 0, palette?.map(pixelCast.ramp), skin), -2, 0, 96, 96)
     }
   }
 }
@@ -374,7 +412,9 @@ document.addEventListener('click', (e) => {
   const button = e.target.closest('button')
   if (!button) return
   if (busy) {
-    if (/^(go |tab |back|ok|cancel|hero |shift |skill |item )/.test(button.dataset.do))
+    // A periodic redraw can overlap a tap. Never queue a second purchase behind a command.
+    if ((refreshing && button.dataset.do === 'up') ||
+        /^(go |tab |back|ok|cancel|hero |shift |skill |item )/.test(button.dataset.do))
       deferred = button.dataset.do
     return
   }
@@ -384,6 +424,17 @@ document.addEventListener('click', (e) => {
     $('dialog').close()
     if (cmd === 'ok') accept?.()
     return
+  }
+  if (cmd === 'climb') {
+    autoClimb = true
+    return send('act', page === 'dungeon' ? v.cursor : 0)
+  }
+  if (cmd === 'nextFloor') return nextFloor()
+  if (cmd === 'toggleClimb' || cmd === 'stopClimb') {
+    clearTimeout(climbTimer)
+    autoClimb = !autoClimb
+    if (autoClimb) return nextFloor()
+    return render()
   }
   if (cmd === 'speed') {
     const now = performance.now(),
@@ -448,8 +499,9 @@ document.addEventListener('click', (e) => {
   }
   if (cmd === 'equip') {
     page = 'bag'
-    stack.pop()
-    start = 0
+    const prev = stack.pop()
+    start = prev?.start || 0
+    restoreScroll = prev?.scroll
   }
   send(cmd, j, Number(b))
 })
@@ -466,13 +518,17 @@ $('#battle').onclick = () => {
   tap = t
 }
 function fail(text) {
+  deferred = null
   busy = false
   if ($('#boot')) $('#boot p').textContent = text
   else modal('Không thể thực hiện', text)
 }
 worker.onerror = (e) => fail(e.message)
 worker.onmessage = ({ data: r }) => {
-  if (r.error) return fail(r.error)
+  if (r.error) {
+    stopClimb()
+    return fail(r.error)
+  }
   if (r.download) {
     busy = false
     const a = document.createElement('a')
@@ -486,11 +542,15 @@ worker.onmessage = ({ data: r }) => {
   $('#cloud').textContent = r.status
   if (!r.view) {
     if (r.cancelled) {
+      deferred = null
       busy = false
       toast('Save đã thay đổi. Hãy kiểm tra lại trước khi thao tác.')
     }
     if (r.refresh && !busy) {
       if (r.replaced) {
+        stopClimb()
+        trial = null
+        playback = []
         $('dialog').close()
         deferred = null
         page = 'home'
@@ -504,10 +564,14 @@ worker.onmessage = ({ data: r }) => {
   busy = false
   v = r.view
   idx = v.idx
+  if (page === 'bag') start = v.start ?? 0
   clock = performance.now()
   if (r.linked) link = ''
   if (!v.heroes.some((h) => h.id === hero)) hero = v.heroes[0].id
+  if (page !== 'home' && !v.replays.length) stopClimb()
   if (v.replays.length) {
+    climb = v.climb
+    if (!climb) autoClimb = false
     playback = v.replays.slice()
     summary = r.msg
     r.msg = ''
@@ -526,7 +590,8 @@ worker.onmessage = ({ data: r }) => {
     if (r.msg.includes('\n') || r.msg.length > 100) modal('Kết quả', r.msg)
     else toast(r.msg)
   }
-  const pending = deferred
+  // Do not apply a queued upgrade to a different revision after cloud sync.
+  const pending = deferred === 'up' && refreshRevision !== r.revision ? null : deferred
   deferred = null
   if (pending)
     Array.from(all('[data-do]'))
@@ -544,7 +609,8 @@ function finish() {
   else {
     const msg = summary || (trial.win ? 'Luyện tập · Thắng' : 'Luyện tập · Thua')
     trial = null
-    if (msg.length > 80) modal('Kết quả', msg)
+    if (autoClimb && climb) climbTimer = setTimeout(nextFloor, 1200)
+    if (!climb && msg.length > 80) modal('Kết quả', msg)
     else toast(msg)
   }
   render()
@@ -572,10 +638,11 @@ function draw(t, once = false) {
   if (!loaded || !v || t - last < (low ? 120 : 15)) return
   last = t
   if (trial && (t - trial.at) * replaySpeed > trial.duration * 1000 + 700) finish()
+  // A frame timestamp may predate a worker reply or a replay transition.
   const f = trial || v,
-    time = trial
+    time = Math.max(0, trial
       ? ((t - trial.at) * replaySpeed) / 1000
-      : Math.min(v.duration, v.elapsed + (t - clock) / 1000)
+      : Math.min(v.duration, v.elapsed + (t - clock) / 1000))
   const zone = trial ? trial.zone : v.monster,
     boss = f.boss,
     c = field.getContext('2d')
@@ -597,7 +664,7 @@ function draw(t, once = false) {
     [23, 102],
     ...mobs.map((_, i) => (boss ? [236, 102] : [left + i * gap + offset, i % 2 ? 99 : 102])),
   ]
-  const region = creatures.value === 'local' ? theme : -1
+  const region = creatures.value === 'local' && !boss ? theme : -1
   const targets = pos.map(([x, y], i) => {
     const up = i < 3 ? 0 : Chibi.flightHeight(f.monster, t, i, low, region)
     return [x, y - (up * 563) / 1000]
@@ -605,18 +672,43 @@ function draw(t, once = false) {
   BattleWorld.draw(c, theme, t, low, events, time, targets, f.party)
   // Keep the original battle coordinates for motion, bars, projectiles and labels.
   c.setTransform(c.canvas.width / 1520, 0, 0, c.canvas.height / 563, 0, 0)
+  Chibi.follow(c, v.companion, t, low)
+  // Only damage in a later combat event can break Bram's halo.
+  const revivedAt = events.findLastIndex(frame => frame[9]?.some(([tag, owner]) =>
+    tag === 'undying' && f.party[owner] === 0 && frame[1][owner]))
+  let halo = null
+  if (revivedAt >= 0) {
+    const owner = f.party.indexOf(0)
+    const hit = events.find((frame, i) => i > revivedAt &&
+      frame[5].some(([slot, amount]) => slot === owner && amount < 0))
+    halo = {owner, age: (time - events[revivedAt][0]) * 1000, broken: hit ? (time - hit[0]) * 1000 : null}
+  }
   const front = [],
     fx = [],
     s = {
       paintHero: Chibi.actor,
+      iris: (f.iris || []).filter(a => a.at <= time + .45 && a.at > time - 3.25)
+        .map(a => ({...a, age: (time-a.at)*1000})),
+      actorAnchors: [],
       clock: t,
       ranks: [0, 0, 0],
       hp,
       reduced: low,
-      victory: f.win && time >= f.duration - 0.25 ? 250 : -1,
+      victory: f.win && !mobs.some(Boolean) ? (time-f.frames.at(-1)[0])*1000 : -1,
+      triggers: f.frames.flatMap(frame => {
+        const age = (time-frame[0])*1000
+        return age < -400 || age >= 510 ? [] : (frame[9] || [])
+          .filter(([,owner]) => f.party[owner] === 0).map(trigger => [age,...trigger])
+      }),
+      deaths: hp.map((life,i) => {
+        if (life || f.party[i] > 1) return null
+        const death = events.findLast((frame,j) => j && !frame[1][i] && events[j-1][1][i])
+        return death ? (time-death[0])*1000 : null
+      }),
     }
   for (let i = pos.length - 1; i >= 0; i--) {
-    const act = f.frames.findLast((a) => a[4] === i && a[0] < time + 0.45 && a[0] > time - 0.55)
+    const act = f.frames.findLast((a) => a[4] === i && a[0] < time + 0.45 && a[0] > time - 0.55 &&
+      !(f.party[i] === 0 && ['Cháy', 'Độc', 'Chảy máu'].includes(a[6])))
     const hurt = events.findLast((a) => a[5].some((x) => x[0] === i && x[1] < 0))
     const hit = hurt ? (time - hurt[0]) * 1000 : 9999,
       d = act ? (time - act[0]) * 1000 : 999
@@ -634,9 +726,25 @@ function draw(t, once = false) {
       c.fillRect(x * 5 - bar / 2, y * 5 + 18, (bar * mobs[i - 3]) / f.frames[0][2][i - 3], 8)
     } else {
       const h = f.party[i]
-      if (h < 0) continue
-      const target = act?.[5][0]?.[0] ?? 3
-      const a = act ? { age: d, skill: act[6], target, variant: f.variants[i][act[6]] || 0 } : null
+      if (h < 0 || (h <= 1 && !hp[i] && (s.deaths[i] ?? 1500) >= 1500)) continue
+      let target = act?.[5][0]?.[0] ?? 3
+      const a = h === 1 ? s.iris.filter(a => a.actor === i && !a.dot && a.age < 455)
+        .sort((a,b) => Math.abs(a.age)-Math.abs(b.age))[0] : act ? { age: d, skill: act[6], target, variant: f.variants[i][act[6]] || 0 } : null
+      if (h === 1) target = a?.target ?? 3
+      if (h === 0 && a) {
+        const index = f.frames.indexOf(act)
+        const cast = f.bram_casts?.[index]
+        if (cast) [a.skill, a.element] = cast
+        a.variant = f.variants[i][a.skill?.replace(/ ✦$/, '')]
+        if (a.variant == null) a.skill = ''
+        if (a.variant === 5) {
+          const before = f.frames[index - 1]?.[1]
+          if (before) a.revived = act[1].findIndex((life, j) => life && !before[j])
+        }
+        const ids = new Set(act[5].filter(([id, n]) => id >= 3 && n <= 0).map(([id]) => id))
+        if (ids.size) a.target = target = ids.values().next().value
+        a.targets = [...ids].map(id => [targets[id][0], targets[id][1] - (boss ? 28 : 14)])
+      }
       pixelCast.actor(
         c,
         h,
@@ -661,8 +769,17 @@ function draw(t, once = false) {
     }
   }
   front.forEach((fn) => fn())
+  if (!low && f.bramEffects?.length)
+    Bram.enemyFX(c, f.bramEffects, targets.map(([x,y]) => [x,y-(boss?28:14)]), mobs, boss, 5, time * 1000)
   if (!low)
     for (const [h, a, x, y, u, w] of fx) {
+      if (h === 0 && a.skill) {
+        const center = ([cx, cy]) => [cx, cy - (boss ? 28 : 14)]
+        const allies = pos.slice(0, 3).flatMap(([cx, cy], i) =>
+          hp[i] && f.party[i] >= 0 ? [[cx, cy, i === a.revived]] : [])
+        pixelCast.bramFX(c, a, x, y, ...center([u, w]), allies, 5)
+        continue
+      }
       if (a.age > 0 || a.age < -240 || x > u - 40) continue
       const q = 1 + a.age / 240
       c.fillStyle = a.skill ? '#ad95ff' : '#ffe085'
@@ -673,12 +790,22 @@ function draw(t, once = false) {
         a.skill ? 17 : 6,
       )
     }
+  if (!low && s.iris.length)
+    Iris.effects(c, s.iris, s.actorAnchors, targets.map(([x,y])=>[x,y-(boss?28:14)]), mobs, boss, 5, 563/5)
+  if (!low && s.triggers.length)
+    Bram.passive(c, s.triggers, targets.map(([x,y],i)=>s.actorAnchors[i] || [x,y-(i<3?15:boss?28:14)]), 5)
+  if (!low && halo) Bram.halo(c, halo, s.actorAnchors[halo.owner], 5)
   c.font = 'bold 42px system-ui'
   c.textAlign = 'center'
   c.lineWidth = 8
   c.strokeStyle = '#0b1025'
   // Reserve a separate line when rapid hits or skill names share a target.
   const labels = []
+  if (!low && halo && (halo.broken == null || halo.broken < 320)) {
+    const [x, y] = s.actorAnchors[halo.owner] || pos[halo.owner]
+    // Reserve the ring and its outward spray before placing stacked hit labels.
+    labels.push({x: x * 5, y: (y - 32) * 5, half: 90})
+  }
   function label(text, x, y, color) {
     const half = c.measureText(text).width / 2 + 8
     x = Math.max(half, Math.min(1520 - half, x))
@@ -698,7 +825,25 @@ function draw(t, once = false) {
     const age = time - at
     if (age > 0.55) continue
     if (skill && actor >= 0) label(skill, Math.max(125, pos[actor][0] * 5), 155, '#ffe89a')
-    for (const [target, n, mark] of hits)
+    // A volley resolves in one frame. Keep one damage label per enemy.
+    const totals = new Map()
+    const visible = []
+    for (const hit of hits) {
+      const [target, n, mark] = hit
+      if (f.party[actor] !== 1 || target < 3 || n > 0) {
+        visible.push(hit)
+        continue
+      }
+      if (!totals.has(target)) {
+        const entry = [target, 0, 'MISS']
+        totals.set(target, entry)
+        visible.push(entry)
+      }
+      const entry = totals.get(target)
+      entry[1] += n
+      if (n < 0 && entry[2] !== '!') entry[2] = mark
+    }
+    for (const [target, n, mark] of visible)
       label(
         n + mark,
         pos[target][0] * 5,
@@ -736,35 +881,44 @@ function draw(t, once = false) {
   screen.drawImage(field, 0, 0)
   screen.drawImage(hud, 0, 0, 1520, 530, 0, 0, 1440, 502)
   screen.drawImage(hud, 0, 530, 1520, 100, 0, 600, 1440, 96)
-  if ($('#pet') && v.petArt) {
-    const pet = $('#pet'),
-      phase = low ? 0 : Math.floor(t / 400) % 2
-    if (pet.dataset.phase != phase || pet.dataset.index != idx) {
-      pet.dataset.phase = phase
-      pet.dataset.index = idx
-      pet.innerHTML = v.petArt[phase]
-        .map(([line, colors]) =>
-          [...line]
-            .map((ch, i) =>
-              colors[i]
-                ? '<span style="color:' + ink(colors[i]) + '">' + esc(ch) + '</span>'
-                : esc(ch),
-            )
-            .join(''),
-        )
-        .join('\n')
+  const trail = $('#trail')
+  if (trail && v.runner) {
+    const [who, seconds, route] = v.runner
+    const step = low || seconds === 0 ? 0 : who <= 1 ? Math.floor(t * .024) % 64 : Math.floor(t / 120) % 8
+    const trailKey = [who, route, step, JSON.stringify(v.heroes.find(a => a.id === who)?.equipment), v.heroes.find(a => a.id === who)?.skin].join(':')
+    if (trail.dataset.step !== trailKey) {
+      Chibi.expedition(trail.getContext('2d'), who, route, step, pixelCast.dye(who))
+      trail.dataset.step = trailKey
     }
+  }
+  if ($('#pet') && v.petArt) {
+    const pen = $('#pet').getContext('2d')
+    pen.clearRect(0, 0, 96, 96)
+    pen.imageSmoothingEnabled = false
+    pen.drawImage(Chibi.pet(...v.petArt, low ? 0 : Math.floor(t / 400) % 2), 0, 0, 96, 96)
   }
   const p = $('#portrait')
   if (p) {
     const pen = p.getContext('2d')
     pen.clearRect(0, 0, 192, 144)
+    pen.imageSmoothingEnabled = false
+    if (hero === 1 && t < attack && !low) {
+      const look = v.heroes.find(a => a.id === 1)
+      pen.drawImage(Iris.cell('shot00', Math.floor((t-attack+300)*.16), look, pixelCast.dye(1)), 0, 12, 192, 120)
+      return
+    }
+    if (hero === 0 && t < attack && !low) {
+      const look = v.heroes.find(a => a.id === 0)
+      pen.drawImage(Bram.cell('attack', 32 + Math.floor((t-attack+300)*.04), look, pixelCast.dye(0)), 0, 12, 192, 120)
+      return
+    }
     pen.drawImage(
-      ...pixelCast.hero(hero, { age: t - attack }, 999, { clock: t }, 0),
-      0,
-      0,
-      192,
-      144,
+      hero <= 1 ? Chibi.portrait(hero, pixelCast.dye(hero), low ? 0 : t)
+        : Chibi.hero(hero, t < attack ? 2 : 0, low ? 0 : Math.floor(t / 320) % 2, pixelCast.dye(hero)),
+      32,
+      8,
+      128,
+      128,
     )
   }
 }
@@ -789,10 +943,13 @@ if ('serviceWorker' in navigator)
     .catch(() => toast('Không thể lưu bản offline'))
 send()
 setInterval(() => {
-  if (v && !busy && !document.hidden && !$('dialog').open) send()
+  if (v && !busy && !trial && !autoClimb && !document.hidden && !$('dialog').open) send()
 }, 1500)
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !busy) send('sync')
+  if (document.hidden) {
+    clearTimeout(climbTimer)
+    autoClimb = false
+  } else if (!busy) send('sync')
 })
 window.addEventListener('online', () => {
   if (!busy) send('sync')

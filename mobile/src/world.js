@@ -621,19 +621,20 @@ window.BattleWorld = (() => {
       g.globalAlpha = 1
     }
   }
-  function draw(c, zone, now, low, events, time, pos, party) {
+  function draw(c, zone, now, low, events, time, pos, party, transition = true) {
     let id = zone % 10,
       dt = last === null ? 0 : min(0.1, max(0, (now - last) / 1000))
     last = now
     if (!low) seconds = (seconds + dt) % 120
     if (current !== id) {
-      if (current >= 0 && !low) {
-        old.drawImage(frame.canvas, 0, 0)
+      // Keep hit flashes out of the background carried into the next region.
+      if (current >= 0 && !low && transition) {
+        old.drawImage(scene.canvas, 0, 0)
         fade = 0
       }
       current = id
     }
-    fade = low ? 1 : min(1, fade + dt / 0.65)
+    fade = low || !transition ? 1 : min(1, fade + dt / 0.65)
     paint(id, low ? 0 : seconds, low)
     frame.drawImage(scene.canvas, 0, 0)
     if (fade < 1) {

@@ -3,7 +3,7 @@
 import json
 import time
 
-from afk_sh import cloud, events, forge, forms, kits, onboard, pixel, showcase, studio
+from afk_sh import ascend, bram, cloud, events, forge, iris, kits, onboard, showcase, studio
 from afk_sh import engine as e
 from afk_sh import progress as pg
 
@@ -25,6 +25,8 @@ def item_at(g, h, index):
 
 
 def action(g, page, h, cmd, j, idx, sub, battles):
+    if cmd == "omni" and page in ("ascend", "stars"):
+        return ascend.toggle_omni(g)
     if cmd == "look":
         return studio.outfit(g, h, idx)
     if cmd == "claim":
@@ -66,6 +68,14 @@ def action(g, page, h, cmd, j, idx, sub, battles):
             msg = kits.choose(g, h, kits.ids(h)[idx], j, sub)
         e.changed(g)
         return msg
+    if cmd == "continue" and page in ("tower", "dungeon") and page in pg.menu_of(g):
+        pg.rows(g, page, h)  # settle a tower season before validating the floor
+        if page == "dungeon":
+            if sub != g["dungeon_tab"] or j != g["dungeon_best"][sub]:
+                return "Tầng đã thay đổi. Hãy chọn lại."
+        elif sub != g["tower"] + 1 or j not in (0, 1, 2):
+            return "Tầng đã thay đổi. Hãy chọn lại."
+        return pg.act(g, page, j, h, battles)
     if cmd == "act" and page in pg.menu_of(g) and page != "reset":
         if 0 <= j < len(pg.rows(g, page, h)[1]):
             return pg.act(g, page, j, h, battles)
@@ -75,6 +85,11 @@ def action(g, page, h, cmd, j, idx, sub, battles):
 def battle(fight):
     return dict(
         frames=fight["frames"],
+        bramEffects=list(bram.enemy_effects(fight)),
+        bram_casts={i: cast for i, cast in fight.get("casts", {}).items()
+                    if i < len(fight["frames"]) and fight["frames"][i].actor in range(3)
+                    and fight["team"][fight["frames"][i].actor].hero == 0},
+        iris=[shot for i, f in enumerate(fight["frames"]) if (shot := iris.event(fight, i, f))],
         duration=fight["duration"],
         win=fight["win"],
         party=[u.hero if u.hp else -1 for u in fight["team"]],
@@ -110,6 +125,7 @@ def view(g, page, h, idx, start):
             cost=e.cost(g, i),
             skin=e.appearance(g, i),
             palette=palette(g, i),
+            equipment=showcase.sprite_gear(g, i),
         )
         for i in e.owned(g)
     ]
@@ -137,6 +153,7 @@ def view(g, page, h, idx, start):
     v.update(
         battle(e.encounter(g)),
         heroes=heroes,
+        companion=[g["pet"], g["pets"][g["pet"]] >= 10] if g["pet"] >= 0 else None,
         zone=e.ZONE[z],
         monster=z,
         foe=e.boss_name(g["stage"]) if g["boss"] else e.MONSTER[z],
@@ -144,7 +161,7 @@ def view(g, page, h, idx, start):
         boxes=e.loot_count(g),
         seconds=g["pending"]["seconds"],
         keys=e.keys(g),
-        log=g["log"][-30:],
+        log=[msg + (f" ×{n}" if n > 1 else "") for msg, n in g.get("history", [])[-10:]] or g["log"][-10:],
         pages=[
             [p, pg.label(p), onboard.available(g, p), onboard.OPEN_AT.get(p), pg.ready(g, p)]
             for p in pg.MENU
@@ -153,6 +170,15 @@ def view(g, page, h, idx, start):
     )
     if page in pg.menu_of(g) and page != "reset":
         v["panel"] = pg.rows(g, page, h)
+        if page in ("ascend", "stars"):
+            v["omni"] = ascend.omni_label(g).replace("[U] ", "")
+        if page == "trip":
+            v["runner"] = g["mission"][:3] if g["mission"] else [h, None, 0]
+        if page == "stars":
+            v["canStar"] = [events.can_star(g, k) for k in e.owned(g)]
+        if page == "dungeon":
+            v["cursor"] = pg.dungeon_cursor(g)
+            v["canClimb"] = pg.next_floor(g, page, v["cursor"] - 1, True) > 0
         if page == "skill":
             v.update(refund=kits.RESET, skills=len(kits.ids(h)))
             if 0 <= idx < v["skills"]:
@@ -163,16 +189,22 @@ def view(g, page, h, idx, start):
     if page == "wardrobe":
         looks = events.every_skin(h)
         skin = studio.costume(h, idx) if 0 <= idx <= len(looks) else e.appearance(g, h)
-        gear = showcase.gear_tints(g, h)
-        parts = tuple(gear.get(k) for k in ("armor", "helm", "weapon", "off"))
-        v["preview"] = pixel.portrait(h, forms.current(g, h), 92, 96, skin, 0, parts, 0, 0)
+        colors = palette(g, h)
+        if 0 <= idx <= len(looks):
+            colors = None
+            if skin is not None:
+                spec = showcase.hero_parts(h, skin)
+                colors = [spec["main"], spec["accent"]]
+        v["preview"] = dict(hero=h, skin=skin, palette=colors)
     if page == "pets" and "panel" in v:
-        pet = idx if idx >= 0 else max(0, g["pet"])
-        v["petArt"] = [showcase.pet(pet, g["pets"][pet] >= 10, t / 2.5) for t in range(2)]
+        pet = idx if 0 <= idx < len(e.PETS) else max(0, g["pet"])
+        v["petArt"] = [pet, g["pets"][pet] >= 10]
     if page == "heroes":
         v["gear"] = [[-i - 1, e.label(x)] for i, x in enumerate(g["gear"][h]) if x]
     if page == "bag":
+        start = max(0, min(start, (len(g["bag"]) - 1) // 20 * 20))
         v.update(
+            start=start,
             size=len(g["bag"]),
             bag=[
                 [i, e.label(x), e.better(g, x)]
@@ -220,6 +252,13 @@ def run(save, request):
         fight = e.arena.fight(practice.team(), e.effective(g, stage), True, 0)
         battles.append(("Luyện tập", stage, True, fight))
     special = {"fire": 10, "ice": 11, "bolt": 12, "holy": 13, "rune": 14, "serpent": 15}
+    if battles and page in ("tower", "dungeon"):
+        choice = r.get("j", 0)
+        floor = pg.next_floor(g, page, choice, battles[-1][3]["win"])
+        if floor:
+            v["climb"] = dict(page=page, floor=floor,
+                              j=choice if page == "tower" else floor - 1,
+                              sub=floor if page == "tower" else g["dungeon_tab"])
     v["replays"] = []
     for name, stage, boss, fight, *key in battles:
         zone = (stage - 1) // 10 % 10

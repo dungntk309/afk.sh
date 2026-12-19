@@ -11,6 +11,47 @@ def visible(text):
 
 
 class Input(unittest.TestCase):
+    def test_backpressure_preserves_clicks_keys_and_picture(self):
+        from collections import deque
+        from unittest.mock import call, patch
+
+        keys = deque()
+        sent = bytearray()
+        steps = iter([2, 0, 1, 0, 4])
+
+        def write(fd, data):
+            n = next(steps)
+            if not n:
+                raise BlockingIOError
+            sent.extend(data[:n])
+            return n
+
+        with (
+            patch.object(ui.sys, "stdout") as output,
+            patch.object(ui.os, "get_blocking", return_value=True),
+            patch.object(ui.os, "set_blocking") as mode,
+            patch.object(ui.os, "write", side_effect=write),
+            patch.object(ui.select, "select", return_value=([ui.sys.stdin], [], [])),
+            patch.object(ui, "key", side_effect=["click:12:24", "down"]),
+        ):
+            output.fileno.return_value = 1
+            ui.write_picture("abcdefg", keys)
+            self.assertEqual(sent, b"abcdefg")
+            self.assertEqual(list(keys), ["click:12:24", "down"])
+            self.assertEqual(mode.call_args_list, [call(1, False), call(1, True)])
+
+    @unittest.skipIf(ui.os.name == "nt", "SGR mouse on Unix")
+    def test_mouse_does_not_wait_after_terminator(self):
+        from unittest.mock import patch
+
+        data = iter(b"\x1b[<0;14;58M")
+        with (
+            patch.object(ui.os, "read", side_effect=lambda *_: bytes([next(data)])),
+            patch.object(ui.select, "select", return_value=([ui.sys.stdin], [], [])) as poll,
+        ):
+            self.assertEqual(ui.key(), "click:14:58")
+            self.assertEqual(poll.call_count, len(b"\x1b[<0;14;58M"))
+
     def test_mouse_sequences(self):
         self.assertEqual(ui.mouse("0;12;24M"), "click:12:24")
         self.assertEqual(ui.mouse("0;12;24m"), "")

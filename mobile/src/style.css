@@ -422,9 +422,9 @@ dialog button {
   margin: auto;
 }
 #pet {
-  text-align: center;
-  font: bold 17px/1 monospace;
-  margin: 0;
+  image-rendering: pixelated;
+  width: 144px;
+  margin: auto;
 }
 select {
   background: #222845;

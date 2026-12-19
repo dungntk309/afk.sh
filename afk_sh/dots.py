@@ -1,4 +1,4 @@
-"""Stream the offline battle-dots canvas into the active terminal pane."""
+"""Stream native Rust battle frames into the active terminal pane."""
 
 import json
 import os
@@ -8,14 +8,17 @@ import struct
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from afk_sh import engine as e
-from afk_sh import foes, forms, kits
+from afk_sh import bram, foes, forms, iris, kits
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML = ROOT / "docs/battle-dots.html"
-NODE_MODULES = ROOT / ".dev/dots/node_modules"
+_RENDERER = "afk-render.exe" if os.name == "nt" else "afk-render"
+BINARY = Path(__file__).resolve().parent / "bin" / _RENDERER
+if not BINARY.is_file():
+    BINARY = ROOT / "renderer/target/release" / _RENDERER
 ESC = "\x1b"
 
 
@@ -36,23 +39,50 @@ def snapshot(g, a, f, recent):
 
     t = g["elapsed"]
     heroes = [-1 if e.is_blank(u) else u.hero for u in a["team"]]
+    shots = []
     actions = []
     hits = []
+    triggers = []
+    halo = None
+    deaths = [None] * 3
     casts = a.get("casts", {})
     for index, event in enumerate(a["frames"]):
         age = round((t - event.at) * 1000)
         if age < -540:
             break
+        if age >= 0 and index:
+            for slot in range(3):
+                if not event.hp[slot] and a["frames"][index - 1].hp[slot]:
+                    deaths[slot] = age
+        # Reconstruct the halo from the timeline so seeking needs no renderer state.
+        if age >= 0 and event.actor >= 0:
+            if halo and halo["broken"] is None:
+                if any(slot == halo["owner"] and amount < 0 for slot, amount, _ in event.hits):
+                    halo["broken"] = age
+            for tag, owner, _ in event.triggers:
+                if tag == "undying" and heroes[owner] == 0 and event.hp[owner]:
+                    halo = dict(owner=owner, age=age, broken=None)
+        if age < 3250 and (shot := iris.event(a, index, event)):
+            shot["age"] = age
+            shots.append(shot)
+            if age < 430:
+                hits.extend((age, j, n, event.actor, mark == "!") for j, n, mark in event.hits)
+            if not shot["dot"] and -450 <= age < 455:
+                actions.append(shot)
+            continue
         if age >= 510 or event.actor < 0:
             continue
         src = event.actor
+        triggers.extend((age, tag, owner, target) for tag, owner, target in event.triggers if heroes[owner] == 0)
         if age < 430:
             hits.extend((age, j, n, src, mark == "!") for j, n, mark in event.hits)
-        cast = casts.get(index) if src < 3 and heroes[src] == 2 else None
+        if src < 3 and heroes[src] == 0 and event.skill in ("Cháy", "Độc", "Chảy máu"):
+            continue  # Damage ticks keep their numbers without starting another slam.
+        cast = casts.get(index) if src < 3 and heroes[src] in (0, 2) else None
         skill = (cast[0] if cast else event.skill).removesuffix(" ✦")
         if skill in ("Tê cóng", "Sốc nhiệt", "Phá giáp", "Vỡ băng", "Thiêu đốt"):
             skill = ""
-        if not skill and not -300 <= age < 310:
+        if not skill and not (-500 <= age < 500 if src < 3 and heroes[src] == 0 else -300 <= age < 310):
             continue
         target = next((j for j, n, _ in event.hits if n <= 0 and (j < 3) != (src < 3)), None)
         if target is None:
@@ -66,6 +96,11 @@ def snapshot(g, a, f, recent):
             )
         targets = list(dict.fromkeys(j for j, n, _ in event.hits if j >= 3 and n <= 0))
         actions.append(dict(age=age, actor=src, target=target, targets=targets, skill=skill, variant=variant))
+        if cast and heroes[src] == 0 and variant < 3:
+            actions[-1]["element"] = cast[1]
+        if src < 3 and heroes[src] == 0 and variant == 5 and index:
+            before = a["frames"][index - 1].hp
+            actions[-1]["revived"] = next((j for j in range(3) if not before[j] and event.hp[j]), None)
         if src < 3 and heroes[src] == 2 and skill and variant == 4:
             actions[-1]["element"] = cast[1] if cast else kits.active(g, 2, "a4")[5]
     special = g.get("_foe")
@@ -85,6 +120,11 @@ def snapshot(g, a, f, recent):
         ),
         heroes=heroes,
         palettes=[palette(h) for h in heroes],
+        looks=[
+            dict(skin=e.appearance(g, h), equipment=showcase.sprite_gear(g, h)) if h >= 0 else None
+            for h in heroes
+        ],
+        companion=[g["pet"], g["pets"][g["pet"]] >= 10] if g.get("pet", -1) >= 0 else None,
         bramSkin=e.appearance(g, 0),
         uniform=g.get("uniform", {}).get("0", 0),
         levels=[g["level"][h] if h >= 0 else 0 for h in heroes],
@@ -99,6 +139,11 @@ def snapshot(g, a, f, recent):
         else e.boss_name(g["stage"])
         if g["boss"]
         else f"Quái {sum(v > 0 for v in f.mobs)}/{len(f.mobs)}",
+        triggers=triggers,
+        bramEffects=list(bram.enemy_effects(a, round(t * 1000))),
+        iris=shots,
+        halo=halo,
+        deaths=deaths,
         actions=actions,
         hits=hits,
     )
@@ -121,14 +166,22 @@ def supported():
     )
 
 
+def renderer():
+    """Source builds live in Cargo's release directory, installations use PATH."""
+    if BINARY.is_file() and os.access(BINARY, os.X_OK):
+        return str(BINARY)
+    return shutil.which("afk-render")
+
+
 def start():
-    env = dict(os.environ, NODE_PATH=str(NODE_MODULES))
+    binary = renderer()
+    if not binary:
+        raise FileNotFoundError("Chạy cargo build --release --manifest-path renderer/Cargo.toml")
     return subprocess.Popen(
-        ["node", str(Path(__file__).with_name("dots.cjs")), str(HTML)],
+        [binary],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
-        env=env,
     )
 
 
@@ -149,10 +202,15 @@ class Canvas:
         self.ratio = 2
         self.id = 1000000 + 2 * os.getpid()
         self.failed = False
+        self.pending = None
+        self.reader = None
+        self.deadline = 0
+        self.discard = False
         self.visible = False
+        self.subject = None
 
     def setup(self):
-        if not HTML.exists() or not shutil.which("node") or not supported():
+        if not supported() or not renderer():
             return False
         if self.pane:
             self.previous = tmux("show-options", "-pv", "-t", self.pane, "allow-passthrough")
@@ -161,6 +219,8 @@ class Canvas:
         return True
 
     def clear(self):
+        if self.pending is not None:
+            self.discard = True
         if self.visible:
             sys.stdout.write(packet(f"a=d,d=I,i={self.id},q=2", mux=bool(self.pane)))
             sys.stdout.flush()
@@ -182,14 +242,22 @@ class Canvas:
                 pass
             self.previous = None
         if self.proc:
-            self.proc.stdin.close()
+            try:
+                self.proc.stdin.close()
+            except BrokenPipeError:
+                pass
             try:
                 self.proc.wait(timeout=2)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
                 self.proc.wait()
+            if self.reader:
+                self.reader.shutdown()
+                self.reader = self.pending = None
             self.proc.stdout.close()
             self.proc = None
+            self.check = 0
+            self.discard = False
 
     def place(self, w, rows, top, offset=0):
         left = 0
@@ -235,21 +303,44 @@ class Canvas:
         for j in range(0, len(image), 4096):
             header = f"a=t,f=100,i={next_id}," if not j else ""
             more = int(j + 4096 < len(image))
-            seq.append(packet(header + f"q=2,m={more}", image[j : j + 4096], bool(self.pane)))
-        # tmux may redraw the status bar or move the cursor between PNG chunks.
-        # Never leave the cursor parked at the image origin across chunks.
+            seq.append(packet(header + f"q=2,m={more}", image[j : j + 4096]))
+        # Only move the cursor for the final placement.
         swap = f"{ESC}7{ESC}[{y};{x}H"
         swap += packet(f"a=p,i={next_id},p=1,c={cols},r={height},C=1,q=2")
         if self.visible:
             swap += packet(f"a=d,d=I,i={self.id},q=2")
         swap += ESC + "8"
-        if self.pane:
-            swap = ESC + "Ptmux;" + swap.replace(ESC, ESC + ESC) + ESC + "\\"
         self.id = next_id
         self.visible = True
-        return "".join(seq) + swap
+        # One tmux passthrough per frame avoids terminal resets between chunks.
+        payload = "".join(seq) + swap
+        if self.pane:
+            return ESC + "Ptmux;" + payload.replace(ESC, ESC + ESC) + ESC + "\\"
+        return payload
 
-    def frame(self, state, w, rows, top):
+    def stream(self, state, pos):
+        """Keep one request in flight. Drain partial PNGs without blocking input."""
+        image = None
+        if self.pending is not None:
+            if not self.pending.done():
+                if time.monotonic() > self.deadline:
+                    raise TimeoutError
+                return None
+            data = self.pending.result()
+            if not data.startswith(b"iVBOR"):
+                raise ValueError("No PNG")
+            if not self.discard:
+                image = data.decode().strip()
+        if self.reader is None:
+            self.reader = ThreadPoolExecutor(max_workers=1)
+        self.proc.stdin.write(json.dumps(state).encode() + b"\n")
+        self.proc.stdin.flush()
+        self.deadline = time.monotonic() + 10
+        self.pending = self.reader.submit(self.proc.stdout.readline)
+        self.discard = False
+        return self.transfer(image, pos) if image else None
+
+    def frame(self, state, w, rows, top, *, live=False):
         if self.failed:
             return ""
         try:
@@ -260,6 +351,15 @@ class Canvas:
             if not pos:
                 self.clear()
                 return ""
+            if live:
+                subject = (state.get("portrait"), pos)
+                if self.subject != subject:
+                    self.clear()
+                    self.subject = subject
+                # Handle queued keys before committing another large terminal write.
+                if select.select([sys.stdin], [], [], 0)[0]:
+                    return None
+                return self.stream(state, pos)
             self.proc.stdin.write(json.dumps(state).encode() + b"\n")
             self.proc.stdin.flush()
             if not select.select([self.proc.stdout], [], [], 6)[0]:
@@ -268,7 +368,7 @@ class Canvas:
             if not image.startswith("iVBOR"):
                 raise ValueError("No PNG")
             return self.transfer(image, pos)
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except (EOFError, OSError, ValueError, subprocess.SubprocessError):
             self.failed = True
             self.close()
             return ""
@@ -326,6 +426,25 @@ def shot(h, k, frame):
     )
 
 
+def showcase_shot(frame):
+    """Play the three solo beats of the gallery using the live chibi rig."""
+    state = shot(9, 6, frame)
+    clock = state["clock"]
+    cast = []
+    hits = []
+    beats = ((2280, "Long ảnh"), (680, "Lộn nhào"), (4080, "Hoa nở"))
+    for actor, (at, skill) in enumerate(beats):
+        age = clock - at
+        if -540 <= age < 510:
+            cast.append(dict(actor=actor, age=age, skill=skill, target=3, variant=0, targets=[3]))
+        if 0 <= age < 430:
+            hits.append((age, 3, -2486, actor, True))
+    life = 1 - sum(clock >= t for t, _ in beats) * 0.3
+    state.update(heroes=[9, 4, 7], ranks=[4] * 3, hp=[1] * 3, duration=5760,
+                 actions=cast, hits=hits, mobs=[life], enemy=life, name="Gấu Thủ Lĩnh")
+    return state
+
+
 def demo():
     if not sys.stdin.isatty() or not supported():
         raise SystemExit("Mở afk dots trong Ghostty hoặc Kitty.")
@@ -347,7 +466,7 @@ def demo():
             w, h = shutil.get_terminal_size()
             tick = time.monotonic()
             scene = (
-                dict(demo=True, time=frame * 40) if original else shot((pair + 4) % 10, pair, frame)
+                showcase_shot(frame) if original else shot((pair + 4) % 10, pair, frame)
             )
             data = canvas.frame(scene, w, h - 3, 2)
             title = (
@@ -357,13 +476,13 @@ def demo():
             )
             if canvas.failed:
                 raise SystemExit(
-                    "Không tải được battle-dots.html. Kiểm tra Chrome và playwright-core."
+                    "Không chạy được afk-render. Kiểm tra bản build Rust."
                 )
             sys.stdout.write(
                 data
                 + ESC
                 + f"[1;1H{ESC}[K AFK.sh   /   {title}"
-                + f"{ESC}[{h - 1};1H ← → Đổi cặp    Space Dừng/phát    V Bản web    Q Thoát"
+                + f"{ESC}[{h - 1};1H ← → Đổi cặp    Space Dừng/phát    V Bộ ba    Q Thoát"
             )
             sys.stdout.flush()
             k = key(max(0.001, 0.04 - (time.monotonic() - tick)))

@@ -40,6 +40,16 @@ def current(g, h):
 
 
 def pin(g, h, index):
+    from afk_sh import arena
+
+    if arena.BACKEND == "python":
+        return reference_pin(g, h, index)
+    from afk_sh import native
+
+    return native.dispatch("pin_form", reference_pin, g, h, index)
+
+
+def reference_pin(g, h, index):
     if not 0 <= index <= unlocked(g, h):
         return "Cần trùng sinh lần đầu" if index == 4 else f"Cần đột phá Lv{LEVELS[index]}"
     pins = g.setdefault("form_pins", {})

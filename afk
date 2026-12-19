@@ -1,6 +1,17 @@
-#!/usr/bin/env python3
+#!/bin/sh
+""":"
+# Keep python3 afk working for existing launchers.
+case "$0" in */*) root=${0%/*} ;; *) root=. ;; esac
+case "$AFK_CORE" in
+    python|verify) ;;
+    *) if [ -x "$root/cli/target/release/afk" ]; then
+           exec "$root/cli/target/release/afk" "$@"
+       fi ;;
+esac
+exec "${AFK_PYTHON:-python3}" "$0" "$@"
+":"""
 import os
 import sys
 sys.path.insert(0,os.path.dirname(os.path.realpath(__file__)))
-from afk_sh.cli import run
+from afk_sh.launcher import run
 run()

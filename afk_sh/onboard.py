@@ -20,7 +20,7 @@ TIPS = {
     "tower": "Tháp vô tận: mỗi tầng một boss, chọn thế đánh rồi Enter. 5 tầng 1 rương Cổ, có Tinh chất.",
     "daily": "Boss ngày: 3 tầng mỗi ngày, mỗi tầng một rương quà và Tinh chất theo thứ trong tuần.",
     "pets": "Thú đồng hành: dùng bụi nhận và nâng thú, thú ◆ cộng gấp rưỡi và theo đội ra trận.",
-    "stars": "Tăng sao: 10 mảnh cùng tướng lên 1 sao, +5% ATK và HP. Mảnh vạn năng dùng cho mọi tướng.",
+    "stars": "Tăng sao: 10 mảnh cùng tướng lên 1 sao, +5% ATK và HP. Chỉ dùng mảnh riêng khi tăng sao.",
     "wheel": "Vòng quay: mỗi Xu Thiên quay 1 lượt ra mảnh, sách, rương, skin, thú, tướng hiếm.",
     "shop": "Cửa hàng xu: đổi Xu Thiên lấy skin, rương Thiên, sách kỹ năng, mảnh tướng.",
     "report": "Thống kê: sát thương, hồi máu, vàng và rương mỗi giờ của 30 phút gần nhất.",
@@ -90,6 +90,14 @@ def fresh(g, page):
 
 
 def seen(g, page):
+    if e.arena.BACKEND == "python" or page not in g.get("fresh", ()):
+        return reference_seen(g, page)  # nothing to write: no trip to afk-core
+    from afk_sh import native
+
+    return native.dispatch("onboard_seen", reference_seen, g, page)
+
+
+def reference_seen(g, page):
     if page in g.get("fresh", []):
         g["fresh"].remove(page)
 
@@ -129,10 +137,14 @@ STEPS = [
     ),
     (
         "Bấm M để mở menu hoạt động",
-        "Nhiệm vụ mở thêm tướng. Hoạt động mở dần khi qua ải 5, 10, 20, 30, 45, 60.",
+        "Thành tựu mở thêm tướng. Hoạt động mở dần khi qua ải 5, 10, 20, 30, 45, 60.",
         lambda g, m: m == "m",
     ),
 ]
+
+
+# The done checks afk-core runs itself (core/src/actions/onboard.rs).
+CHECKS = tuple(s[2] for s in STEPS)
 
 
 def step(g):
@@ -142,6 +154,18 @@ def step(g):
 
 def check(g, m):
     """Advance the tutorial when the current step is done. Returns a message or ''."""
+    if e.arena.BACKEND == "python" or not step(g):
+        return reference_check(g, m)  # the tutorial is over: nothing to write
+    from afk_sh import native
+
+    if len(STEPS) != len(CHECKS) or any(s[2] is not c for s, c in zip(STEPS, CHECKS)):
+        native._stop("action-steps:onboard_check")
+        return reference_check(g, m)  # a mod changed what a step waits for
+    wire = (m, [s[0] for s in STEPS])
+    return native.dispatch("onboard_check", reference_check, g, m, wire=wire)
+
+
+def reference_check(g, m):
     current = step(g)
     if not current or not current[2](g, m):
         return ""

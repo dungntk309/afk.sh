@@ -52,7 +52,7 @@ class CombatMotion(unittest.TestCase):
     def test_idle_uses_battle_rig_at_all_sizes(self):
         from unittest.mock import patch
 
-        from afk_sh import battle_view, field_art, motion, panels, pixel, showcase
+        from afk_sh import battle_view, chibi, field_art, motion, panels, pixel, showcase
 
         g = e.new()
         g.update(stage=65, boss=True, elapsed=0, effects="low")
@@ -69,5 +69,8 @@ class CombatMotion(unittest.TestCase):
                 with patch.object(motion, "prop", wraps=motion.prop) as draw_prop:
                     bigscene.hero_rows(g, hero, 0)
                     bigscene.hero_rows(g, hero, 0, large=True)
-                    showcase.wardrobe(g, hero, 0, 96, 24)
-                    self.assertGreaterEqual(draw_prop.call_count, 3)
+                    self.assertGreaterEqual(draw_prop.call_count, 2)
+                with patch.object(chibi, "hero", wraps=chibi.hero) as portrait:
+                    lines = showcase.wardrobe(dict(g, _still=True), hero, 0, 96, 24)
+                    portrait.assert_called_once_with(hero, None, 0, 32)
+                    self.assertTrue(any("▀" in line for line in lines))

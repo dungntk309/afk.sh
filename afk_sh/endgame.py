@@ -71,6 +71,14 @@ SEASON = 14  # days per tower season
 
 def tower_season(g, today=None):
     """Start a new season when the old one ran out: pay for the best floor, reset to 0."""
+    if today is not None or e.arena.BACKEND == "python":
+        return reference_tower_season(g, today)
+    from afk_sh import native
+
+    return native.dispatch("play", reference_tower_season, g, wire=("tower_season", 0, 0))
+
+
+def reference_tower_season(g, today=None):
     today = today or date.today()
     start = g.get("tower_season")
     if not start:
@@ -109,8 +117,9 @@ def tower_sweep(g):
 
 def tower_reward(g, floor):
     """Rewards of one floor; returns the parts for the message."""
-    from afk_sh import ascend
+    from afk_sh import ascend, daily
 
+    daily.record_task(g, "tower", 1)
     g["dust"] += 3
     parts = ["+3 bụi"]
     if floor % 5 == 0:
@@ -346,7 +355,22 @@ def mirror(team, seed, battles=None):
     return finish(False, 60, "Hết giờ")
 
 
+# Pages afk-core runs (core/src/actions/endgame.rs); others stay in Python.
+NATIVE = {"sets", "filter", "badges", "report", "codex", "difficulty", "ruins", "rush", "vault",
+          "mirror", "world"}
+
+
 def act(g, m, j, h, battles=None):
+    if e.arena.BACKEND == "python" or m not in NATIVE:
+        return reference_act(g, m, j, h, battles)
+    from afk_sh import native
+
+    return native.dispatch(
+        "endgame", reference_act, g, m, j, h, battles, wire=(m, j), battles=battles
+    )
+
+
+def reference_act(g, m, j, h, battles=None):
     if m == "sets":
         if j == 8:
             g["auto_sets"] = not g["auto_sets"]

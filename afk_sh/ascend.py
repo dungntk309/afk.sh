@@ -1,7 +1,7 @@
 """Breakthroughs every 10 levels, seals, rebirths and universal shards.
 
 A hero levels on its own up to the next multiple of 10, then stops. Further EXP waits in
-a held pool (one milestone worth), the rest spills into shared EXP. The player breaks
+a held pool. At breakthrough at most one level is paid from it. Excess becomes shared EXP. The player breaks
 through by hand: gold, region seals and, at the big milestones, element seals and
 shards. Level 200 is the cap of Normal; past it a hero must be reborn, once per
 difficulty, with soul gems from the stage 100 boss.
@@ -49,10 +49,12 @@ def defaults():
     return dict(
         reborn=[0] * n,
         held=[0] * n,
+        xp_tenths=0,
         seals={},
         marks=[0, 0, 0, 0],
         soul_gems={},
         omni=0,
+        auto_omni=True,
         omni_day=["", 0],
         mark_pick=None,
         apex="",
@@ -144,6 +146,18 @@ def element(h):
 
 def cost(g, h):
     """What the next milestone of hero h asks for."""
+    if e.arena.BACKEND in ("rust", "verify"):
+        from afk_sh import native
+
+        price = native.milestone(g["breaks"][h], g["reborn"][h])
+        if price is not None:
+            if e.arena.BACKEND == "verify" and price != reference_cost(g, h):
+                raise AssertionError(f"afk-core breakthrough mismatch for hero {h}")
+            return price.copy()
+    return reference_cost(g, h)
+
+
+def reference_cost(g, h):
     m = gate(g, h)
     star, _ = band(m)
     out = dict(level=m, star=star, kind="break", shards=0, mark=0, gems=0)
@@ -163,8 +177,22 @@ def cost(g, h):
     return out
 
 
+def omni_label(g):
+    mode = "BẬT" if g.get("auto_omni", True) else "TẮT"
+    return f"Vạn năng {g['omni']}  [U] Tự bù {mode}"
+
+
+def toggle_omni(g):
+    return _dispatch("toggle_omni", reference_toggle_omni, g)
+
+
+def reference_toggle_omni(g):
+    g["auto_omni"] = not g.get("auto_omni", True)
+    return omni_label(g) + " · chỉ khi đột phá hoặc trùng sinh"
+
+
 def shards_of(g, h):
-    return g["shards"][h] + g["omni"]
+    return g["shards"][h] + (g["omni"] if g.get("auto_omni", True) else 0)
 
 
 def missing(g, h):
@@ -196,16 +224,32 @@ def missing(g, h):
 
 
 def spend_shards(g, h, n):
+    if not 0 <= n <= shards_of(g, h):
+        raise ValueError("Không đủ mảnh được phép sử dụng")
     own = min(n, g["shards"][h])
     g["shards"][h] -= own
     g["omni"] -= n - own
 
 
+def _dispatch(name, reference, g, *args):
+    if e.arena.BACKEND == "python":
+        return reference(g, *args)
+    from afk_sh import native
+
+    return native.dispatch(name, reference, g, *args)
+
+
 def advance(g, h):
     """Break through (or be reborn) if everything is there."""
+    return _dispatch("ascend", reference_advance, g, h)
+
+
+def reference_advance(g, h):
     if h not in g["owned"]:
         return "Chưa mở tướng này"
     lack = missing(g, h)
+    if lack and g["breaks"][h] and not waiting(g, h):
+        return f"{e.HERO[h]} đã qua mốc Lv{gate(g, h) - 10} · Tích EXP lên Lv{g['level'][h] + 1} · Mốc tiếp theo Lv{gate(g, h)}"
     if lack:
         return "Thiếu: " + ", ".join(lack)
     c = cost(g, h)
@@ -225,7 +269,14 @@ def advance(g, h):
         msg = f"✦ {e.HERO[h]} TRÙNG SINH {g['reborn'][h]} · giới hạn Lv{limit(g, h) or '∞'}"
     else:
         msg = f"{e.HERO[h]} đột phá Lv{c['level']}"
-    release(g, h)
+    old = g["level"][h]
+    shared = release(g, h)
+    if g["level"][h] != old:
+        msg += f" → Lv{g['level'][h]}"
+    else:
+        msg += f" · đã mở tới Lv{gate(g, h)} · EXP lên Lv{old + 1} {100 * g['personal'][h] // e.xp_limit(old)}%"
+    if shared:
+        msg += f" · +{shared:,} EXP chung"
     from afk_sh import kits
 
     kits.auto(g, h)
@@ -242,6 +293,14 @@ def hold_cap(g, h):
 
 def climb(g, h):
     """Turn personal EXP into levels up to the gate. Returns levels gained."""
+    if e.arena.BACKEND in ("rust", "verify"):
+        from afk_sh import native
+
+        return native.climb(g, h, reference_climb)
+    return reference_climb(g, h)
+
+
+def reference_climb(g, h):
     stop = gate(g, h)
     old = g["level"][h]
     need = e.xp_limit(g["level"][h])
@@ -250,20 +309,30 @@ def climb(g, h):
         g["level"][h] += 1
         need = e.xp_limit(g["level"][h])
     if g["level"][h] >= stop and g["personal"][h]:
-        room = hold_cap(g, h) - g["held"][h]
+        room = max(0, hold_cap(g, h) - g["held"][h])
         keep = min(room, g["personal"][h])
         g["held"][h] += keep
-        g["xp"] += (g["personal"][h] - keep) // 10  # personal EXP counts in tenths
+        share_exp(g, g["personal"][h] - keep)
         g["personal"][h] = 0
     return g["level"][h] - old
 
 
+def share_exp(g, tenths):
+    """Keep fractional reserve-hero rewards across conversions and save reloads."""
+    whole, g["xp_tenths"] = divmod(tenths + g.get("xp_tenths", 0), 10)
+    g["xp"] += whole
+    return whole
+
+
 def release(g, h):
-    g["personal"][h] += g["held"][h]
+    """Use at most one level of banked EXP, including banks from older saves."""
+    available = g["personal"][h] + g["held"][h]
+    need = e.xp_limit(g["level"][h])
     g["held"][h] = 0
-    gained = climb(g, h)
-    if gained:
+    g["personal"][h] = min(need, available)
+    if climb(g, h):
         g["peak"][h] = max(g["peak"][h], g["level"][h])
+    return share_exp(g, max(0, available - need))
 
 
 def waiting(g, h):
@@ -321,7 +390,11 @@ def wave_chance(stage):
 
 def on_wave(g, stage, rng):
     if rng.random() < wave_chance(stage):
-        e.log(g, f"◈ Nhặt {add_seal(g, region(stage), star_now(g))[1:]} ở ải {stage}")
+        award_wave_seal(g, stage)
+
+
+def award_wave_seal(g, stage):
+    e.log(g, f"◈ Nhặt {add_seal(g, region(stage), star_now(g))[1:]} ở ải {stage}")
 
 
 def on_boss(g, stage):
@@ -351,6 +424,10 @@ def omni_left(g):
 
 
 def trade_dust(g):
+    return _dispatch("trade_dust", reference_trade_dust, g)
+
+
+def reference_trade_dust(g):
     if omni_left(g) <= 0:
         return f"Hết lượt đổi hôm nay ({OMNI_DAILY}/{OMNI_DAILY})"
     if g["dust"] < OMNI_DUST:
@@ -385,6 +462,14 @@ def apex_done(g):
 
 def apex(g, j, battles=None):
     """Daily fight with the stage 100 boss of a cleared difficulty: soul gems."""
+    if e.arena.BACKEND == "python":
+        return reference_apex(g, j, battles)
+    from afk_sh import native
+
+    return native.dispatch("apex", reference_apex, g, j, battles, wire=(j,), battles=battles)
+
+
+def reference_apex(g, j, battles=None):
     from afk_sh import arena
 
     if not apex_open(g):

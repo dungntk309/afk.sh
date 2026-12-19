@@ -189,7 +189,9 @@ class Dialog:
             body = [" " + s for s in pet_details(g, j)]
             if height >= 18:
                 forms = [False, True] if w >= 55 else [bool(self.index)]
-                arts = [showcase.pet(j, form, t) for form in forms]
+                from afk_sh import chibi
+
+                arts = [chibi.pet(j, form, t, min(26, 2 * (height - 8))) for form in forms]
                 for row in zip(*arts):
                     body.append(
                         c.Painted(
@@ -440,7 +442,9 @@ class Reveal:
             import time
 
             evolved = self.rare and (still or self.end - now < 1.45)
-            art = showcase.pet(self.pet, evolved, 0.8 if still else time.monotonic())
+            from afk_sh import chibi
+
+            art = chibi.pet(self.pet, evolved, 0.8 if still else time.monotonic(), 22)
             for y, (text, tints) in enumerate(art, 2):
                 line = lines[y]
                 if not hasattr(line, "choice"):
@@ -507,6 +511,8 @@ def welcome(g, before):
         f"  {delta['kills']:,} quái   {delta['bosses']} boss   +{delta['keys']} chìa",
         ink(f"  CHỜ NHẬN   {delta['chests']} rương mới · {delta['coins']} xu mới", c.KEY),
     ]
+    if notice := e.offline_notice(before, g):
+        lines[1] = "  " + notice
     tiers = [0] * len(e.CHEST)
     for key, n in now["unopened"].items():
         tiers[int(key.split(":")[1])] += n - before["unopened"].get(key, 0)

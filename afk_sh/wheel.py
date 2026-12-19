@@ -42,7 +42,7 @@ def ease(x):
 
 
 def render(
-    prizes, t, coins, w, h, segments=None, rank=None, title=None, again=None, *, show_all=False
+    prizes, t, coins, w, h, segments=None, rank=None, title=None, again=None, *, show_all=False, game=None
 ):
     segments = segments or SEGMENTS
     n = len(segments)
@@ -89,12 +89,21 @@ def render(
                 None,
             )
             art = None
-            if skin:
-                from afk_sh import pixel
+            hero = e.HERO.index(skin["hero"]) if skin else next(
+                (i for i in events.RARE if "TƯỚNG SIÊU HIẾM" in top and e.HERO[i] in top), None
+            )
+            if game and game.get("_hd") and (hero is not None or pet is not None):
+                panel = [c.Painted("  ") for _ in range(min(18, h - len(summary) - 2))]
+                showcase.portrait(panel, 2, game, hero, skin["id"] if skin else None,
+                                  pet, "TIẾN HÓA" in top)
+                return [title, *panel, *summary, again]
+            from afk_sh import chibi
 
-                art = pixel.rows({}, e.HERO.index(skin["hero"]), 0, skin["id"], t)
+            size = min(32, 2 * (h - len(summary) - 4))
+            if hero is not None:
+                art = chibi.hero(hero, skin["id"] if skin else None, t, size, chibi.equipment(game, hero))
             elif pet is not None:
-                art = showcase.pet(pet, "TIẾN HÓA" in top and t >= SPIN + 0.7, t)
+                art = chibi.pet(pet, "TIẾN HÓA" in top, t, size)
             if art:
                 for text, colors in reversed(showcase.framed(art, c.TITLE)):
                     summary.insert(0, c.Painted("  " + text, [None, None] + colors))
@@ -189,7 +198,7 @@ def preview(g, j, w, h, options):
             paint += [c.DIM] * 6 + [(c.KEY, True) if at == 0 else 252] * len(entry)
         lines.append(c.Painted(text, paint))
     left = events.PITY - g["pity"]
-    lines.append(short(f"  Tướng hiếm trong {left} lượt   ·   0,3%", w - 1))
+    lines.append(short(f"  Tướng hiếm trong {left} lượt   ·   0,3%   ·   +10% ATK và HP cơ bản", w - 1))
     lines.append(
         " ↑↓ Chọn   Enter Quay   D Chi tiết   Esc"
         if w >= 45

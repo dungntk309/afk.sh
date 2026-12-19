@@ -10,6 +10,7 @@ Items have rune sockets by rarity; runes go in and out of an item freely (U in t
 
 import datetime
 import random
+from functools import partial
 
 from afk_sh import engine as e
 
@@ -98,7 +99,55 @@ def upgrade_cost(rune):
     return 1500 * rune["grade"] * n, 5 * rune["grade"] * n  # gold, dust
 
 
+def _dispatch(name, reference, g, *args, wire=None, rng=None, pin=None, battles=None):
+    from afk_sh import arena
+
+    if arena.BACKEND == "python":
+        return reference(g, *args)
+    from afk_sh import native
+
+    return native.dispatch(
+        name, reference, g, *args, wire=wire, rng=rng, pin=pin, battles=battles
+    )
+
+
+def _item_dispatch(name, reference, g, item, index):
+    from afk_sh import arena
+
+    if arena.BACKEND == "python":
+        return reference(g, item, index)
+    from afk_sh import native
+
+    at = native.locate(g, item)
+    if at is None:
+        native._stop("action-unplaced:" + name)
+        return reference(g, item, index)
+    return native.dispatch(name, reference, g, item, index, wire=(at, index), pin=(item, at))
+
+
 def enhance(g, rune, rng=None):
+    rng = rng or random.Random()
+    from afk_sh import arena
+
+    if arena.BACKEND == "python":
+        return reference_enhance(g, rune, rng)
+    from afk_sh import native
+
+    found = native.locate_rune(g, rune)
+    if found is None:
+        native._stop("action-unplaced:rune_enhance")
+        return reference_enhance(g, rune, rng)
+    path, owner = found
+    pin = None
+    if owner is not None:
+        item = g["gear"][owner[1]][owner[2]] if owner[0] == "gear" else g["bag"][owner[1]]
+        pin = (item, owner)
+    return native.dispatch(
+        "rune_enhance", partial(reference_enhance, rng=rng), g, rune, wire=(path,), rng=rng, pin=pin
+    )
+
+
+def reference_enhance(g, rune, rng=None):
     rng = rng or random.Random()
     if rune["level"] >= MAX_LEVEL:
         return "Đã +10"
@@ -131,6 +180,10 @@ def socketed(item):
 
 
 def put_in(g, item, index):
+    return _item_dispatch("rune_put_in", reference_put_in, g, item, index)
+
+
+def reference_put_in(g, item, index):
     """Socket the best fitting rune from the bag into an empty socket."""
     holes = sockets(item)
     have = socketed(item)
@@ -146,9 +199,13 @@ def put_in(g, item, index):
 
 
 def take_out(g, item, index):
+    return _item_dispatch("rune_take_out", reference_take_out, g, item, index)
+
+
+def reference_take_out(g, item, index):
     have = socketed(item)
     if not 0 <= index < len(have):
-        return put_in(g, item, index)
+        return reference_put_in(g, item, index)
     rune = have.pop(index)
     g["rune_bag"].append(rune)
     e.changed(g)
@@ -187,16 +244,24 @@ def skill_bonus(g, h):
 
 def auto(g):
     """Fill every empty socket of the team, best runes first."""
+    return _dispatch("rune_auto", reference_auto, g)
+
+
+def reference_auto(g):
     n = 0
     for h in [x for x in g["team"] if x >= 0]:
         for item in g["gear"][h]:
             while item and len(socketed(item)) < sockets(item) and g["rune_bag"]:
-                put_in(g, item, 0)
+                reference_put_in(g, item, 0)
                 n += 1
     return f"Khảm {n} rune cho đội" if n else "Không còn lỗ trống hoặc hết rune"
 
 
 def salvage_low(g, grade=2):
+    return _dispatch("rune_salvage", reference_salvage_low, g, grade)
+
+
+def reference_salvage_low(g, grade=2):
     keep, dust = [], 0
     for rune in g["rune_bag"]:
         if rune["grade"] <= grade and rune["kind"] != SKILL:
@@ -277,7 +342,16 @@ def seal_drop(g, floor, rng):
 
 
 def run(g, tab, floor, battles=None, rng=None):
-    """One dungeon run: fight the first time, sweep a cleared floor."""
+    """One dungeon run: fight the first time, sweep a cleared floor. afk-core
+    runs both and returns the fight for the replay."""
+    rng = rng or random.Random()
+    return _dispatch(
+        "rune_run", partial(reference_run, rng=rng), g, tab, floor, battles,
+        wire=(tab, floor), rng=rng, battles=battles,
+    )
+
+
+def reference_run(g, tab, floor, battles=None, rng=None):
     from afk_sh import arena
 
     rng = rng or random.Random()

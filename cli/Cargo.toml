@@ -1,0 +1,21 @@
+[package]
+name = "afk-cli"
+version = "1.6.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "afk"
+path = "src/main.rs"
+
+[dependencies]
+afk-core = { path = "../core" }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+sha2 = "0.10"
+base64 = "0.22"
+unicode-normalization = "0.1"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }

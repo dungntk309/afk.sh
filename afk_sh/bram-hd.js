@@ -3,6 +3,10 @@ window.loadBram = async function (url) {
   const atlas = new Image()
   atlas.src = url
   await atlas.decode()
+  window.initBram(atlas)
+}
+
+window.initBram = function (atlas) {
   // Tight atlas bounds and planted-foot anchors, in source pixels.
   const frames = [
     [38, 5, 299, 400, 231, 397],
@@ -68,12 +72,16 @@ window.loadBram = async function (url) {
     ctx.drawImage(atlas, -1123, -146)
     ctx.restore()
     // Discard faint matte pixels before scaling down for battle.
+    if (ctx.surface) {
+      ctx.surface.cutoff(100, false)
+      return sprite
+    }
     const rgba = ctx.getImageData(0, 0, sprite.width, h)
     for (let i = 3; i < rgba.data.length; i += 4) if (rgba.data[i] < 100) rgba.data[i] = 0
     ctx.putImageData(rgba, 0, 0)
     return sprite
   }
-  const vanguard = frames.map((frame, i) => withShield(frame, i, shieldScale / battleScale))
+  const vanguard = atlas.surface ? [] : frames.map((frame, i) => withShield(frame, i, shieldScale / battleScale))
   const fitting = frames.slice(0, 2).map((frame, i) => withShield(frame, i, shieldScale))
   const basic = (s) => s.bramSkin == null && !s.uniform
   function portrait(ctx, s, rank, x, y, w, h) {
@@ -618,17 +626,21 @@ window.loadBram = async function (url) {
     block('i', hx - 3, hy - 3, 5, 2)
     for (let i = -2; i <= 2; i += 2) block('s', hx + i, hy, 1, 2)
     // One-pixel contour and a hard alpha cutoff for rotated parts.
-    const data = b.getImageData(0, 0, tile.width, tile.height)
-    const d = data.data,
-      stride = tile.width * 4
-    const src = d.slice()
-    for (let i = 3; i < d.length; i += 4) {
-      if (src[i] >= 128) d[i] = 255
-      else if (src[i - 4] >= 128 || src[i + 4] >= 128 || src[i - stride] >= 128 || src[i + stride] >= 128)
-        d.set([10, 13, 34, 255], i - 3)
-      else d[i] = 0
+    if (b.surface) {
+      b.surface.cutoff(128, true)
+    } else {
+      const data = b.getImageData(0, 0, tile.width, tile.height)
+      const d = data.data,
+        stride = tile.width * 4
+      const src = d.slice()
+      for (let i = 3; i < d.length; i += 4) {
+        if (src[i] >= 128) d[i] = 255
+        else if (src[i - 4] >= 128 || src[i + 4] >= 128 || src[i - stride] >= 128 || src[i + stride] >= 128)
+          d.set([10, 13, 34, 255], i - 3)
+        else d[i] = 0
+      }
+      b.putImageData(data, 0, 0)
     }
-    b.putImageData(data, 0, 0)
     if (cache.size > 32) cache.clear()
     cache.set(key, tile)
     return tile
@@ -739,6 +751,7 @@ window.loadBram = async function (url) {
     ctx.ellipse(338, 583, 232, 26, 0, 0, Math.PI * 2)
     ctx.stroke()
     paint(ctx, s, 0, s.rank, 378, 586, 511, true)
+    if (preview.surface) return preview.surface
     return preview.toDataURL('image/png').split(',')[1]
   }
   window.bramHD = { battleScale, basic, portrait, pose, paint, wardrobe }

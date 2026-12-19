@@ -1,6 +1,6 @@
 # AFK.sh
 
-**An idle RPG that fits in one line of your terminal.** Start with Bram and Iris, unlock a roster of ten heroes, watch them take on waves of monsters, then close the terminal and come back to a pile of chests. AFK.sh runs locally on Python 3.11+ with no runtime dependencies. The game interface is in Vietnamese.
+**An idle RPG that fits in one line of your terminal.** Start with Bram and Iris, unlock a roster of ten heroes, watch them take on waves of monsters, then close the terminal and come back to a pile of chests. The native macOS and Linux build runs offline without Python, Node.js or QuickJS. The game interface is in Vietnamese.
 
 ![Bram, Iris and Sora fighting the stage 65 boss in the large battle scene](docs/gameplay.gif)
 
@@ -40,6 +40,35 @@ python3 -m afk_sh
 To make the `afk` command available from any directory, run `pipx install .` inside the checkout. You can also run `./afk` directly on macOS or Linux. Windows support is experimental. Use a UTF-8 terminal with `py -3 -m afk_sh`.
 
 A 96 × 24 window fits the battle, resources, party and controls. At 100 × 32 or more the battle switches to a large scene with detailed, animated heroes and monsters and an effect for every skill. Press **I → 3 → E** to open the starter chests and equip upgrades. Gold and EXP go straight to your wallet; **C** collects the chests found while away. Press **H** to check heroes, **H → P** to break through, **M** for activities, **?** for help and **Q** to save and leave. Press **J** to hide or show the fight while keeping menus and income visible. This choice is saved. Use `./afk --hide-battle` for one session or **V** for one line.
+
+### Native game and CLI
+
+With stable Rust, Cargo and a C compiler, run these commands from the checkout.
+
+```sh
+cargo build --release --locked --manifest-path cli/Cargo.toml
+cargo build --release --locked --manifest-path renderer/Cargo.toml
+./afk
+```
+
+For a standalone installation, put `cli/target/release/afk` and `renderer/target/release/afk-render` together in a directory on PATH. The native CLI handles saves, offline play, terminal sessions and cloud sync. Rebuild after editing code or embedded assets. The Homebrew HEAD formula builds both binaries. The stable v1.6.0 archive still uses Python.
+
+The checkout launcher selects the release CLI when available. To use the Python reference, run `AFK_CORE=python ./afk`. For comparisons, build `core/Cargo.toml` in release mode and use `AFK_CORE=verify ./afk`. Mods need the Python package and interpreter. Close existing sessions before switching hosts. Both use the same save directory.
+
+To build a macOS or Linux wheel with both binaries and the core library, run `AFK_NATIVE_WHEEL=1 python3 -m build --wheel` with the Python build package installed. On Windows the platform wheel includes the Rust core and renderer with the Python console host. The default wheel remains portable. See the [migration checks](docs/rust-handoff.md).
+
+### Native terminal chibi
+
+In a source checkout, build once with stable Rust, Cargo and a C compiler. Use Ghostty or Kitty with at least 72 columns and 20 rows.
+
+```sh
+cargo build --release --locked --manifest-path renderer/Cargo.toml
+./afk --chibi
+```
+
+The CLI sends battle snapshots to `afk-render`. Rust draws the scene, sprites, HUD and skill effects, then encodes each PNG. **J** hides the battle and releases the renderer. **V** switches to one line. The tmux status bar never starts the renderer.
+
+Rebuild after changing embedded art. For an installed Python CLI, run `cargo install --locked --path renderer` from this checkout and make sure `afk-render` is on PATH. The text view works without Rust. Set `AFK_NO_DOTS=1` to force it.
 
 ## Choosing an upgrade
 

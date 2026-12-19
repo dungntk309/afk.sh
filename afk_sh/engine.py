@@ -40,7 +40,8 @@ SAVE = HOME / "party.json"
 
 HERO = [h["name"] for h in config.heroes]
 ROLE = [h["role"] for h in config.heroes]
-BASE = [h["base"] for h in config.heroes]
+# Apply the wheel premium once, before level scaling and flat gear bonuses.
+BASE = [[v * 1.1 for v in h["base"]] if h.get("rare") else h["base"] for h in config.heroes]
 TRAIT = [h["trait"] for h in config.heroes]
 SLOT = [
     "Vũ khí chính",
@@ -404,7 +405,28 @@ def discover(g, items):
     g["book"] = sorted(found)
 
 
+def _schema_dispatch(name, reference, g, *args):
+    if arena.BACKEND == "python":
+        return reference(g, *args)
+    from afk_sh import native, onboard
+
+    return native.dispatch(name, reference, g, *args, len(onboard.STEPS))
+
+
 def new():
+    """A fresh save. afk-core builds it in rust and verify (core/src/actions/save.rs)."""
+    stamp = time.time()
+    seed = random.randrange(2**32)
+    g = {}
+    _schema_dispatch("new_game", _reference_new_into, g, seed, stamp)
+    return g
+
+
+def _reference_new_into(g, seed, stamp, steps=None):
+    g.update(reference_new(seed, stamp))
+
+
+def reference_new(seed=None, stamp=None):
     g = dict(
         **extras(),
         **additions(),
@@ -412,7 +434,7 @@ def new():
         version=8,
         personal=[0] * len(HERO),
         peak=[1] * len(HERO),
-        stamp=time.time(),
+        stamp=time.time() if stamp is None else stamp,
         gold=160,
         xp=90,
         dust=0,
@@ -436,7 +458,7 @@ def new():
         recycle=True,
         gate=False,
         log=["Quà đầu game • 5 rương trong kho [I]"],
-        seed=random.randrange(2**32),
+        seed=random.randrange(2**32) if seed is None else seed,
         count=0,
     )
     g.pop("skills")
@@ -460,6 +482,17 @@ def save(g):
         return  # the daemon commits a complete key action, including any nested saves
     g.pop("_when", None)
     g.pop("_away", None)
+    if arena.BACKEND != "python":
+        from afk_sh import native
+
+        if SAVE == HOME / "party.json" and native.has_store() and native.save(g, HOME):
+            return
+    reference_save(g)
+
+
+def reference_save(g):
+    g.pop("_when", None)
+    g.pop("_away", None)
     HOME.mkdir(parents=True, exist_ok=True)
     tmp = SAVE.with_suffix(".tmp")
     tmp.write_text(json.dumps(g, ensure_ascii=False), encoding="utf8")
@@ -467,6 +500,25 @@ def save(g):
 
 
 def load():
+    """The save on disk, migrated; a new game when there is none. afk-core reads,
+    backs up and migrates it in rust (core/src/store.rs)."""
+    if arena.BACKEND != "python" and SAVE == HOME / "party.json":
+        from afk_sh import native
+
+        if native.has_store():
+            if arena.BACKEND == "verify":
+                got = native.load(HOME, dry=True)
+                want = reference_load()
+                if got is not None and got[0] is not None:
+                    native.compare(want, got[0], "load")
+                return want
+            got = native.load(HOME)
+            if got is not None:
+                return new() if got[0] is None else got[0]
+    return reference_load()
+
+
+def reference_load():
     if not SAVE.exists():
         return new()
     g = json.loads(SAVE.read_text(encoding="utf8"))
@@ -479,6 +531,15 @@ def load():
 
 
 def migrate(g):
+    """Bring an older save up to date. afk-core runs it in rust and verify."""
+    return _schema_dispatch("migrate", _reference_migrate_steps, g)
+
+
+def _reference_migrate_steps(g, steps=None):
+    reference_migrate(g)
+
+
+def reference_migrate(g):
     # Gold and EXP no longer wait for C; move anything still pending into the wallet.
     pend = g.get("pending") or {}
     g["gold"] = g.get("gold", 0) + pend.get("gold", 0)
@@ -643,6 +704,17 @@ def chest(p, s, t, n=1, boss=False):
 
 
 def xp_limit(n):
+    if arena.BACKEND in ("rust", "verify") and type(n) is int and 1 <= n <= 100000:
+        from afk_sh.native import library
+
+        result = library().afk_xp_limit(n)
+        if arena.BACKEND == "verify" and result != reference_xp_limit(n):
+            raise AssertionError(f"afk-core EXP limit mismatch at level {n}")
+        return result
+    return reference_xp_limit(n)
+
+
+def reference_xp_limit(n):
     # Integer tenths allow a 30% share even for a single point of EXP.
     return 10 * max(
         15, round(15 * n**1.4 * (1 + max(0, min(n, 100) - 4) / 28) * max(1, n / 100) ** 1.6)
@@ -706,7 +778,10 @@ def profile(g, h, item=None, at=None):
             cache.profiles[h] = loot.unit(g, h, BASE)
         return cache.profiles[h]
     if item is not None and at is None:
-        at = target(g, item)
+        spots = places(item)
+        at = next((p for p in spots if g["gear"][h][p] is None), None)
+        if at is None:
+            return max((loot.unit(g, h, BASE, item, p) for p in spots), key=loot.rating)
     return loot.unit(g, h, BASE, item, at)
 
 
@@ -772,6 +847,17 @@ def item_level(g, s):
 
 
 def reward(g, s):
+    if arena.BACKEND in ("rust", "verify") and 1 <= s <= CAP and g["depth"] < 10000:
+        from afk_sh import native
+
+        result = native.reward(g, s)
+        if arena.BACKEND == "verify" and result != reference_reward(g, s):
+            raise AssertionError(f"afk-core reward mismatch at stage {s}")
+        return result
+    return reference_reward(g, s)
+
+
+def reference_reward(g, s):
     a, b, c = g["runes"][:3]
     tier = g["difficulty"] + g["depth"]
     # Gold grows slowly enough that each big breakthrough costs a few hours of farming.
@@ -804,7 +890,22 @@ def rates(g, s):
 
 
 def _rates(g, s):
-    team = activity_team(g, 0)
+    return _team_rates(g, s, activity_team(g, 0))
+
+
+def _team_rates(g, s, team):
+    if arena.BACKEND in ("rust", "verify"):
+        from afk_sh import native
+
+        result = native.rates(g, s, team)
+        if result is not None:
+            if arena.BACKEND == "verify" and result != reference_rates(g, s, team):
+                raise AssertionError(f"afk-core rates mismatch at stage {s}")
+            return result
+    return reference_rates(g, s, team)
+
+
+def reference_rates(g, s, team):
     trials = [arena.fight(team, effective(g, s), False, k) for k in range(6)]
     if not all(t["win"] for t in trials):
         return [0, 0, 0]
@@ -819,7 +920,7 @@ def best_stage(g):
     p = g["priority"]
 
     def score(s):
-        a, b, c = rates(g, s)
+        a, b, c = top_rates if s == top else _team_rates(g, s, team)
         if not a:
             return (-1, s)
         return [(a * b * c) ** (1 / 3), a, b, c, s][p], s
@@ -827,7 +928,9 @@ def best_stage(g):
     pin = g.get("pin")
     if pin and pin <= top:
         return pin
-    if g["best"] < CAP and not keys(g) and rates(g, top)[0]:
+    team = activity_team(g, 0)
+    top_rates = _team_rates(g, top, team)
+    if g["best"] < CAP and not keys(g) and top_rates[0]:
         return top  # hunt for the boss key on its own stage
     return max(range(1, top + 1), key=score)
 
@@ -842,17 +945,23 @@ def keys(g, s=None):
 
 
 def find_keys(g, rolls, s):
+    _apply_keys(g, rolls, s)
+
+
+def _apply_keys(g, rolls, s, found=None):
     """Normal enemies on a stage drop that stage's boss key at 0.1%. Seeded like coins.
     A key opens only its own stage's boss."""
     g["key_gap"] = max(0, g.get("key_gap", 0) - rolls)
     if g["key_gap"]:
-        return
-    rng = random.Random(f"{g['seed']}/key/{g['kills']}/{g['count']}/{g['cycles']}")
-    found = min(1, sum(rng.random() < KEY for _ in range(rolls)))
+        return 0
+    if found is None:
+        rng = random.Random(f"{g['seed']}/key/{g['kills']}/{g['count']}/{g['cycles']}")
+        found = min(1, sum(rng.random() < KEY for _ in range(rolls)))
     if found:
         g["key_gap"] = key_gap(s)
         g["keys"][str(s)] = keys(g, s) + found
         log(g, f"⚷ Nhặt chìa {boss_name(s)} (ải {s})!")
+    return found
 
 
 STONE_RATE = [0.004, 0.0015, 0.0004, 0.0]  # per normal wave at stage 50
@@ -866,19 +975,20 @@ def stone_odds(s):
     ]
 
 
-def find_stones(g, s, boss=False):
+def find_stones(g, s, boss=False, gain=None):
     """Seeded like coins, so offline catch-up and the status bar agree."""
     have = forge.stones(g)
-    rng = random.Random(f"{g['seed']}/stone/{g['kills']}/{g['count']}/{g['cycles']}/{boss}")
-    if boss:
-        gain = [
-            1 + s // 25,
-            int(s >= 30 and rng.random() < 0.5),
-            int(s >= 50 and rng.random() < 0.2),
-            int(s % 10 == 0),
-        ]
-    else:
-        gain = [int(rng.random() < p) for p in stone_odds(s)]
+    if gain is None:
+        rng = random.Random(f"{g['seed']}/stone/{g['kills']}/{g['count']}/{g['cycles']}/{boss}")
+        if boss:
+            gain = [
+                1 + s // 25,
+                int(s >= 30 and rng.random() < 0.5),
+                int(s >= 50 and rng.random() < 0.2),
+                int(s % 10 == 0),
+            ]
+        else:
+            gain = [int(rng.random() < p) for p in stone_odds(s)]
     for k, n in enumerate(gain):
         have[k] += n
     if not boss and gain[2]:
@@ -939,6 +1049,16 @@ def wear_ids(g, saved):
 
 
 def fuse_items(g, index, indices=None):
+    if arena.BACKEND == "python":
+        return reference_fuse_items(g, index, indices)
+    from afk_sh import native
+
+    return native.dispatch(
+        "fuse_items", reference_fuse_items, g, index, None if indices is None else sorted(indices)
+    )
+
+
+def reference_fuse_items(g, index, indices=None):
     """Three items of one hero, slot and rarity become one item a rarity higher."""
     i = g["bag"][index]
     if i[2] >= 5:
@@ -974,6 +1094,14 @@ def fuse_items(g, index, indices=None):
 
 
 def fuse_keys(g):
+    if arena.BACKEND == "python":
+        return reference_fuse_keys(g)
+    from afk_sh import native
+
+    return native.dispatch("fuse_keys", reference_fuse_keys, g)
+
+
+def reference_fuse_keys(g):
     """Three keys of cleared stages become one key for the next boss."""
     old = sorted(
         (int(k) for k, n in g.get("keys", {}).items() for _ in range(n) if int(k) < g["frontier"])
@@ -991,6 +1119,14 @@ def fuse_keys(g):
 
 def challenge(g, s=None):
     """Fight the boss of stage s (default: the next one) with that stage's key."""
+    if arena.BACKEND == "python":
+        return reference_challenge(g, s)
+    from afk_sh import native
+
+    return native.dispatch("challenge", reference_challenge, g, s)
+
+
+def reference_challenge(g, s=None):
     if s is None and g["best"] == CAP:
         return "Đã chinh phục 100 ải!"
     if g["boss"]:
@@ -1016,21 +1152,86 @@ def farm_stats_key(g):
     )
 
 
+def _wave_calendar(when):
+    """Bound reuse by local date, including short and long days at DST changes."""
+    from datetime import date
+
+    day = date.fromtimestamp(when)
+    # Never extrapolate a fixed 24-hour day. Shrink windows spanning midnight.
+    # Leave the last second uncached because weekend() rounds to microseconds
+    # while date.fromtimestamp floors to whole seconds.
+    span = 900
+    while span and date.fromtimestamp(when + span) != day:
+        span //= 2
+    return when + span - 1, day.isoformat(), day.weekday() >= 5
+
+
 def advance(g, seconds):
+    """Dispatch by AFK_CORE. python: reference only. rust: whole runs of normal
+    waves in afk-core, the rest here. verify: both, compared, one result kept."""
+    mode = arena.BACKEND
+    if mode == "python" or seconds <= 0 or g["fallen"]:
+        return reference_advance(g, seconds)
+    from afk_sh import native
+
+    if not native.has_advance():
+        return reference_advance(g, seconds)
+    if mode == "verify":
+        expected = native.clone(g)
+        with native.python_backend():
+            reference_advance(expected, seconds)
+        if not (native.has_full() and native.advance_full(g, seconds)):
+            _advance(g, seconds, native.advance_waves)
+        native.compare(expected, g, f"advance({seconds!r})")
+        return
+    if native.has_full() and native.advance_full(g, seconds):
+        return
+    return _advance(g, seconds, native.advance_waves)
+
+
+def reference_advance(g, seconds):
+    return _advance(g, seconds, None)
+
+
+def _advance(g, seconds, segment):
     if seconds <= 0 or g["fallen"]:
         return
     p = g["pending"]
     p["seconds"] += seconds
     if g["mission"]:
         g["mission"][1] = max(0, g["mission"][1] - seconds)
+    from afk_sh import daily
+
     start = g["elapsed"]
     g["elapsed"] += seconds
     e = encounter(g)
     # A catch-up may resolve thousands of waves. Loadouts can change at boss
     # rewards, levels, mastery thresholds or a codex milestone during this call.
     farm_key = None
+    calendar_until = None
     spent = -start
+    # True once e is built here rather than from a snapshot: then the core can
+    # take over, from a farm wave or from a boss.
+    handoff = False
+    party = None
     while g["elapsed"] + 1e-7 >= e["duration"]:
+        if segment is not None and handoff:
+            done = segment(g, party, spent)
+            if done is not None and done[2]:
+                spent, stop, _, bosses = done
+                if stop == "fallen":
+                    return
+                if bosses:
+                    farm_key = None  # as after a boss here: rebuild the farm team
+                if not g["boss"]:
+                    signature = farm_stats_key(g)
+                    if signature != farm_key:
+                        party = activity_team(g, 0)
+                        farm_key = signature
+                    e = arena.fight(party, effective(g, g["stage"]), False, g["count"] % 6)
+                else:
+                    e = encounter(g)
+                continue
         spent += e["duration"]
         g["_when"] = g["stamp"] + spent
         left = max(0.0, g["elapsed"] - e["duration"])
@@ -1085,6 +1286,7 @@ def advance(g, seconds):
                 g["xp"] += gain[1] * 6
                 p["kills"] += 1
                 g["kills"] += 1
+                daily.record_task(g, "bosses", 1, g["_when"])
                 g["tally"]["bosses"] += 1
                 g["books"] = g.get("books", 0) + (3 if s % 10 == 0 else 1)
                 from afk_sh import ascend
@@ -1094,6 +1296,7 @@ def advance(g, seconds):
                 for h in g["team"]:
                     if h >= 0:
                         g["mastery"][h] += 5
+                daily.record_task(g, "kills", 1, g["_when"])
                 g["tally"]["kills"] += 1
                 coins(g, 1)
                 log(
@@ -1122,21 +1325,53 @@ def advance(g, seconds):
             killed = len(e["frames"][0].mobs)
             p["kills"] += killed
             g["kills"] += killed
+            when = g["_when"]
+            day = is_weekend = None
+            if seconds >= 60 and arena.BACKEND != "verify":
+                if calendar_until is None or when >= calendar_until:
+                    calendar_until, cached_day, cached_weekend = _wave_calendar(when)
+                if when < calendar_until:
+                    day, is_weekend = cached_day, cached_weekend
+            daily.record_task(g, "kills", killed, when, day=day)
             g["tally"]["kills"] += killed
-            coins(g, killed)
-            find_keys(g, killed, s)
-            find_stones(g, s)
+            drops = None
+            if arena.BACKEND in ("rust", "verify"):
+                from afk_sh import native
+
+                if is_weekend is None:
+                    is_weekend = weekend(when)
+                chance = COIN * (2 if is_weekend else 1)
+                drops = native.wave(g, s, killed, chance, KEY, c)
+            check = arena.BACKEND == "verify" and drops is not None
+            if check:
+                before = p.get("coins", 0)
+            use = drops if not check else None
+            coins(g, killed, use[0] if use else None, is_weekend=is_weekend)
+            key_drop = _apply_keys(g, killed, s, use[1] if use else None)
+            stones = find_stones(g, s, gain=use[2] if use else None)
             for h in g["team"]:
                 if h >= 0:
                     g["mastery"][h] += 1
             g["waves"] += 1
             g["count"] += 1
-            rng = random.Random(g["seed"] + g["count"])
             from afk_sh import ascend
 
-            ascend.on_wave(g, s, random.Random(f"{g['seed']}/seal/{g['count']}"))
-            if rng.random() < c or g["count"] % 150 == 0:
-                tier = rng.choices(range(5), [740, 210, 43, 6, 1])[0]
+            if use:
+                seal, tier = use[3:]
+            else:
+                rng = random.Random(g["seed"] + g["count"])
+                seed = f"{g['seed']}/seal/{g['count']}"
+                seal = random.Random(seed).random() < ascend.wave_chance(s)
+                tier = -1
+                if rng.random() < c or g["count"] % 150 == 0:
+                    tier = rng.choices(range(5), [740, 210, 43, 6, 1])[0]
+            if check:
+                actual = (p.get("coins", 0) - before, key_drop, stones, seal, tier)
+                if actual != drops:
+                    raise AssertionError(f"afk-core drops mismatch {actual} != {drops}")
+            if seal:
+                ascend.award_wave_seal(g, s)
+            if tier >= 0:
                 chest(p, item_level(g, s), tier)
                 stat["boxes"] += 1
                 if tier >= 2:
@@ -1153,7 +1388,8 @@ def advance(g, seconds):
                 farm_key = signature
             e = arena.fight(party, effective(g, g["stage"]), False, g["count"] % 6)
         else:
-            e = encounter(g)
+            e = encounter(g)  # the snapshot is gone, so this is the saved boss team
+        handoff = True
         g["elapsed"] = left
     if g["elapsed"] > 0:
         g["snapshot"] = e["team"]
@@ -1162,15 +1398,26 @@ def advance(g, seconds):
 def weekend(t):
     import datetime
 
+    if arena.BACKEND in ("rust", "verify") and os.name == "posix":
+        from afk_sh.native import library
+
+        day = library().afk_weekend(t)
+        if day >= 0:
+            if arena.BACKEND == "verify" and bool(day) != (datetime.datetime.fromtimestamp(t).weekday() >= 5):
+                raise AssertionError(f"afk-core weekend mismatch for {t}")
+            return bool(day)
     return datetime.datetime.fromtimestamp(t).weekday() >= 5
 
 
-def coins(g, rolls):
+def coins(g, rolls, found=None, *, is_weekend=None):
     """Rare coins: each defeated enemy has a 0.01% chance, doubled on weekends.
     Seeded, so the status bar, offline catch-up and the live game always agree."""
-    rng = random.Random(f"{g['seed']}/coin/{g['kills']}/{g['count']}/{g['cycles']}")
-    chance = COIN * (2 if weekend(g.get("_when", g["stamp"])) else 1)
-    found = sum(rng.random() < chance for _ in range(rolls))
+    if found is None:
+        rng = random.Random(f"{g['seed']}/coin/{g['kills']}/{g['count']}/{g['cycles']}")
+        if is_weekend is None:
+            is_weekend = weekend(g.get("_when", g["stamp"]))
+        chance = COIN * (2 if is_weekend else 1)
+        found = sum(rng.random() < chance for _ in range(rolls))
     if found:
         g["pending"]["coins"] = g["pending"].get("coins", 0) + found
         log(g, "✦ Nhặt được Xu Thiên!")
@@ -1196,6 +1443,17 @@ def snapshot(g):
     )
 
 
+def offline_limit(g):
+    return 3600 * (12 + g["runes"][3])
+
+
+def offline_notice(before, g):
+    limit = offline_limit(g)
+    if g["stamp"] - before["stamp"] > limit:
+        return f"Giới hạn AFK {limit // 3600} giờ"
+    return ""
+
+
 def away(before, g):
     """Short 'while you were away' line, or '' if little time passed."""
     gone = g["stamp"] - before["stamp"]
@@ -1203,6 +1461,8 @@ def away(before, g):
         return ""
     now = snapshot(g)
     parts = [f"Vắng {int(gone // 3600)}g{int(gone % 3600 // 60):02}p"]
+    if notice := offline_notice(before, g):
+        parts.append(notice)
     labels = [
         ("gold", "+{:,} vàng"),
         ("xp", "+{:,} EXP"),
@@ -1225,7 +1485,14 @@ def away(before, g):
 
 def sync(g, now):
     dt = max(0, now - g["stamp"])
-    advance(g, min(dt, 3600 * (12 + g["runes"][3])))
+    advance(g, min(dt, offline_limit(g)))
+    g["stamp"] = max(g["stamp"], now)
+
+
+def reference_sync(g, now):
+    """sync with every step in Python, for comparisons."""
+    dt = max(0, now - g["stamp"])
+    reference_advance(g, min(dt, offline_limit(g)))
     g["stamp"] = max(g["stamp"], now)
 
 
@@ -1234,6 +1501,17 @@ def reset_save(g, purge=False):
     place. purge also deletes every earlier backup in the save folder."""
     import datetime
 
+    if arena.BACKEND == "rust" and SAVE == HOME / "party.json":
+        from afk_sh import native
+
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        now = time.time()
+        seed = random.randrange(2**32)
+        out = native.reset(g, HOME, purge, stamp, seed, now) if native.has_store() else None
+        if out is not None:
+            g.clear()
+            g.update(out[0])
+            return out[1]
     HOME.mkdir(parents=True, exist_ok=True)
     kept = ""
     if purge:
@@ -1251,6 +1529,14 @@ def reset_save(g, purge=False):
 
 
 def claim(g):
+    if arena.BACKEND == "python":
+        return reference_claim(g)
+    from afk_sh import native
+
+    return native.dispatch("claim", reference_claim, g)
+
+
+def reference_claim(g):
     p = g["pending"]
     g["gold"] += p["gold"]
     g["xp"] += p["xp"]
@@ -1263,6 +1549,14 @@ def claim(g):
 
 
 def changed(g):
+    if arena.BACKEND == "python":
+        return reference_changed(g)
+    from afk_sh import native
+
+    return native.dispatch("changed", reference_changed, g)
+
+
+def reference_changed(g):
     g["gate"] = False
     if not g["boss"]:
         selected = best_stage(g)
@@ -1270,12 +1564,21 @@ def changed(g):
             if g["elapsed"] > 0:
                 g["next_stage"] = selected
             else:
-                reset(g)
+                g.pop("next_stage", None)
+                g.update(snapshot=None, elapsed=0.0, waves=0, boss=False, stage=selected)
         else:
             g.pop("next_stage", None)
 
 
 def upgrade(g, h, many=False):
+    if arena.BACKEND == "python":
+        return reference_upgrade(g, h, many)
+    from afk_sh import native
+
+    return native.dispatch("upgrade", reference_upgrade, g, h, many)
+
+
+def reference_upgrade(g, h, many=False):
     from afk_sh import ascend
 
     n = 0
@@ -1303,12 +1606,37 @@ def upgrade(g, h, many=False):
     return f"Thiếu: cần {a:,}G và {b:,} EXP chung · đang có {g['gold']:,}G, {g['xp']:,} EXP"
 
 
+# Minimum campaign clear for each purchase. Existing ranks are permanent.
+RUNE_STAGES = (0, 0, 0, 3, 5, 8, 10, 12, 15, 18, 21, 25, 30, 40, 50, 60, 70, 80, 90, 100)
+
+
+def rune_price(n):
+    return 6 * (n + 1) + 4 * n * n
+
+
+def rune_gate(g, n):
+    stage = RUNE_STAGES[n]
+    return stage if max(g["record"], effective(g, g["best"])) < stage else 0
+
+
 def rune(g, i):
-    price = 6 * (g["runes"][i] + 1)
-    if g["runes"][i] >= 12:
+    if arena.BACKEND == "python":
+        return reference_rune(g, i)
+    from afk_sh import native
+
+    return native.dispatch("rune", reference_rune, g, i)
+
+
+def reference_rune(g, i):
+    n = g["runes"][i]
+    if n >= len(RUNE_STAGES):
         return "Đã tối đa"
+    gate = rune_gate(g, n)
+    if gate:
+        return f"Cần vượt ải {gate} để nâng cấp {n + 1}"
+    price = rune_price(n)
     if g["dust"] < price:
-        return "Thiếu bụi • S trong túi để phân giải đồ yếu"
+        return f"Thiếu bụi • cần thêm {price - g['dust']:,} • S trong túi để phân giải đồ yếu"
     g["dust"] -= price
     g["runes"][i] += 1
     changed(g)
@@ -1384,8 +1712,24 @@ def label(i):
     ) + f"{HERO[h]:5} Lv{s:<3} {NAMES[slot][h]:13} {RARITY[r]:12} {main_text(i)}"
 
 
-def open_boxes(g, n):
+def open_boxes(g, n, *, ranked=False):
+    if arena.BACKEND == "python":
+        return reference_open_boxes(g, n, ranked=ranked)
+    from afk_sh import native
+
+    bag = g.get("bag")
+    before = {id(i) for i in bag} if type(bag) is list else set()
+    out = native.dispatch(
+        "open_boxes", lambda g, n, ranked: reference_open_boxes(g, n, ranked=ranked), g, n, ranked
+    )
+    return native.relink(g, before, out)
+
+
+def reference_open_boxes(g, n, *, ranked=False):
+    from afk_sh.catalog import Catalog
+
     result = []
+    heroes = owned(g)
     for k in sorted(
         list(g["chests"]),
         key=lambda k: (int(k.split(":")[1]), int(k.split(":")[0]), len(k)),
@@ -1394,7 +1738,7 @@ def open_boxes(g, n):
         s, t, *boss = map(int, k.split(":"))
         count = min(g["chests"][k], n)
         for _ in range(count):
-            result.append(roll(s, t, owned(g), boss=bool(boss)))
+            result.append(roll(s, t, heroes, boss=bool(boss)))
         g["chests"][k] -= count
         if not g["chests"][k]:
             del g["chests"][k]
@@ -1402,25 +1746,37 @@ def open_boxes(g, n):
         if not n:
             break
     discover(g, result)
+    from afk_sh import daily
+
+    daily.record_task(g, "chests", len(result))
     g["tally"]["chests"] += len(result)
-    if g["recycle"]:
-        keep = []
-        for i in result:
-            if keep_item(g, i):
-                keep.append(i)
-            else:
-                g["dust"] += 1 + i[2] * 2
-        g["bag"].extend(keep)
-    else:
-        g["bag"].extend(result)
+    # Compare each drop at most once for recycling and the results screen.
+    view = Catalog().view(g)
+    ranks = {}
+    for i in result:
+        wearable = i[0] in heroes and can_wear(g, i)
+        recycle = g["recycle"] and not forge.protected(i) and i[2] <= g["filter"]
+        upgrade = (recycle or (ranked and wearable)) and improves(view, i)
+        if recycle and not upgrade:
+            g["dust"] += 1 + i[2] * 2
+        else:
+            g["bag"].append(i)
+        if ranked:
+            ranks[id(i)] = 3 if i[0] not in heroes else 2 if not wearable else 0 if upgrade else 1
     g["bag"].sort(key=lambda i: (i[2], power(i)), reverse=True)
+    if ranked:
+        return sorted(result, key=lambda i: (ranks[id(i)], -i[2]))
     return sorted(result, key=lambda i: i[2], reverse=True)
+
+
+def improves(g, i):
+    return i[0] in g["owned"] and loot.rating(profile(g, i[0], i)) > loot.rating(profile(g, i[0])) + 1e-9
 
 
 def keep_item(g, i):
     """Keep locked or worked items, rarities above the salvage filter and upgrades, including
     upgrades a hero cannot wear yet. Weaker gear goes even if its level is ahead."""
-    return forge.protected(i) or i[2] > g["filter"] or better(g, i) or later(g, i)
+    return forge.protected(i) or i[2] > g["filter"] or improves(g, i)
 
 
 def later(g, i):
@@ -1441,6 +1797,14 @@ def better(g, i):
 
 
 def equip(g, index):
+    if arena.BACKEND == "python":
+        return reference_equip(g, index)
+    from afk_sh import native
+
+    return native.dispatch("equip", reference_equip, g, index)
+
+
+def reference_equip(g, index):
     i = g["bag"][index]
     if not can_wear(g, i):
         return f"{HERO[i[0]]} cần Lv{i[4]} • hiện Lv{g['level'][i[0]]}"
@@ -1454,6 +1818,14 @@ def equip(g, index):
 
 
 def equip_best(g):
+    if arena.BACKEND == "python":
+        return reference_equip_best(g)
+    from afk_sh import native
+
+    return native.dispatch("equip_best", reference_equip_best, g)
+
+
+def reference_equip_best(g):
     total = 0
     for _ in range(3):  # rings and necklaces fill a second slot on the next pass
         n = equip_pass(g)
@@ -1500,6 +1872,16 @@ def equip_pass(g):
 
 
 def salvage(g, indices=None):
+    if arena.BACKEND == "python":
+        return reference_salvage(g, indices)
+    from afk_sh import native
+
+    return native.dispatch(
+        "salvage", reference_salvage, g, None if indices is None else sorted(indices)
+    )
+
+
+def reference_salvage(g, indices=None):
     keep = []
     dust = 0
     why = dict(level=0, guard=0, rare=0, up=0)

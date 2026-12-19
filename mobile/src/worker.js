@@ -1,21 +1,17 @@
-importScripts('pyodide.js')
+// The game runs in afk-core (Rust, built for WebAssembly by tools/build_wasm.py):
+// afk_mobile is the old bridge.py run/candidate/restore, so no Python runtime loads.
+importScripts('core.js')
 let lastIdleUpload = Date.now(),
   db,
-  py,
+  core,
+  stream = null,
   current,
   queue = Promise.resolve(),
   network = false,
   lastPoll = 0,
   status = ''
 const ready = (async () => {
-  const [runtime, zip, source] = await Promise.all([
-    loadPyodide({ indexURL: new URL('.', location.href).href }),
-    fetch('engine.zip').then((r) => r.arrayBuffer()),
-    fetch('bridge.py').then((r) => r.text()),
-  ])
-  py = runtime
-  py.unpackArchive(zip, 'zip')
-  py.runPython(source)
+  core = await AfkCore.load('afk_core.wasm')
   db = await new Promise((resolve, reject) => {
     const q = indexedDB.open('afk-sh-mobile', 1)
     q.onupgradeneeded = () => q.result.createObjectStore('party')
@@ -49,13 +45,37 @@ function commit(next) {
       reject(new Error('Không lưu được. Kiểm tra dung lượng hoặc tải lại nếu đã chơi ở tab khác.'))
   })
 }
-function call(name, ...args) {
-  const fn = py.globals.get(name)
-  try {
-    return fn(...args)
-  } finally {
-    fn.destroy()
+function entropy(n) {
+  return Array.from(crypto.getRandomValues(new Uint32Array(n)))
+}
+function mobile(request) {
+  const text = core.callText('afk_mobile', JSON.stringify(request))
+  if (text === undefined) {
+    core.reload()
+    throw Error('Lỗi lõi trò chơi. Hãy tải lại trang.')
   }
+  if (text === null) throw Error('Lõi trò chơi từ chối yêu cầu')
+  return JSON.parse(text)
+}
+// bridge.py's functions: the random stream lives on between calls, like Python's
+function call(name, ...args) {
+  if (name === 'candidate') {
+    const [payload, rev, save, op] = args
+    return mobile({ do: 'candidate', payload, rev, save, op }).out
+  }
+  if (name === 'restore') return mobile({ do: 'restore', payload: args[0] }).out
+  const [save, request] = args
+  const reply = mobile({
+    save,
+    request: JSON.parse(request),
+    now: Date.now() / 1000,
+    random: stream,
+    seed: stream ? undefined : entropy(16).map((w) => w.toString(16).padStart(8, '0')).join(''),
+    fresh: entropy(8),
+  })
+  stream = reply.random
+  if (reply.out.error) throw Error('Lỗi: ' + reply.out.error)
+  return JSON.stringify(reply.out)
 }
 async function rpc(config, name, data) {
   if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url)) throw Error('Sai địa chỉ Supabase')

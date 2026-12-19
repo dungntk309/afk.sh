@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=70.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -14,7 +14,7 @@ dependencies = ["websockets>=14,<17"]
 mobile = ["qrcode>=7.4,<9"]
 
 [project.scripts]
-afk = "afk_sh.cli:run"
+afk = "afk_sh.launcher:run"
 
 [tool.setuptools]
 packages = ["afk_sh", "afk_sh.data"]
