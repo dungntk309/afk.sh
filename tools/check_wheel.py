@@ -3,6 +3,7 @@ import argparse
 import base64
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import subprocess
@@ -77,6 +78,11 @@ def check(tmp, destination=None):
                                "from afk_sh import native, arena; assert arena.BACKEND == 'rust'; "
                                "native.library(); print(native.LIB.parent)"))
             assert package.name == "bin"
+            if sys.platform == "darwin":
+                arch = platform.machine()
+                assert wheel.name.endswith(f"_{arch}.whl"), wheel.name
+                for name in expected:
+                    assert arch in run("lipo", "-archs", package / name).split(), name
             if not windows:
                 assert json.loads(run(package / "afk", "--json", "status", PATH="")) == status
             renderer = package / renderer_name

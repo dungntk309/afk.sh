@@ -1,5 +1,6 @@
 """AFK_NATIVE_WHEEL=1 builds the platform wheel. Default source installs stay portable."""
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -40,7 +41,11 @@ if os.getenv("AFK_NATIVE_WHEEL") == "1":
             self.distribution.get_command_obj("build").build_lib = "build/native-lib"
 
         def get_tag(self):
-            return "py3", "none", super().get_tag()[2]
+            tag = super().get_tag()[2]
+            # A universal2 Python can launch Cargo, which builds only for the host.
+            if sys.platform == "darwin" and tag.endswith("_universal2"):
+                tag = tag.removesuffix("universal2") + platform.machine()
+            return "py3", "none", tag
 
     commands.update(build_py=NativeBuild, bdist_wheel=NativeWheel)
 
