@@ -39,6 +39,8 @@ const save = (name, data) =>
             frame[2] = Array(n).fill(100)
             trial = {
               ...v,
+              // The live casts target slots from a different formation.
+              iris: [], bramEffects: [], bram_casts: {},
               zone: 0,
               monster: 0,
               boss: n === 1,
@@ -89,6 +91,19 @@ const save = (name, data) =>
     })
     console.log('Live combat FPS (2 s sample)', fps.toFixed(1))
     const samples = await p.evaluate(() => {
+      // Skin geometry must change even with no palette, including skin id zero.
+      for (let id = 0; id < 18; id++) {
+        const h = id < 16 ? Math.floor(id / 2) : id - 8
+        for (const pose of [0, 2]) {
+          const base = Chibi.hero(h, pose, 0, null, null)
+          if (base.toDataURL() === Chibi.hero(h, pose, 0, null, id).toDataURL())
+            throw Error('Missing costume ' + id)
+        }
+      }
+      const pets = new Set()
+      for (let i = 0; i < 9; i++)
+        for (const evolved of [false, true]) pets.add(Chibi.pet(i, evolved, 0).toDataURL())
+      if (pets.size !== 18) throw Error('Duplicate companions')
       const images = BattleWorld.themes.map(({ name }, i) => {
         const a = BattleWorld.preview(i, 0).toDataURL(),
           b = BattleWorld.preview(i, 1).toDataURL()
@@ -116,17 +131,19 @@ const save = (name, data) =>
     assert.equal(new Set(samples.map((a) => a[1])).size, 11)
     await p.evaluate(() => {
       window.observed = { actors: new Set(), monsters: 0, hits: 0, skills: 0 }
-      const actor = Chibi.actor,
-        monster = Chibi.monster
-      Chibi.actor = (...a) => {
-        observed.actors.add(a[1])
-        if (a[3] < 125) observed.hits++
-        actor(...a)
-      }
-      Chibi.monster = (...a) => {
-        observed.monsters++
-        if (a[3] < 125) observed.hits++
-        monster(...a)
+      // Inspect the actual Rust draw list, including damage response and order.
+      const plan = Chibi.plan
+      Chibi.plan = input => {
+        const scene = plan(input)
+        for (const [hero,,,hit] of scene.actors) {
+          observed.actors.add(hero)
+          if (hit < 125) observed.hits++
+        }
+        for (const [args] of scene.monsters) {
+          observed.monsters++
+          if (args[2] < 125) observed.hits++
+        }
+        return scene
       }
       const draw = BattleWorld.draw
       BattleWorld.draw = (...a) => {

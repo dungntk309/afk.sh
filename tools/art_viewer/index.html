@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <link rel="icon" href="data:," />
+  <title>AFK.sh · Thư viện pixel</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --gold: #ffcf80;
+      --line: #303449;
+    }
+    body {
+      margin: auto;
+      max-width: 1160px;
+      padding: 0 24px 60px;
+      background: #0c0d17;
+      color: #faf6ed;
+      font: 15px system-ui;
+    }
+    header,
+    section,
+    nav,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      height: 78px;
+    }
+    strong {
+      font: bold 24px monospace;
+    }
+    strong span,
+    small {
+      color: var(--gold);
+    }
+    header b {
+      border-left: 1px solid var(--line);
+      padding-left: 16px;
+      margin-left: 6px;
+      font-weight: 500;
+      color: #c1c4dc;
+    }
+    a,
+    button,
+    select {
+      font: 600 14px system-ui;
+      text-decoration: none;
+      color: inherit;
+      border: 1px solid var(--line);
+      background: #191c2c;
+      border-radius: 9px;
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+    a:hover,
+    button:hover,
+    select:hover {
+      border-color: var(--gold);
+    }
+    a {
+      margin-left: auto;
+    }
+    main {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #131522;
+      overflow: hidden;
+    }
+    figure {
+      position: relative;
+      margin: 0;
+      background: #090b18;
+    }
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      width: 100%;
+    }
+    #stage {
+      height: clamp(300px, 36vw, 425px);
+      object-fit: cover;
+    }
+    aside {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 52px 28px 20px;
+      pointer-events: none;
+      background: linear-gradient(transparent, #060817ed);
+    }
+    h1 {
+      font-size: clamp(24px, 3vw, 36px);
+      margin: 2px 0;
+      letter-spacing: -0.04em;
+    }
+    small {
+      font: bold 12px monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    figure button {
+      position: absolute;
+      top: 45%;
+      background: #090b1899;
+      font: 26px monospace;
+      width: 42px;
+      padding: 6px 0;
+      border-color: #ffffff40;
+    }
+    #prev {
+      left: 16px;
+    }
+    #next {
+      right: 16px;
+    }
+    section {
+      padding: 14px;
+    }
+    #pause,
+    nav .on {
+      background: var(--gold);
+      color: #26192a;
+    }
+    #world {
+      margin-left: auto;
+    }
+    nav {
+      margin: 26px 0 18px;
+      gap: 6px;
+    }
+    nav button {
+      background: none;
+      border-color: transparent;
+      color: #bdc0d6;
+    }
+    em {
+      font: 12px monospace;
+      opacity: 0.75;
+      margin-left: 7px;
+    }
+    article {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+    }
+    article button {
+      overflow: hidden;
+      padding: 0 0 14px;
+      background: #161927;
+      font-size: 15px;
+    }
+    article .on {
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: inset 0 0 0 1px var(--gold);
+    }
+    article canvas {
+      background: radial-gradient(ellipse at bottom, #414563, #191b30 75%);
+      margin-bottom: 12px;
+      aspect-ratio: 1.55;
+      object-fit: cover;
+    }
+    article button:hover canvas {
+      filter: brightness(1.2);
+    }
+    article span {
+      display: block;
+      font: 13px system-ui;
+      color: #abaec7;
+      margin-top: 4px;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      margin-top: 32px;
+      padding-top: 20px;
+      color: #bdc0d6;
+    }
+    dialog {
+      padding: 14px;
+      background: #121422;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      max-width: 95vw;
+    }
+    dialog::backdrop {
+      background: #000c;
+    }
+    video,
+    img {
+      display: block;
+      max-width: 88vw;
+      max-height: 75vh;
+      margin: 10px auto;
+    }
+    dialog button {
+      float: right;
+    }
+    [hidden] {
+      display: none;
+    }
+    @media (max-width: 900px) {
+      article {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      #world {
+        margin: 0;
+      }
+    }
+    @media (max-width: 660px) {
+      body {
+        padding: 0 10px 40px;
+      }
+      header {
+        height: 62px;
+      }
+      header b {
+        display: none;
+      }
+      article {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 9px;
+      }
+      nav {
+        margin: 16px 0;
+        gap: 3px;
+      }
+      button,
+      a,
+      select,
+      nav button {
+        font-size: 13px;
+        padding: 9px;
+      }
+      section {
+        gap: 6px;
+        padding: 9px;
+      }
+      aside {
+        padding: 36px 16px 9px;
+      }
+      #stage {
+        height: 280px;
+      }
+      #prev {
+        left: 6px;
+      }
+      #next {
+        right: 6px;
+      }
+      figure button {
+        width: 32px;
+      }
+      footer {
+        font-size: 13px;
+      }
+    }
+
+    main.fight figure,
+    main.fight aside {
+      display: none;
+    }
+    main:not(.fight) #battle,
+    main:not(.fight) .replay {
+      display: none;
+    }
+    #battle {
+      aspect-ratio: 1440/696;
+    }
+    .replay {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    #timeline {
+      padding: 14px 14px 0;
+      color: var(--gold);
+      font: 13px monospace;
+    }
+    #seek {
+      flex: 1;
+      min-width: 80px;
+      accent-color: var(--gold);
+    }
+    #outfits {
+      padding: 0 14px 14px;
+    }
+    #outfits select {
+      font-size: 13px;
+      max-width: 100%;
+      flex: 1;
+      min-width: 155px;
+    }
+    #outfits label {
+      font-size: 13px;
+      color: #b6bed9;
+    }
+    main:fullscreen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: auto;
+    }
+    main:fullscreen canvas {
+      max-height: 75vh;
+      object-fit: contain;
+    }
+    @media (max-width: 660px) {
+      #outfits select {
+        min-width: 130px;
+      }
+      #timeline,
+      #outfits {
+        gap: 6px;
+      }
+      #timeline {
+        padding: 10px 9px 0;
+      }
+      #outfits {
+        padding: 0 9px 10px;
+      }
+      nav select {
+        max-width: 43%;
+      }
+    }
+  </style>
+  <header>
+    <strong><span>▟</span> AFK<span>.sh</span></strong
+    ><b>Thư viện pixel</b><a href="terminal.html">Thư viện terminal ↗</a>
+  </header>
+  <main class="fight">
+    <canvas
+      id="battle"
+      width="1440"
+      height="696"
+      aria-label="Trận chiến Chibi"
+    ></canvas>
+    <div class="replay" id="timeline">
+      <button id="restart" aria-label="Phát lại">↺</button>
+      <input
+        type="range"
+        min="0"
+        step="10"
+        value="0"
+        id="seek"
+        aria-label="Tua trận"
+      />
+      <output id="time"></output>
+    </div>
+    <figure>
+      <canvas id="stage" width="960" height="400"></canvas>
+      <aside>
+        <small></small>
+        <h1></h1>
+      </aside>
+      <button id="prev" aria-label="Trước">‹</button
+      ><button id="next" aria-label="Tiếp">›</button>
+    </figure>
+    <section>
+      <button id="pause"></button
+      ><select id="speed" aria-label="Tốc độ">
+        <option value=".25">0.25×</option>
+        <option value=".5">0.5×</option>
+        <option selected value="1">1×</option>
+        <option value="2">2×</option>
+      </select>
+      <select id="action" aria-label="Động tác"></select
+      ><select id="style" aria-label="Kiểu vẽ">
+        <option>Pixel</option>
+        <option selected>Chibi</option>
+      </select>
+      <select class="replay" id="creatures" aria-label="Tạo hình quái">
+        <option value="chibi">Quái Chibi</option>
+        <option value="local">Quái theo vùng</option>
+        <option value="classic">Quái gốc</option>
+      </select>
+      <select id="world" aria-label="Phông nền"></select
+      ><button id="wide">Toàn màn hình</button><button id="save">↓ PNG</button>
+    </section>
+    <div id="outfits" class="replay"></div>
+  </main>
+  <nav></nav>
+  <article></article>
+  <footer>
+    Hình thái, kỹ năng, thú đồng hành, boss từng ải và giao diện<a
+      href="terminal.html"
+      >Xem bản terminal →</a
+    >
+  </footer>
+  <dialog>
+    <button>Đóng ✕</button>
+    <h3></h3>
+    <div></div>
+  </dialog>
+  <script src="data.js"></script>
+  <script src="sprites.js"></script>
+  <script src="cast.js"></script>
+  <script src="world.js"></script>
+  <script src="chibi.js"></script>
+  <script src="pixel-hud.js"></script>
+  <script src="replay.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      stage = $("#stage"),
+      world = $("#world"),
+      action = $("#action"),
+      stylePick = $("#style"),
+      modal = $("dialog");
+    const { heroes, skins, monsters, bosses, media } = library;
+    const combat = "Chiến đấu",
+      seek = $("#seek"),
+      battle = $("#battle");
+    const sets = {
+      [combat]: library.fights,
+      Tướng: heroes.map((name, h) => ({ name, h })),
+      Skin: skins,
+      Quái: monsters.map((name, k) => ({ name, k })),
+      "Tháp": monsters.map((name, k) => ({name: "Tầng " + (10*k+1) + "–" + (10*k+10) + " · " + name, k, boss:true})),
+      Pet: [...library.pets, ...library.evolved].map((name, i) => ({name, pet:i%library.pets.length, evolved:i>=library.pets.length})),
+      Boss: bosses.map((name, i) => ({ name, k: i + 10 })),
+      "Nền động": BattleWorld.themes.map(({ name }, zone) => ({ name, zone })),
+    };
+    const groups = Object.keys(sets);
+    sets["Nền động"].forEach(({ name }, i) => world.add(new Option(name, i)));
+    let group = combat,
+      index = 0,
+      t = 0,
+      paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function paint(canvas, item, ms, full) {
+      const c = canvas.getContext("2d"),
+        { h, k, palette, zone } = item;
+      c.imageSmoothingEnabled = false;
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      if (full || zone != null)
+        c.drawImage(
+          BattleWorld.preview(zone ?? world.selectedIndex, ms / 1000),
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        );
+      if (zone != null) return;
+      c.save();
+      c.translate(canvas.width / 2, canvas.height * (full ? 0.81 : 0.92));
+      const chibi = stylePick.selectedIndex === 1;
+      const mode = full ? action.value : "Nghỉ",
+        auto = mode === "Tự động";
+      const age =
+        auto || mode === "Ra đòn" || mode === "Kỹ năng"
+          ? (ms % (auto ? 3000 : 1400)) - 670
+          : 999;
+      const hit =
+        mode === "Trúng đòn" ? ms % 950 : auto ? (ms % 3000) - 1690 : 999;
+      const hurt = hit < 0 ? 999 : hit;
+      const skill =
+        mode === "Kỹ năng" || (auto && Math.floor(ms / 3000) % 2 === 0);
+      const pose =
+        hurt < 152
+          ? 3
+          : age >= -65 && age < 100
+            ? 2
+            : age >= -270 && age < 205
+              ? 1
+              : 0;
+      c.fillStyle = "#06081b80";
+      c.beginPath();
+      c.ellipse(0, 0, full ? 82 : 34, full ? 10 : 5, 0, 0, 7);
+      c.fill();
+      if (h != null) pixelCast.dress(h, palette);
+      if (chibi || item.pet != null) {
+        const beat = Math.floor(ms / 320) % 2;
+        const tile =
+          item.pet != null ? Chibi.pet(item.pet, item.evolved, beat) : h != null
+            ? Chibi.hero(h, pose, beat, pixelCast.dye(h), item.skin ?? null)
+            : Chibi.beast(k, pose, -1, item.boss || k >= 10);
+        const size = full ? 256 : 128;
+        c.drawImage(tile, -size / 2, (-size * 15) / 16, size, size);
+      } else if (h != null) {
+        const a = { age, skill, variant: [0, 2, 4][h] ?? 0, target: 3 },
+          s = {
+            clock: ms % 48000,
+            victory: mode === "Chiến thắng" ? (ms % 1600) + 100 : -1,
+          };
+        const scale = full ? 2 : 1;
+        c.scale(scale, scale);
+        c.drawImage(
+          ...pixelCast.hero(h, a, hurt, s, 0),
+          -96,
+          -132 - Math.round(pixelCast.altitude(h, a, s)),
+          192,
+          144,
+        );
+      } else {
+        const scale = full ? 1 : 0.47;
+        c.scale(scale, scale);
+        pixelCast.monster(
+          c,
+          k,
+          age,
+          hurt,
+          ms,
+          0,
+          0,
+          0,
+          true,
+          false,
+          false,
+          1,
+          false,
+        );
+      }
+      c.restore();
+    }
+    const items = () => sets[group],
+      current = () => items()[index];
+    function draw() {
+      if (group !== combat) return paint(stage, current(), t, true);
+      if (t > Number(seek.max) + 700) t = 0;
+      renderReplay(current(), t, heroes);
+      seek.value = Math.min(t, Number(seek.max));
+      $("#time").textContent =
+        (seek.value / 1000).toFixed(1) +
+        " / " +
+        current().duration.toFixed(1) +
+        " s";
+    }
+    function select(i) {
+      index = (i + items().length) % items().length;
+      const item = current(),
+        bg = group === "Nền động";
+      const fighting = group === combat;
+      $("main").classList.toggle("fight", fighting);
+      if (fighting) {
+        world.selectedIndex = item.zone;
+        seek.max = Math.round(item.duration * 1000);
+        $("#outfits").replaceChildren();
+        const looks = item.party.map(() => ({}))
+        Chibi.equip(item.party, looks)
+        for (const h of item.party) {
+          const pick = document.createElement("select");
+          pick.setAttribute("aria-label", "Skin " + heroes[h]);
+          pick.add(new Option(heroes[h] + " · Gốc", ""));
+          skins.forEach((skin, j) => {
+            if (skin.h === h)
+              pick.add(new Option(heroes[h] + " · " + skin.name, j));
+          });
+          pixelCast.dress(h, null);
+          pick.onchange = () => {
+            looks[item.party.indexOf(h)].skin = skins[pick.value]?.skin
+            pixelCast.dress(h, skins[pick.value]?.palette);
+            draw();
+          };
+          $("#outfits").append(pick);
+        }
+      }
+      if (bg) world.selectedIndex = index;
+      $("h1").textContent = item.name;
+      $("small").textContent =
+        (item.palette ? heroes[item.h] : group) +
+        "  /  " +
+        String(index + 1).padStart(2, "0") +
+        " — " +
+        items().length;
+      action.hidden = stylePick.hidden = bg || fighting || item.pet != null;
+      const old = action.value;
+      action.replaceChildren();
+      const modes = ["Tự động", "Nghỉ", "Ra đòn", "Trúng đòn"];
+      if (item.h < 3 && !stylePick.selectedIndex) modes.push("Kỹ năng");
+      if (item.h < 2 && !stylePick.selectedIndex) modes.push("Chiến thắng");
+      modes.forEach((m) => action.add(new Option(m, m, false, m === old)));
+      document
+        .querySelectorAll("article button")
+        .forEach((b, j) => b.classList.toggle("on", index === j));
+      t = 0;
+      draw();
+    }
+    function openSet(name, initial = 0) {
+      group = name;
+      document
+        .querySelectorAll("nav button")
+        .forEach((b) => b.classList.toggle("on", b.dataset.name === name));
+      $("article").replaceChildren();
+      items().forEach((item, i) => {
+        const b = document.createElement("button"),
+          thumb = document.createElement("canvas");
+        thumb.width = 224;
+        thumb.height = 144;
+        if (name === combat) {
+          const c = thumb.getContext("2d");
+          c.imageSmoothingEnabled = false;
+          c.drawImage(BattleWorld.preview(item.zone, 1), -61, 0, 346, 144);
+          c.drawImage(
+            Chibi.beast(item.monster, 0, -1, item.boss),
+            48,
+            4,
+            128,
+            128,
+          );
+        } else paint(thumb, item, 0, false);
+        b.append(thumb, item.name);
+        if (name === combat) {
+          const sub = document.createElement("span");
+          sub.textContent =
+            (item.boss ? "Boss" : "Ải " + item.stage) + " · " + item.zoneName;
+          b.append(sub);
+        }
+        if (item.palette) {
+          const sub = document.createElement("span");
+          sub.textContent = heroes[item.h];
+          b.append(sub);
+        }
+        b.onclick = () => {
+          select(i);
+          if ($("main").getBoundingClientRect().top < 0)
+            $("main").scrollIntoView();
+        };
+        $("article").append(b);
+      });
+      select(name === "Nền động" ? world.selectedIndex : initial);
+    }
+    function toggle() {
+      $("#pause").textContent = paused ? "▶ Phát" : "Ⅱ Dừng";
+    }
+    $("#pause").onclick = () => {
+      paused = !paused;
+      toggle();
+    };
+    $("#prev").onclick = () => select(index - 1);
+    $("#next").onclick = () => select(index + 1);
+    stylePick.onchange = () => openSet(group, index);
+    $("#creatures").onchange = draw;
+    $("#restart").onclick = () => {
+      t = 0;
+      paused = false;
+      toggle();
+      draw();
+    };
+    seek.oninput = () => {
+      paused = true;
+      t = Number(seek.value);
+      toggle();
+      draw();
+    };
+    const main = $("main");
+    $("#wide").hidden = !document.fullscreenEnabled;
+    $("#wide").onclick = () =>
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : main.requestFullscreen();
+    document.onfullscreenchange = () =>
+      ($("#wide").textContent = document.fullscreenElement
+        ? "Thu nhỏ"
+        : "Toàn màn hình");
+    action.onchange = () => {
+      t = action.value === "Trúng đòn" ? 50 : 670;
+      draw();
+    };
+    world.onchange = () =>
+      group === "Nền động" ? select(world.selectedIndex) : draw();
+    $("#save").onclick = () => {
+      const a = document.createElement("a");
+      a.download = current().name + ".png";
+      a.href = (group === combat ? battle : stage).toDataURL();
+      a.click();
+    };
+    function show(file) {
+      const video = file.endsWith(".mp4"),
+        el = document.createElement(video ? "video" : "img");
+      if (video) {
+        el.controls = el.autoplay = el.loop = el.playsInline = true;
+        el.muted = true;
+      }
+      el.src = file;
+      $("dialog h3").textContent = media[file];
+      $("dialog div").replaceChildren(el);
+      modal.showModal();
+    }
+    $("dialog button").onclick = () => modal.close();
+    modal.onclose = () => $("dialog div").replaceChildren();
+    let last = 0;
+    function loop(now) {
+      if (now - last >= (group === combat ? 15 : 32)) {
+        if (!paused && !modal.open) {
+          t += Math.min(now - last, 100) * Number($("#speed").value);
+          draw();
+        }
+        last = now;
+      }
+      requestAnimationFrame(loop);
+    }
+    loadCast(
+      "bram iris dusk dawn wild night lords myth sora"
+        .split(" ")
+        .map((s) => "cast-" + s + ".png"),
+    )
+      .then(() => {
+        for (const name of groups) {
+          const b = document.createElement("button");
+          b.dataset.name = name;
+          b.innerHTML = name + "<em>" + sets[name].length + "</em>";
+          b.onclick = () => openSet(name);
+          $("nav").append(b);
+        }
+        for (const video of [true, false]) {
+          const pick = document.createElement("select"),
+            title = video ? "Video" : "Hình ảnh";
+          pick.add(new Option(title, ""));
+          pick.setAttribute("aria-label", title);
+          for (const [file, label] of Object.entries(media))
+            if (file.endsWith(".mp4") === video)
+              pick.add(new Option(label, file));
+          pick.onchange = () => {
+            if (pick.value) show(pick.value);
+            pick.selectedIndex = 0;
+          };
+          $("nav").append(pick);
+        }
+        toggle();
+        openSet(group);
+        requestAnimationFrame(loop);
+      })
+      .catch((e) => {
+        $("h1").textContent = "Không tải được hình. Hãy tải lại trang.";
+        console.error(e);
+      });
+  </script>
+</html>

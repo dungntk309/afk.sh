@@ -1,0 +1,18 @@
+[package]
+name = "afk-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+sha2 = "0.10"
+flate2 = "1"
+base64 = "0.22"
+
+[target.'cfg(any(unix, windows))'.dependencies]
+libc = "0.2"

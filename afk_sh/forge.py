@@ -2,6 +2,7 @@
 
 import random
 from datetime import date
+from functools import partial
 
 from afk_sh.config import items
 
@@ -137,7 +138,27 @@ def rune_rows(i):
     return rows
 
 
+def _dispatch(name, reference, g, i, *args, rng=None):
+    """Gear work goes to afk-core when the item sits in the save; the core is told
+    where it sits and the item stays the same object."""
+    from afk_sh import arena
+
+    if arena.BACKEND == "python":
+        return reference(g, i, *args)
+    from afk_sh import native
+
+    at = native.locate(g, i)
+    if at is None:
+        native._stop("action-unplaced:" + name)
+        return reference(g, i, *args)
+    return native.dispatch(name, reference, g, i, *args, wire=(at, *args), rng=rng, pin=(i, at))
+
+
 def apply(g, i, j):
+    return _dispatch("forge", reference_apply, g, i, j, rng=random)
+
+
+def reference_apply(g, i, j):
     attach(i)
     m = meta(i)
     if j == 0:
@@ -146,13 +167,13 @@ def apply(g, i, j):
     if j >= 4 + 3 * len(i[5]):  # rune sockets work on locked items too
         from afk_sh import runes
 
-        return runes.take_out(g, i, j - 4 - 3 * len(i[5]))
+        return runes.reference_take_out(g, i, j - 4 - 3 * len(i[5]))
     if m["locked"]:
         return "Hãy mở khóa trước"
     if j == 3:
-        return ascend(g, i)
+        return reference_ascend(g, i)
     if j > 3:
-        return line_work(g, i, j - 4)
+        return reference_line_work(g, i, j - 4)
     cost = 2 * (m["level"] + 1) if j == 1 else 0
     if g["dust"] < cost:
         return "Chưa đủ bụi"
@@ -180,6 +201,9 @@ def apply(g, i, j):
         g["bag"].pop(min(candidates, key=lambda p: value(p[1]))[0])
         m["stars"] += 1
     g["dust"] -= cost
+    from afk_sh import daily
+
+    daily.record_task(g, "forges", 1)
     g.setdefault("tally", {}).setdefault("forges", 0)
     g["tally"]["forges"] += 1  # counts towards Nox's quest
     if j == 1:
@@ -190,6 +214,10 @@ def apply(g, i, j):
 
 
 def ascend(g, i, rng=random):
+    return _dispatch("forge_ascend", partial(reference_ascend, rng=rng), g, i, rng=rng)
+
+
+def reference_ascend(g, i, rng=random):
     """Raise the rarity: main stat grows, one new line, old lines stay. Failure keeps
     the item and adds pity."""
     from afk_sh import loot
@@ -219,7 +247,7 @@ def ascend(g, i, rng=random):
     return f"Thăng phẩm thành công → {items['rarities'][i[2]]}! +1 dòng"
 
 
-def line_work(g, i, j, rng=random):
+def reference_line_work(g, i, j, rng=random):
     """j counts over three groups of the item's lines: change, engrave, refine."""
     n = len(i[5])
     if not 0 <= j < 3 * n:
@@ -271,3 +299,6 @@ def line_work(g, i, j, rng=random):
     )
     m["rerolled"] = True
     return f"Tinh luyện {name} → +{i[5][key]}% (T{tier(key, i[5][key])}) • -1 {STONES[3]}"
+
+
+line_work = reference_line_work  # no core path of its own: forge.apply covers it

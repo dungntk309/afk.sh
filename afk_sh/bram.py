@@ -120,3 +120,65 @@ def blade(g, metal, cast, phase, angle=None):
         g.arc(WHITE, 37, 42, 6, 30, 65)
     elif not cast:
         g.gem(WHITE, *p(-1, 8 + phase * 2), 1)
+
+
+def enemy_effects(fight, now=None):
+    """Timed battle overlays. Slot -1 denotes a party-wide Elin buff."""
+    from afk_sh import arena
+
+    frames, team = fight["frames"], fight["team"]
+    for index, (name, element) in fight.get("casts", {}).items():
+        if index >= len(frames) or frames[index].actor not in range(3):
+            continue
+        frame = frames[index]
+        start = round(frame.at * 1000)
+        if now is not None and now < start:
+            continue
+        unit = team[frame.actor]
+        if unit.hero not in (0, 2, 3):
+            continue
+        act = next((a for a in unit.acts if a[0] == name), None)
+        if not act:
+            continue
+        fx = dict(act[6])
+        if unit.hero == 3 and (fx.get("buff") or fx.get("shield")):
+            end = start + round(fx.get("shield", 30)) * 100
+            if now is None or now < end:
+                yield -1, 5 if fx.get("shield") else 2, start, end, []
+        if not element or not act[2] or (now is not None and now >= start + 3140):
+            continue
+        # Practice can override just the element. Give it a short visual tail
+        # without implying extra damage or changing enemy turn order.
+        length = 650
+        if element == 1 and fx.get("burn"):
+            length = 3000
+        elif element == 2 and fx.get("freeze"):
+            length = round(fx["freeze"]) * 100
+        elif element == 3:
+            length = max(650, round(fx.get("stun", 0)) * 100)
+        for target in dict.fromkeys(j for j, n, _ in frame.hits if j >= 3 and n < 0):
+            if fx.get("mark") and (now is None or now < start + 3000):
+                yield target, 4, start, start + 3000, []
+            if unit.hero != 0 and not fx.get(("", "burn", "freeze", "stun")[element]):
+                continue
+            end = start + length
+            pulses = []
+            for k in range(index + 1, len(frames)):
+                event = frames[k]
+                at = round(event.at * 1000)
+                if at > end:
+                    break
+                if not any(j == target and n < 0 for j, n, _ in event.hits):
+                    continue
+                if element == 1 and event.actor == frame.actor and event.skill == "Cháy":
+                    pulses.append(at)
+                    if len(pulses) == 3:
+                        end = at + 140
+                        break
+                if (element == 2 and event.actor in range(3)
+                        and event.skill not in ("Cháy", "Độc", "Chảy máu")
+                        and arena.kit(team[event.actor]) in (0, 1, 4, 6)):
+                    end = at
+                    break
+            if now is None or now < end:
+                yield target, element, start, end, pulses

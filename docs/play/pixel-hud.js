@@ -190,8 +190,8 @@ window.PixelHUD = (() => {
     box(210, 31, 2, 22, edge)
     if (s.position) {
       const [cycle, turn] = s.position
-      text('VÒNG ' + cycle, 95, 71, 3, dim, 125)
-      text('TURN ' + turn + '/5', 223, 71, 3, paper, 144)
+      text('VÒNG ' + cycle, 95, 71, 3, dim, 120)
+      text('TURN ' + turn + '/5', 235, 71, 3, paper, 144)
       for (let i = 1; i <= 5; i++) {
         const x = 378 + i * 11
         box(x, 74, 8, 16, i <= turn ? gold : edge)
@@ -239,7 +239,18 @@ window.PixelHUD = (() => {
         mp = s.mana[i] || 0
       c.save()
       c.globalAlpha = hp ? 1 : 0.4
-      c.drawImage(Chibi.hero(h, 0, 0, window.pixelCast.dye(h)), x + 6, 532, 96, 96)
+      // Leave clearance for wide headgear and off-center hair.
+      const center = h === 1 ? 13 : h === 0 ? 15 : 16
+      const scale = 3
+      if (h === 0 && window.Bram || h === 1 && window.Iris) {
+        c.drawImage(Chibi.portrait(h, window.pixelCast.dye(h), s.reduced ? 0 : s.clock), x+14, 540, 80, 80)
+      } else c.drawImage(
+        Chibi.portrait(h, window.pixelCast.dye(h)),
+        x + 54 - center * scale,
+        580 - (h === 0 ? 10 : 12) * scale,
+        32 * scale,
+        32 * scale,
+      )
       c.restore()
       text(names[i], x + 110, 546, 3, hp ? paper : dim, 195)
       text('LV.' + s.levels[i], x + 480, 546, 3, gold, 160, 'right')

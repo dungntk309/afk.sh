@@ -27,6 +27,8 @@ const { chromium, webkit } = require('playwright')
       })
     }
     const click = async (s) => {
+      // Commands such as open and equip are ignored during a worker refresh.
+      await p.waitForFunction(() => !busy)
       await p
         .locator('[data-do="' + s + '"]:visible')
         .first()
@@ -70,7 +72,7 @@ print(json.dumps(list(map(test, events.SKINS))))
         function sample(dye) {
           pixelCast.dress(h, dye)
           c.clearRect(0, 0, 192, 144)
-          c.drawImage(...pixelCast.hero(h, null, 999, { clock: 0 }, 0), 0, 0, 192, 144)
+          c.drawImage(Chibi.hero(h, 0, 0, pixelCast.dye(h)), 0, 0, 192, 144)
           return canvas.toDataURL()
         }
         const base = sample(null)
@@ -80,14 +82,26 @@ print(json.dumps(list(map(test, events.SKINS))))
     console.log('Verified skins', skins.length)
     await click('tab bag')
     await click('open 10')
-    if (await p.locator('dialog').isVisible()) await click('ok')
+    // The worker commits the resulting bag before the loot dialog appears.
+    await p.locator('[data-do="item 0"]').first().waitFor()
+    if (await p.locator('dialog').isVisible()) {
+      assert.equal(await p.locator('dialog h2').innerText(), 'Kết quả')
+      await click('ok')
+      await p.locator('dialog').waitFor({state:'hidden'})
+    }
     await shot('bag')
     await click('item 0')
     await click('equip')
     await click('best')
     await click('tab heroes')
     await shot('hero')
-    await click('up')
+    // Reproduce a tap during a background update without relying on timer alignment.
+    await p.waitForFunction(() => !busy)
+    await p.evaluate(() => {
+      send()
+      document.querySelector('[data-do="up"]').click()
+    })
+    await p.getByText('Lv.2', { exact: true }).first().waitFor()
     await click('go skill')
     await click('skill 0')
     await shot('skill')

@@ -35,6 +35,29 @@ class Mobile(unittest.TestCase):
             self.play("bag", "best")
             self.assertTrue(any(any(items) for items in self.game["gear"]))
 
+    def test_chibi_appearance_and_companion(self):
+        self.assertIsNone(self.play()["view"]["companion"])
+        self.game.update(record=100, pet=0, skins=[0], appearance={"0": 0})
+        self.game["pets"][0] = 10
+        v = self.play("wardrobe", idx=0)["view"]
+        self.assertIsNone(v["preview"]["skin"])
+        self.assertIsNone(v["preview"]["palette"])
+        self.assertEqual(v["heroes"][0]["skin"], 0)
+        self.assertEqual(self.play("wardrobe", idx=1)["view"]["preview"]["palette"],
+                         v["heroes"][0]["palette"])
+        v = self.play("pets", idx=1)["view"]
+        self.assertEqual(v["companion"], [0, True])
+        self.assertEqual(v["petArt"], [1, False])
+
+    def test_chibi_boss_identity(self):
+        from afk_sh import foes
+
+        self.game.update(record=100, owned=list(range(10)), unlocked=1)
+        tower = self.play("tower", "act")["view"]["replays"][0]
+        self.assertEqual(tower["monster"], (tower["stage"] - 1) // 10 % 10)
+        daily = self.play("daily", "act")["view"]["replays"][0]
+        self.assertEqual(daily["monster"], 10 + list(foes.FOES).index(foes.daily_key(self.game)))
+
     def test_practice_is_free(self):
         with patch("time.time", return_value=self.game["stamp"]):
             saved = self.play()["save"]
@@ -75,3 +98,26 @@ class Mobile(unittest.TestCase):
         self.assertEqual(data["ticket_hash"], hashlib.sha256(ticket.encode()).hexdigest())
         self.assertNotIn(pad, str(data))
         self.assertEqual(int(data["masked"], 16) ^ int(pad, 16), int(remote.secret, 16))
+
+    def test_continue_checks_tower_and_dungeon(self):
+        g = self.game
+        g.update(record=30, level=[10**6] * len(engine.HERO))
+        for page, j in (("dungeon", 0), ("tower", 2)):
+            result = self.play(page, "act", j)
+            for floor in (2, 3):
+                cmd = result["view"]["climb"]
+                self.assertEqual(cmd["floor"], floor)
+                result = self.play(page, "continue", cmd["j"], sub=cmd["sub"])
+                self.assertTrue(result["view"]["replays"])
+            stale = self.play(page, "continue", cmd["j"], sub=cmd["sub"])
+            self.assertFalse(stale["view"]["replays"])
+        self.assertEqual(self.game["dungeon_best"], [3, 0])
+        self.assertEqual(self.game["tower"], 3)
+
+    def test_inventory_last_page_and_disabled_star(self):
+        self.game.update(record=30, omni=100)
+        self.game["bag"] = [engine.roll(1, 0) for _ in range(20)]
+        self.assertEqual(self.play("bag", start=20)["view"]["start"], 0)
+        self.assertFalse(self.play("stars")["view"]["canStar"][0])
+        self.play("stars", "act")
+        self.assertEqual(self.game["stars"][0], 0)

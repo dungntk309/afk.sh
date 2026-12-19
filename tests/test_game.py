@@ -63,6 +63,36 @@ class TestGame(unittest.TestCase):
         self.assertEqual(g["runes"][3], 1)
         self.assertEqual(g["dust"], 0)
 
+    def test_permanent_runes(self):
+        g = e.new()
+        g["runes"][0] = 12
+        g.update(dust=2409, best=26)
+        self.assertIn("ải 30", e.rune(g, 0))
+        self.assertEqual(g["dust"], 2409)
+        self.assertIn("654 bụi", ui.menu(g, "r", 0, [])[0][0])
+        g.update(record=30, best=0, dust=653)
+        self.assertIn("Thiếu", e.rune(g, 0))
+        self.assertEqual(g["runes"][0], 12)
+        g["dust"] += 1
+        e.rune(g, 0)
+        self.assertEqual((g["dust"], g["runes"][0]), (0, 13))
+        g.update(difficulty=1, dust=100000)
+        for n in range(13, 20):
+            e.rune(g, 0)
+            self.assertEqual(g["runes"][0], n + 1)
+        self.assertIn("tối đa", e.rune(g, 0))
+        self.assertIn("MAX", ui.menu(g, "r", 0, [])[0][0])
+
+    def test_chibi_layout(self):
+        g = dict(e.new(), _hd=True)
+        with mock.patch("afk_sh.bigscene.Stage", side_effect=AssertionError):
+            for w in (72, 80, 100, 243):
+                for h in range(20, 64):
+                    lines = ui.combat(g, w, h)
+                    self.assertLessEqual(len(lines), h)
+                    self.assertTrue(hasattr(lines[1], "dots_state"), (w, h))
+                    self.assertIn("[C]", lines[-1])
+
     def test_party(self):
         g = e.new()
         g.update(owned=[0, 1, 2, 3], team=[0, 1, 2])

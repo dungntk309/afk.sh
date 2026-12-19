@@ -17,6 +17,8 @@ MODES = [
 ]
 PAGES = ["skill", "pets", "trip", "daily", "tower", "book", "ascend"]
 
+PAGES += ["tasks", "weekly"]
+MODES += ["Nhiệm vụ ngày", "Nhiệm vụ tuần"]
 PAGES.append("stage")
 MODES.append("Chọn ải")
 PAGES += ["album", "loss"]
@@ -49,7 +51,7 @@ GROUPS = [
         ],
     ),
     ("THỬ THÁCH", ["tower", "dungeon", "ruins", "rush", "mirror", "stage", "loss", "difficulty"]),
-    ("HÔM NAY", ["vault", "daily", "world", "apex", "trip", "quest", "wheel"]),
+    ("HÔM NAY", ["tasks", "weekly", "vault", "daily", "world", "apex", "trip", "quest", "wheel"]),
     ("SỔ TAY & QUÀ", ["album", "codex", "badges", "feats", "report", "wardrobe", "shop", "reset"]),
 ]
 MENU = [k for _, keys in GROUPS for k in keys]
@@ -71,6 +73,8 @@ def groups_of(g):
 assert sorted(MENU + ["book", "filter"]) == sorted(PAGES)  # filter opens from Kho (A)
 
 HINTS = {
+    "tasks": "Mỗi nhiệm vụ +20 điểm · nhận quà mốc trước nửa đêm",
+    "weekly": "Tích lũy cả tuần · làm mới lúc 0 giờ thứ Hai",
     "stars": "10 mảnh cùng tướng tăng 1 sao, cộng 5% ATK và HP",
     "apex": "Mỗi ngày đánh lại boss ải 100 · Hồn Tinh để trùng sinh",
     "dungeon": "Hầm Rune và Đền Huy hiệu · 10 tầng · 10 vé mỗi ngày",
@@ -84,7 +88,7 @@ HINTS = {
     "daily": "Thắng 3 tầng, mở rương kỹ năng mỗi ngày",
     "world": "Hạ boss tuần để lấy 2 rương Thiên",
     "album": "Mốc toàn đội và đồ đặc trưng tăng vàng",
-    "quest": "Hoàn thành nhiệm vụ để mở thêm tướng",
+    "quest": "Đạt mốc thành tựu để mở thêm tướng",
     "skill": "Học và lắp chiêu cho từng tướng",
     "mirror": "Đấu với bản sao để lấy 40 bụi",
     "rush": "Thắng liên tiếp 5 boss lấy rương Cổ",
@@ -149,6 +153,8 @@ def badge(g, k):
 
 def ready(g, k):
     """A dot in the menu when an activity has something waiting."""
+    if k in ("tasks", "weekly"):
+        return any(ok for _, ok in daily.task_rows(g, k))
     if k in ("vault", "world", "mirror"):
         return not end.claimed(g, k)
     if k == "skill":
@@ -165,7 +171,7 @@ def ready(g, k):
     if k == "feats":
         return any(t not in g["claimed"] and m(g) >= goal for _, m, goal, t in ev.FEATS)
     if k == "stars":
-        return any(g["shards"][h] >= ev.SHARDS and g["stars"][h] < ev.MAX_STARS for h in g["owned"])
+        return any(ev.can_star(g, h) for h in g["owned"])
     if k == "apex":
         from afk_sh import ascend as asc
 
@@ -185,7 +191,71 @@ def stages(g):
     return list(range(g["frontier"], 0, -1))
 
 
+def route_bar(route, seconds):
+    total = ROUTES[route][1] * 60
+    done = max(0, min(24, int(24 * (total - seconds) / total)))
+    return "Trại  " + "━" * done + "◆" + "┄" * (24 - done) + "  " + ROUTES[route][0]
+
+
+def expedition(g, hero, j, width, height=16):
+    from afk_sh import colors as c
+    from afk_sh.battle_view import colored, section
+    from afk_sh.ui import duration, short
+
+    mission = g["mission"]
+    if mission:
+        hero, seconds, j, _ = mission
+    else:
+        seconds = ROUTES[j][1] * 60
+    name, minutes, tier, dust = ROUTES[j]
+    span = min(80, width - 4)
+    tint = (117, 114, 177)[j]
+    title = "ĐÃ VỀ TRẠI" if not seconds else "ĐANG ĐI" if mission else "CHỌN TUYẾN"
+    heading = colored(("  VIỄN CHINH    ", (c.TITLE, True)), (e.HERO[hero], c.HERO[hero]),
+                      (f"   ·   {title}", tint))
+    routes = []
+    for i, (place, mins, quality, amount) in enumerate(ROUTES):
+        text = f"{place:12} {mins:3} phút    {amount:3} bụi    {e.CHEST[quality]:8}  {(1, 3, 8)[i]} mảnh"
+        routes.append(colored((" › " if j == i else "   ", c.KEY),
+                              (text, (tint, True) if j == i else c.DIM)))
+    percent = max(0, min(100, int(100 * (1 - seconds / (minutes * 60)))))
+    bar = colored(("  " + route_bar(j, seconds), tint), (f"   {percent:3}%", c.TITLE))
+    if mission:
+        status = f"Còn {duration(seconds)} tới {name}" if seconds else "Có thể nhận thưởng"
+        footer = " Esc về" if seconds else " Enter nhận thưởng  Esc về"
+    else:
+        status = "Đang ra trận, hãy chọn tướng dự bị" if hero in g["team"] else "Sẵn sàng khởi hành"
+        footer = " ←→ Tướng  ↑↓ Lộ trình  Enter Khởi hành  Esc"
+    status = "  • " + status
+    if not g.get("_classic"):
+        import time
+
+        from afk_sh import chibi
+
+        moving = not g.get("_still") and seconds > 0
+        step = int(time.monotonic() / 0.12) % 8 if moving else 0
+        if hero in (0, 1, 2, 3) and moving:
+            step = int(time.monotonic() * 24) % 64
+        c.LIVE[0] = moving
+        size = min(20, height - 8)
+        span = min(128, width - 1, size * 7)
+        scene = chibi.trail(hero, e.appearance(g, hero), j, step, span, size, chibi.equipment(g, hero))
+        lines = [heading, *scene, *routes, bar, status, footer]
+    else:
+        lines = [
+            heading, "", section("LỘ TRÌNH", span, tint), *routes, "", bar, "",
+            section("KHI TRỞ VỀ", span, tint),
+            f"  ✦ {dust} bụi   ·   1 rương {e.CHEST[tier]}   ·   {(1, 3, 8)[j]} mảnh {e.HERO[hero]}",
+            status, "  • Vẫn tính thời gian khi offline.", "", footer,
+        ]
+    return [line if isinstance(line, c.Painted) else short(line, width - 1) for line in lines]
+
+
 def rows(g, m, h):
+    if m in ("tasks", "weekly"):
+        title = (f"Nhiệm vụ ngày · {daily.points(g)}/{20 * len(daily.TASKS)} điểm" if m == "tasks"
+                 else "Nhiệm vụ tuần · từ " + daily.monday(daily.today()))
+        return title, [text for text, _ in daily.task_rows(g, m)], [HINTS[m], "Enter nhận từng phần thưởng."]
     if m == "orders":
         return tactics.options(g, h)
     if m == "legacy":
@@ -300,11 +370,12 @@ def rows(g, m, h):
                     f"{e.HERO[who]}  •  {ROUTES[route][0]}  •  "
                     + (f"còn {int(seconds) + 1}s" if seconds else "Enter nhận")
                 ],
-                ["Tướng trở về khi nhận thưởng."],
+                [route_bar(route, seconds), "Tướng trở về khi nhận thưởng."],
             )
         return (
             "Viễn chinh • " + hero,
-            [f"{name}  {mins} phút  +{d} bụi & 1 {e.CHEST[t]}" for name, mins, t, d in ROUTES],
+            [f"{icon}  {name:10}  {mins:3} phút  ✦ {d} bụi · 1 {e.CHEST[t]}"
+             for icon, (name, mins, t, d) in zip(("≈", "▲", "◈"), ROUTES)],
             [
                 "← → chọn tướng dự bị. Tính cả thời gian offline.",
                 "Đang ra trận • hãy chọn tướng khác" if h in g["team"] else "Sẵn sàng khởi hành",
@@ -401,8 +472,26 @@ def star_desc(g, j):
     return [
         f"Đổi {ev.OMNI_DUST} bụi lấy 1 mảnh vạn năng · tối đa {ev.OMNI_DAILY} lần mỗi ngày.",
         f"Đang có {g['dust']} bụi · {g['omni']} mảnh vạn năng.",
-        "Mảnh vạn năng dùng cho tăng sao và đột phá của mọi tướng.",
+        "Mảnh vạn năng chỉ dùng cho đột phá. Tăng sao cần mảnh riêng.",
     ]
+
+
+def dungeon_cursor(g):
+    from afk_sh import runes
+
+    return min(g["dungeon_best"][g["dungeon_tab"]], runes.FLOORS - 1)
+
+
+def next_floor(g, mode, choice, won):
+    from afk_sh import runes
+
+    if won and mode == "tower" and choice in (0, 1, 2):
+        return g["tower"] + 1
+    if won and mode == "dungeon" and runes.tickets_left(g):
+        best = g["dungeon_best"][g["dungeon_tab"]]
+        if best == choice + 1 and best < runes.FLOORS:
+            return best + 1
+    return 0
 
 
 def dungeon_rows(g):
@@ -439,7 +528,7 @@ def dungeon_rows(g):
     foe = foes.FOES[foes.DUNGEON[tab]]
     drop.insert(0, f"Boss: {foe['name']} · {foe['title']}")
     return (
-        f"{runes.DUNGEONS[tab]} · {foe['name']}  ·  ←→ đổi hầm  ·  vé {runes.tickets_left(g)}/{runes.TICKETS}",
+        f"{runes.DUNGEONS[tab]} · Đã qua {best}/{runes.FLOORS} tầng  ·  ←→ đổi hầm  ·  vé {runes.tickets_left(g)}/{runes.TICKETS}",
         opts,
         [
             *drop,
@@ -521,7 +610,7 @@ def ascend_page(g, j, width, height):
     heroes = e.owned(g)
     j = min(j, len(heroes) - 1)
     h = heroes[j]
-    left = 30
+    left = 31
     rows = []
     for n, x in enumerate(heroes):
         gate = asc.gate(g, x)
@@ -547,9 +636,13 @@ def ascend_page(g, j, width, height):
     k = asc.element(h)
     ok_c, bad_c = (c.GOOD, True), (c.BAD, True)
 
+    ready = asc.waiting(g, h)
+    if not ready:
+        bad_c = c.DIM
+
     def need_row(done, label, want, have, where=""):
         return colored(
-            ("  ✓  " if done else "  ✗  ", ok_c if done else bad_c),
+            ("  ✓  " if done else "  ✗  " if ready else "  ·  ", ok_c if done else bad_c),
             (f"{label:<14}", (231, True) if not done else 252),
             (f"{want:>12}", None),
             (f"   có {have:<16}", ok_c if done else bad_c),
@@ -560,9 +653,18 @@ def ascend_page(g, j, width, height):
         head = f"{e.HERO[h].upper()} · TRÙNG SINH {g['reborn'][h] + 1}"
     else:
         head = f"{e.HERO[h].upper()} · ĐỘT PHÁ Lv{c_['level']}" + ("  · mốc lớn" if asc.big(c_["level"]) else "")
+    if c_["level"] == 200:
+        head += " · HÓA THẦN"
+    if not ready:
+        head = head.replace(" · ", " · MỐC TIẾP THEO  ", 1)
     right = [colored((head, (c.TITLE, True))), colored(("─" * (width - left - 6), c.DIM))]
-    right.append(colored(("CẦN", (c.KEY, True))))
-    right.append(need_row(g["level"][h] >= c_["level"], "Cấp", f"Lv{c_['level']}", f"Lv{g['level'][h]}"))
+    if not ready:
+        right.append(colored((level_progress(g, h), ok_c if g["breaks"][h] else c.KEY)))
+    right.append(colored(("CẦN" if ready else "CHUẨN BỊ", (c.KEY, True))))
+    if ready:
+        right.append(need_row(True, "Cấp", f"Lv{c_['level']}", f"Lv{g['level'][h]}"))
+    else:
+        right.append(colored((f"  →  Cấp hiện tại Lv{g['level'][h]} · còn {c_['level'] - g['level'][h]} cấp", c.KEY)))
     right.append(
         need_row(
             asc.cleared(g, d) >= need,
@@ -598,7 +700,7 @@ def ascend_page(g, j, width, height):
                 asc.shards_of(g, h) >= c_["shards"],
                 "Mảnh",
                 str(c_["shards"]),
-                f"{g['shards'][h]} + {g['omni']} vạn năng",
+                f"{asc.shards_of(g, h)} khả dụng",
                 "Viễn chinh · Boss ngày",
             )
         )
@@ -615,18 +717,19 @@ def ascend_page(g, j, width, height):
     for text in gain:
         right.append(colored(("  ▸ ", (c.GOOD, True)), (text, 252)))
     right.append("")
-    cap = asc.hold_cap(g, h)
-    share = g["held"][h] / cap if cap else 0
-    right.append(
-        colored(
-            ("EXP CHỜ  ", (c.KEY, True)),
-            ("━" * round(share * 20) + "·" * (20 - round(share * 20)), 117),
-            (f"  {share:.0%} · lên ngay khi đột phá", c.DIM),
+    if ready:
+        cap = asc.hold_cap(g, h)
+        share = g["held"][h] / cap if cap else 0
+        right.append(
+            colored(
+                ("EXP CHỜ  ", (c.KEY, True)),
+                ("━" * round(share * 20) + "·" * (20 - round(share * 20)), 117),
+                (f"  {share:.0%} · tối đa +1 cấp, dư vào EXP chung", c.DIM),
+            )
         )
-    )
     seals, marks, gems = asc.stock(g)
     right.append(colored(("NGUYÊN LIỆU  ", (c.KEY, True)), (" · ".join(seals + marks + gems) or "chưa có", 252)))
-    lines = [f" Đột phá & Trùng sinh   ·   {g['gold']:,} vàng"]
+    lines = [f" {asc.omni_label(g)}    Đột phá & Trùng sinh   ·   {g['gold']:,} vàng"]
     body = max(len(rows) + 1, len(right))
     for y in range(min(body, height - 2)):
         lt = rows[y] if y < len(rows) else ""
@@ -638,8 +741,16 @@ def ascend_page(g, j, width, height):
         tints += [c.DIM] * 3
         tints += list(rt.colors)[: len(text) - len(tints)] if hasattr(rt, "colors") else []
         lines.append(c.Painted(text, tints + [None] * (len(text) - len(tints))))
-    footer = " ↑↓ Tướng   Enter " + ("Trùng sinh" if c_["kind"] == "rebirth" else "Đột phá") + "   Esc"
+    action = "Trùng sinh" if c_["kind"] == "rebirth" else "Đột phá"
+    hint = "Enter " + action if ready else f"Đạt Lv{c_['level']} để {action.lower()}"
+    footer = f" ↑↓ Tướng   {hint}   Esc"
     return lines[: height - 1] + [footer]
+
+
+def level_progress(g, h):
+    prior = 10 * g["breaks"][h]
+    prefix = f"✓ Đã qua mốc Lv{prior} · " if prior else ""
+    return f"{prefix}EXP lên Lv{g['level'][h] + 1}  {g['personal'][h] / 10:,g}/{e.xp_limit(g['level'][h]) // 10:,}"
 
 
 def ascend_detail(g, h):
@@ -649,13 +760,17 @@ def ascend_detail(g, h):
     d, need = c["stage"]
     tier, star, n = c["seal"]
     k = asc.element(h)
-    ok = lambda v: "✓" if v else "✗"  # noqa: E731
+    def ok(v):
+        return "✓" if v else "✗" if asc.waiting(g, h) else "·"
+
     have_seal = g["seals"].get(f"{tier}:{star}", 0)
     if c["kind"] == "rebirth":
         head = (
             f"TRÙNG SINH {g['reborn'][h] + 1} · giới hạn Lv{c['level']} → "
             f"{'∞' if g['reborn'][h] + 1 >= asc.REBIRTHS else c['level'] + 100}"
         )
+        if c["level"] == 200:
+            head += " · HÓA THẦN"
         gain = "+20% chỉ số gốc · kỹ năng tối đa +5 · mở nhánh Thức tỉnh · hồn cho Cây hồn"
     else:
         head = f"MỐC Lv{c['level']}" + (" · mốc lớn" if asc.big(c["level"]) else "")
@@ -665,9 +780,9 @@ def ascend_detail(g, h):
             else "+5% ATK và HP · +1 điểm kỹ năng"
         )
     out = [
-        head,
-        f"{ok(g['level'][h] >= c['level'])} Đạt Lv{c['level']}"
-        + (f"   ·   EXP chờ {g['held'][h] / max(1, asc.hold_cap(g, h)):.0%}" if g["held"][h] else ""),
+        head if asc.waiting(g, h) else "Tiếp theo · " + head,
+        (f"✓ Đạt Lv{c['level']}" if asc.waiting(g, h) else level_progress(g, h))
+        + (f"   ·   EXP chờ {g['held'][h] / max(1, asc.hold_cap(g, h)):.0%} · tối đa +1 cấp, dư vào EXP chung" if g["held"][h] else ""),
         f"{ok(asc.cleared(g, d) >= need)} Qua ải {need} {e.DIFFICULTY[d]}"
         f"   ·   {ok(g['gold'] >= c['gold'])} {c['gold']:,} vàng",
         f"{ok(have_seal >= n)} {n} {asc.seal_name(tier, star)} (có {have_seal})"
@@ -681,7 +796,7 @@ def ascend_detail(g, h):
     if c["shards"]:
         have = asc.shards_of(g, h)
         out.append(
-            f"{ok(have >= c['shards'])} {c['shards']} mảnh (có {g['shards'][h]} + {g['omni']} vạn năng)"
+            f"{ok(have >= c['shards'])} {c['shards']} mảnh (có thể dùng {have}, riêng {g['shards'][h]})"
         )
     if c["gems"]:
         gems = g["soul_gems"].get(str(c["star"]), 0)
@@ -695,6 +810,8 @@ def ascend_detail(g, h):
 
 
 def act(g, m, j, h, battles=None):
+    if m in ("tasks", "weekly"):
+        return daily.claim_task(g, j, m)
     if m == "ascend":
         from afk_sh import ascend as asc
 
@@ -729,6 +846,42 @@ def act(g, m, j, h, battles=None):
         if j - 2 >= len(bag):
             return "Túi rune trống"
         return runes.name(bag[j - 2]) + " · " + runes.enhance(g, bag[j - 2])
+    if m in PLAY:
+        return play(g, m, j, h, battles)
+    if m == "album":
+        return ""
+    if m in ev.PAGES:
+        return ev.act(g, m, j, h)
+    if m in end.PAGES:
+        return end.act(g, m, j, h, battles)
+    if m == "skill":
+        msg = skill_act(g, h, j)
+        e.changed(g)
+        return msg
+    if m == "daily":
+        n = daily.done(g)
+        if j != n:
+            return "Đã nhận tầng này" if j < n else f"Hãy hạ tầng {n + 1} trước"
+        msg, _prizes = daily.fight(g, battles)
+        return msg
+    return ""
+
+
+# Pages of act that write the save and run in afk-core (core/src/actions/endgame.rs).
+PLAY = ("pets", "trip", "stage", "loss", "orders", "legacy", "tower")
+
+
+def play(g, m, j, h, battles=None):
+    if e.arena.BACKEND == "python":
+        return reference_play(g, m, j, h, battles)
+    from afk_sh import native
+
+    return native.dispatch(
+        "play", reference_play, g, m, j, h, battles, wire=(m, j, h), battles=battles
+    )
+
+
+def reference_play(g, m, j, h, battles=None):
     if m in ("orders", "legacy"):
         msg = tactics.change(g, h, j) if m == "orders" else tactics.invest(g, j)
         e.changed(g)
@@ -738,21 +891,11 @@ def act(g, m, j, h, battles=None):
         if r and j == len(r["heroes"]):
             return e.challenge(g, r["stage"])
         return ""
-    if m == "album":
-        return ""
     if m == "stage":
         g["pin"] = None if j == 0 else stages(g)[j - 1]
         if not g["boss"]:
             e.reset(g)
         return "Farm tự động" if j == 0 else f"Farm ải {g['pin']} • tự lùi nếu thua"
-    if m in ev.PAGES:
-        return ev.act(g, m, j, h)
-    if m in end.PAGES:
-        return end.act(g, m, j, h, battles)
-    if m == "skill":
-        msg = skill_act(g, h, j)
-        e.changed(g)
-        return msg
     if m == "pets":
         n = g["pets"][j]
         if not n and j in e.PET_WHEEL:
@@ -779,6 +922,7 @@ def act(g, m, j, h, battles=None):
             _, _, tier, dust = ROUTES[route]
             g["dust"] += dust
             e.chest(g, s, tier)
+            daily.record_task(g, "trips", 1)
             g["mission"] = None
             shards = (1, 3, 8)[route]
             ev.add_shards(g, who, shards)
@@ -787,12 +931,6 @@ def act(g, m, j, h, battles=None):
             return "Chọn tướng dự bị bằng ← →"
         g["mission"] = [h, ROUTES[j][1] * 60, j, e.item_level(g, g["frontier"])]
         return "Đã cử " + e.HERO[h]
-    if m == "daily":
-        n = daily.done(g)
-        if j != n:
-            return "Đã nhận tầng này" if j < n else f"Hãy hạ tầng {n + 1} trước"
-        msg, _prizes = daily.fight(g, battles)
-        return msg
     if m == "tower" and j == 4:
         top = end.tower_sweep(g)
         if top <= g["tower"]:
@@ -902,7 +1040,7 @@ def collection_info(g, m, j, hero):
                 1,
                 "Tướng hiếm từ Vòng quay"
                 if j in ev.RARE
-                else "Mở qua Nhiệm vụ · "
+                else "Mở qua Thành tựu · "
                 + next((q[3] for q in ev.QUESTS if q[0] == e.HERO[j]), ""),
             )
         elif gap is not None:
@@ -1054,7 +1192,7 @@ def panel(g, m, j, h, height, width=80, page=0, data=None):
     if m == "ascend" and width >= 90 and height >= 20:
         return ascend_page(g, j, width, height)
     if m == "skill" and width >= 90 and height >= 22:
-        return skill_page(g, h, j, width, height)
+        return skill_page(g, h, j, width, height, page)
     if m in ("wardrobe", "pets") and width >= 72 and height >= 19:
         from afk_sh import showcase
 
@@ -1168,17 +1306,22 @@ def panel(g, m, j, h, height, width=80, page=0, data=None):
 
         footer = " " + pet_action(g, j) + "  P xem  Esc"
     elif m == "wardrobe":
-        footer = " Enter mặc  X dáng  T bộ  P xem  Esc"
+        footer = " Enter mặc X dáng [ ] mốc G ghim Esc"
     elif m == "confirm":
         footer = " Enter xác nhận lựa chọn  Esc hủy"
     if m == "stars":
-        footer = (
-            " ↑↓ Chọn   Enter Đổi bụi   Esc"
-            if j >= len(e.owned(g))
-            else " ↑↓ Tướng   Enter Tăng sao   Esc"
-            if g["stars"][e.owned(g)[j]] < ev.MAX_STARS
-            else " ↑↓ Tướng   Esc"
-        )
+        heroes = e.owned(g)
+        if j >= len(heroes):
+            footer = " ↑↓ Chọn   Enter Đổi bụi   Esc"
+        else:
+            who = heroes[j]
+            if ev.can_star(g, who):
+                action = "Enter Tăng sao"
+            elif g["stars"][who] >= ev.MAX_STARS:
+                action = "Đã tối đa"
+            else:
+                action = f"Thiếu {ev.SHARDS - g['shards'][who]} mảnh riêng"
+            footer = f" ↑↓ Tướng   {action}   Esc"
     if m == "wheel":
         footer = (
             " ↑↓ Chọn   Enter Quay   L Nhật ký   Esc"
@@ -1187,8 +1330,36 @@ def panel(g, m, j, h, height, width=80, page=0, data=None):
         )
         if width < 54:
             desc = ev.rows(g, m, h, wide=False)[2]
+    if m == "trip":
+        if width >= 64 and height >= 16:
+            return expedition(g, h, j, width, height)
+        if not g["mission"]:
+            desc.insert(0, route_bar(j, ROUTES[j][1] * 60))
+            desc.append(f"Thưởng thêm mảnh {e.HERO[h]} khi trở về.")
+            footer = (
+                " ←→ Tướng  ↑↓ Lộ trình  Enter Khởi hành  Esc"
+                if width >= 45
+                else " ←→ Tướng  ↑↓ Tuyến  Enter Đi  Esc"
+            )
+        else:
+            footer = " Enter nhận thưởng  Esc"
+    if m in ("tower", "dungeon") and (m == "dungeon" or j < 3):
+        footer = " Enter đánh  [A] Tự đánh  Esc về"
+        if m == "dungeon" and width >= 46:
+            footer += "  ←→ đổi hầm"
+    if m in ("ascend", "stars"):
+        from afk_sh import ascend
+
+        title = ascend.omni_label(g) + "   " + title
+        if m == "stars":
+            desc.insert(0, "Chỉ tự bù khi đột phá hoặc trùng sinh. Tăng sao cần mảnh riêng.")
     room = width - 3
-    flowing = [part for r in desc for part in wrap(r, room, subsequent_indent="  ")]
+    flowing = []
+    for row in desc:
+        text = row.strip()
+        if text:
+            prefix = "" if text.startswith(("•", "✦", "★")) else "• "
+            flowing.extend(wrap(prefix + text, room, subsequent_indent="  "))
     reserve = min(len(flowing), max(1, min(7, height // 3)))
     count = min(len(opts), max(1, height - 3 - reserve))
     start = min(max(0, j - count // 2), len(opts) - count)
@@ -1307,42 +1478,50 @@ def skill_detail(g, h, sid):
     if g["level"][h] < s["unlock"]:
         out.append(f"Mở khi {e.HERO[h]} đạt Lv{s['unlock']} (mốc đột phá)")
         return out
-    out.append("Hiện tại  " + (kits.describe(g, h, sid) if lv else "chưa học"))
-    if sid[0] == "a":
-        picks = picks_of(g, h, sid)
-        out.append("")
-        for t, options in enumerate(s["mods"]):
-            need = kits.TIERS[t]
-            lock = (
-                ""
-                if lv >= need and (t < 3 or kits.reborn(g, h))
-                else "   · cần trùng sinh 1"
-                if t == 3 and lv >= need
-                else f"   · mở ở Lv{need}"
-            )
-            for k, o in enumerate(options):
-                branch = "─┬─" if k == 0 and len(options) > 1 else " └─" if k == len(options) - 1 else " ├─"
-                if len(options) == 1:
-                    branch = "───"
-                head = f"Lv{need:<3}" if k == 0 else "     "
-                dot = "●" if picks[t] == k else "○"
-                note = lock if k == 0 else ""
-                out.append(f"{head}{branch} {dot} {o['name']:<16} {o['desc']}{note}")
-        out.append("")
+    out += [
+        "",
+        "HIỆU ỨNG HIỆN TẠI" if lv else "HIỆU ỨNG KHI HỌC",
+        "• " + (kits.describe(g, h, sid) if lv else skill_preview(g, h, sid)),
+        "",
+        "NÂNG CẤP" if lv else "CÁCH HỌC",
+    ]
     if lv < top:
         books = kits.books_for(sid, lv)
         cost = "1 điểm" + (f" + {books} sách" if books else "")
-        out.append(f"Lv{lv} → {lv + 1}  {skill_preview(g, h, sid)}   ·   {cost}")
+        if lv:
+            out.append(f"• Lv{lv} → {lv + 1}  {skill_preview(g, h, sid)}")
+        out.append(f"• Enter dùng {cost}")
+        if not kits.free(g, h):
+            out.append("• Hết điểm. Lên 2 cấp tướng để có thêm 1 điểm.")
+        if books > g.get("books", 0):
+            out.append(f"• Thiếu {books - g.get('books', 0)} sách. Hạ boss để nhận.")
     elif lv:
-        out.append(
-            f"{e.HERO[h]} Lv{(top + 1) * 5} → chiêu tối đa Lv{top + 1}"
-            if top < full
-            else "Đã đạt cấp tối đa"
-        )
+        out.append(f"• {e.HERO[h]} Lv{(top + 1) * 5} → chiêu tối đa Lv{top + 1}"
+                   if top < full else "• Đã đạt cấp tối đa")
+    if lv:
+        out.append("• L để tháo khỏi bộ chiêu" if slot != "chưa lắp" else "• L để lắp vào ô trống")
+    if sid[0] == "a":
+        out += ["", "NHÁNH KỸ NĂNG   ·   Chọn một hiệu ứng mỗi mốc"]
+        picks = picks_of(g, h, sid)
+        for t, options in enumerate(s["mods"]):
+            need = kits.TIERS[t]
+            locked = lv < need or (t == 3 and not kits.reborn(g, h))
+            pick = picks[t]
+            if locked:
+                condition = " và trùng sinh 1 · Thức tỉnh" if t == 3 else ""
+                out.append(f"  {t+1}  Mở ở cấp chiêu {need}{condition}")
+            elif pick is not None and 0 <= pick < len(options):
+                o = options[pick]
+                out.append(f" [{t+1}] ✓ {o['name']} · {o['desc']}")
+            else:
+                out.append(f" [{t+1}] Chọn miễn phí · " + " / ".join(o["name"] for o in options))
+        out.append("• Bấm 1–4 để xem. Đổi nhánh đã chọn tốn 1 ngọc.")
+    else:
+        out.append("• Nội tại có hiệu lực khi lắp, không cần kích hoạt.")
     return out
 
 
-def skill_page(g, h, j, width, height):
+def skill_page(g, h, j, width, height, page=0):
     """Two columns: the list on the left, the selected skill's tree on the right."""
     from afk_sh import colors
     from afk_sh.ui import short
@@ -1368,7 +1547,13 @@ def skill_page(g, h, j, width, height):
         f"Hoàn điểm: trả lại mọi điểm của {e.HERO[h]}, tốn {kits.RESET} bụi.",
     ]
     rwidth = width - left - 4
-    right = [short(x, rwidth) for x in right]
+    from textwrap import wrap
+
+    right = [part for x in right for part in (wrap(x, rwidth, subsequent_indent="    ") or [""])]
+    room = height - 2
+    pages = max(1, (len(right) + room - 1) // room)
+    page %= pages
+    right = right[page * room : (page + 1) * room]
     lines = [" " + title + f"   ·   sách {g.get('books', 0)}   ngọc {g.get('prisms', 0)}"]
     body = max(len(rows), len(right))
     for y in range(min(body, height - 2)):
@@ -1380,12 +1565,16 @@ def skill_page(g, h, j, width, height):
         line.colors[:left] = [
             (colors.KEY, True) if n == j else colors.TITLE if n is None else None
         ] * left
+        if r.startswith(("NÂNG", "NHÁNH", "ĐANG", "CÁCH", "HIỆU")):
+            line.colors[left + 3:] = [(colors.TITLE, True)] * len(r)
         lines.append(line)
     footer = " Enter nâng  1–4 nhánh  L lắp/tháo  P xem chiêu  T tập  ←→ tướng  Esc"
     if j >= len(ids):
         footer = (
             " Enter " + ("đổi tự cộng" if j == len(ids) else "xem phí hoàn điểm") + "   T tập   Esc"
         )
+    if pages > 1:
+        footer += f"  D {page + 1}/{pages}"
     return lines[: height - 1] + [footer]
 
 
@@ -1431,7 +1620,7 @@ def todo(g):
         out.append("I mở kho → 3 mở hết → E tự mặc")
     q = ev.quest(g)
     if q and q[2] < q[3] and q[0] == e.HERO.index("Sora"):
-        out.append(f"M → Nhiệm vụ · {e.HERO[q[0]]} {q[2]}/{q[3]} quái")
+        out.append(f"M → Thành tựu · {e.HERO[q[0]]} {q[2]}/{q[3]} quái")
     from afk_sh import ascend as asc
 
     stuck = [h for h in g["team"] if h >= 0 and asc.waiting(g, h)]
@@ -1461,5 +1650,5 @@ def todo(g):
     if g["coins"]:
         out.append(f"Vòng quay ({g['coins']} xu)")
     if ready(g, "quest"):
-        out.insert(0, "M → Nhiệm vụ · Nhận tướng")
+        out.insert(0, "M → Thành tựu · Nhận tướng")
     return out

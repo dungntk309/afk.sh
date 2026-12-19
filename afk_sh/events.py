@@ -9,11 +9,11 @@ from afk_sh.ascend import OMNI_DAILY, OMNI_DUST, omni_left
 
 PAGES = {
     "stars": "Tăng sao",
-    "quest": "Nhiệm vụ",
+    "quest": "Thành tựu",
     "wheel": "Vòng quay",
     "shop": "Cửa hàng xu",
     "wardrobe": "Tủ đồ",
-    "feats": "Thành tựu",
+    "feats": "Mốc danh hiệu",
 }
 FRAMES = config.cosmetics["frames"]
 SHARDS = 10  # shards per hero star
@@ -63,10 +63,22 @@ def quest(g):
     return e.HERO.index(name), text, min(goal, done), goal
 
 
+def _dispatch(name, reference, g, *args, rng=None):
+    if e.arena.BACKEND == "python":
+        return reference(g, *args)
+    from afk_sh import native
+
+    return native.dispatch(name, reference, g, *args, **({} if rng is None else {"rng": rng}))
+
+
 def finish_quest(g):
+    return _dispatch("finish_quest", reference_finish_quest, g)
+
+
+def reference_finish_quest(g):
     q = quest(g)
     if not q:
-        return "Đã xong mọi nhiệm vụ"
+        return "Đã nhận mọi thành tựu mở tướng"
     h, text, done, goal = q
     if done < goal:
         return f"Chưa xong • {done:,}/{goal:,}"
@@ -100,6 +112,10 @@ def add_shards(g, h, n):
     return f"+{n} mảnh {e.HERO[h]}"
 
 
+def can_star(g, h):
+    return h in g["owned"] and g["stars"][h] < MAX_STARS and g["shards"][h] >= SHARDS
+
+
 def star_status(g, h):
     n = g["stars"][h]
     shards = g["shards"][h]
@@ -118,30 +134,30 @@ def star_details(g, h):
     preview.pop("_catalog", None)
     preview["stars"][h] += 1
     a, b = e.profile(g, h), e.profile(preview, h)
-    from afk_sh import ascend
-
-    missing = SHARDS - ascend.shards_of(g, h)
+    missing = SHARDS - g["shards"][h]
     return [
         f"{e.HERO[h]}    {n}★ → {n + 1}★    "
         + (f"Thiếu {missing} mảnh" if missing > 0 else f"Dùng {SHARDS} mảnh"),
         f"ATK {a.atk:,} → {b.atk:,}     HP {a.hp:,} → {b.hp:,}",
         f"Mỗi sao cộng 5% ATK và HP cho riêng tướng này. Tối đa {MAX_STARS} sao, giữ khi chuyển sinh.",
-        "Mảnh riêng: Viễn chinh, Vòng quay, Cửa hàng xu. Mảnh vạn năng (dùng cho mọi tướng):"
+        "Mảnh riêng: Viễn chinh, Vòng quay, Cửa hàng xu. Mảnh vạn năng cho đột phá:"
         " Boss ngày, Tháp mỗi 10 tầng, boss mốc 10, Boss tuần, đổi bụi.",
-        f"Đang có {g['omni']} mảnh vạn năng · tự dùng khi thiếu mảnh riêng.",
+        f"Đang có {g['omni']} mảnh vạn năng · không dùng để tăng sao.",
     ]
 
 
 def star_up(g, h):
+    return _dispatch("star_up", reference_star_up, g, h)
+
+
+def reference_star_up(g, h):
     if h not in g["owned"]:
         return "Chưa mở tướng này"
     if g["stars"][h] >= MAX_STARS:
         return "Đã đủ 5 sao"
-    from afk_sh import ascend
-
-    if ascend.shards_of(g, h) < SHARDS:
-        return f"Cần {SHARDS} mảnh • có {g['shards'][h]} + {g['omni']} vạn năng"
-    ascend.spend_shards(g, h, SHARDS)
+    if not can_star(g, h):
+        return f"Cần {SHARDS} mảnh riêng • có {g['shards'][h]}"
+    g["shards"][h] -= SHARDS
     g["stars"][h] += 1
     e.changed(g)
     return f"{e.HERO[h]} lên {g['stars'][h]}★ • +5% ATK và HP"
@@ -183,6 +199,14 @@ def odds(wide=True):
 
 def spin(g, rng=random):
     """Spend one coin. Returns a short description of the prize."""
+    if e.arena.BACKEND == "python":
+        return reference_spin(g, rng)
+    from functools import partial
+
+    return _dispatch("spin", partial(reference_spin, rng=rng), g, rng=rng)
+
+
+def reference_spin(g, rng=random):
     if g["coins"] <= 0:
         return "Cần Xu Thiên"
     g["coins"] -= 1
@@ -200,7 +224,7 @@ def spin(g, rng=random):
         if h in g["owned"]:
             return "★ Trùng tướng siêu hiếm • " + add_shards(g, h, SHARDS)
         unlock(g, h)
-        return f"★ TƯỚNG SIÊU HIẾM {e.HERO[h]}!"
+        return f"★ TƯỚNG SIÊU HIẾM {e.HERO[h]}! +10% ATK và HP cơ bản"
     level = e.item_level(g, max(1, g["best"]))
     if kind == "shard":
         return add_shards(g, rng.choice(e.owned(g)), rng.randint(1, 3))
@@ -261,11 +285,27 @@ def spin(g, rng=random):
 
 
 def spins(g, n):
+    if e.arena.BACKEND == "python":
+        return reference_spins(g, n)
+    from afk_sh import native
+
+    LAST.clear()
+    msg, prizes = native.dispatch("spins", _spins_pair, g, n, rng=random)
+    LAST[:] = prizes
+    return msg
+
+
+def _spins_pair(g, n):
+    msg = reference_spins(g, n)
+    return [msg, list(LAST)]
+
+
+def reference_spins(g, n):
     LAST.clear()
     n = min(n, g["coins"])
     if n <= 0:
         return "Cần Xu Thiên • rơi 0.01% mỗi quái hạ được"
-    prizes = [spin(g) for _ in range(n)]
+    prizes = [reference_spin(g) for _ in range(n)]
     LAST[:] = prizes
     for p in prizes:
         e.log(g, "Vòng quay • " + p)
@@ -292,6 +332,10 @@ def shop(g):
 
 
 def buy(g, j, h):
+    return _dispatch("buy", reference_buy, g, j, h)
+
+
+def reference_buy(g, j, h):
     goods = shop(g)
     if j >= len(goods):
         return ""
@@ -330,9 +374,14 @@ FEATS = [
     ),
     ("Thắng 100 boss", lambda g: g["tally"]["bosses"], 100, "Diệt boss"),
 ]
+MEASURES = tuple(m for _, m, _, _ in FEATS)  # afk-core follows these six only
 
 
 def feat(g, j):
+    return _dispatch("feat", reference_feat, g, j)
+
+
+def reference_feat(g, j):
     text, measure, goal, title = FEATS[j]
     done = min(goal, measure(g))
     if title in g["claimed"]:
@@ -382,14 +431,14 @@ def rows(g, m, h, *, wide=True):
     if m == "quest":
         q = quest(g)
         if not q:
-            return "Nhiệm vụ", ["Đã mở mọi tướng thường"], ["Tướng siêu hiếm chỉ có ở Vòng quay."]
+            return "Thành tựu", ["Đã mở mọi tướng thường"], ["Tướng siêu hiếm chỉ có ở Vòng quay."]
         hero, text, done, goal = q
         size = 20
         fill = round(size * done / goal)
         state = "Enter nhận thưởng" if done >= goal else f"{done:,}/{goal:,}"
         later = [f"   {n} • {t}" for n, _, _, t in QUESTS[g["quest"]["step"] + 1 :]]
         return (
-            "Nhiệm vụ mở tướng",
+            "Thành tựu mở tướng",
             [f"Mở {e.HERO[hero]} ({e.ROLE[hero]}) • {text}"],
             [
                 "━" * fill + "·" * (size - fill) + f"  {state}",
@@ -457,11 +506,11 @@ def rows(g, m, h, *, wide=True):
         from afk_sh import battle_view
 
         at = CURSOR.get("j", 0)
-        from afk_sh import forms, pixel
+        from afk_sh import chibi, forms
 
         if not g.get("_classic") and h < len(forms.NAMES):
             skin = looks[at - 1]["id"] if 0 < at <= len(looks) else None
-            art = [row for row, _ in pixel.rows(g, h, forms.current(g, h), skin, 0, (12, 8))]
+            art = [row for row, _ in chibi.hero(h, skin, 0, 8)]
         else:
             art = battle_view.HEROES[h] if at == 0 or at > len(looks) else looks[at - 1]["sprite"]
         titles = [t for t in TITLES if t in available_titles(g)]
@@ -489,7 +538,9 @@ def available_titles(g):
 
 def act(g, m, j, h):
     if m == "stars":
-        if j >= len(e.owned(g)):
+        if j < 0 or j > len(e.owned(g)):
+            return "Chọn tướng"
+        if j == len(e.owned(g)):
             from afk_sh import ascend
 
             return ascend.trade_dust(g)
@@ -503,12 +554,16 @@ def act(g, m, j, h):
     if m == "feats":
         return feat(g, j)
     if m == "wardrobe":
-        looks = every_skin(h)
-        if j and looks[j - 1]["id"] not in g["skins"]:
-            return "Chưa có skin này • mua ở Cửa hàng xu hoặc quay Vòng quay"
-        g.setdefault("appearance", {}).pop(str(h), None)
-        g.get("uniform", {}).pop(str(h), None)
-        g["skin"][h] = None if j == 0 else looks[j - 1]["id"]
-        e.changed(g)
-        return "Đã đổi skin • hiệu lực trận sau"
+        return _dispatch("wardrobe", reference_wardrobe, g, j, h)
     raise KeyError(m)
+
+
+def reference_wardrobe(g, j, h):
+    looks = every_skin(h)
+    if j and looks[j - 1]["id"] not in g["skins"]:
+        return "Chưa có skin này • mua ở Cửa hàng xu hoặc quay Vòng quay"
+    g.setdefault("appearance", {}).pop(str(h), None)
+    g.get("uniform", {}).pop(str(h), None)
+    g["skin"][h] = None if j == 0 else looks[j - 1]["id"]
+    e.changed(g)
+    return "Đã đổi skin • hiệu lực trận sau"

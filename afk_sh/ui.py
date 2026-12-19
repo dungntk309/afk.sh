@@ -3,6 +3,7 @@ import select
 import shutil
 import signal
 import sys
+from collections import deque
 
 from afk_sh import ascend, catalog, colors, config, daily, forge
 
@@ -91,7 +92,7 @@ def key(timeout=0.12):
                 return "f5"
             if c == b"<":  # SGR mouse: ESC [ < b ; x ; y M|m
                 seq = b""
-                while select.select([sys.stdin], [], [], 0.03)[0] and seq[-1:] not in (b"M", b"m"):
+                while seq[-1:] not in (b"M", b"m") and select.select([sys.stdin], [], [], 0.03)[0]:
                     seq += os.read(0, 1)
                 return mouse(seq.decode("ascii", "ignore"))
             return {b"A": "up", b"B": "down", b"C": "right", b"D": "left", b"Z": "backtab"}.get(
@@ -100,14 +101,39 @@ def key(timeout=0.12):
     return b.decode("ascii", "ignore").lower()
 
 
+def write_picture(picture, keys):
+    """Drain input during PTY backpressure, keeping each graphics packet intact."""
+    fd = sys.stdout.fileno()
+    data = memoryview(picture.encode("ascii"))
+    blocking = os.get_blocking(fd)
+    os.set_blocking(fd, False)
+    try:
+        while data:
+            try:
+                size = os.write(fd, data)
+            except BlockingIOError:
+                ready, _, _ = select.select([sys.stdin], [fd], [])
+                if ready:
+                    pressed = key(0)
+                    if pressed:
+                        keys.append(pressed)
+                continue
+            if not size:
+                raise BrokenPipeError
+            data = data[size:]
+    finally:
+        os.set_blocking(fd, blocking)
+
+
 def mouse(seq):
     try:
         b, x, y = (int(v) for v in seq[:-1].split(";"))
     except ValueError:
         return ""
-    if b == 64:
+    # Ignore Shift, Alt and Ctrl on SGR wheel events.
+    if b & ~28 == 64:
         return "up"
-    if b == 65:
+    if b & ~28 == 65:
         return "down"
     if b == 0 and seq.endswith("M"):
         return f"click:{x}:{y}"
@@ -268,10 +294,15 @@ def menu(g, m, j, results, window=20):
             "Enter mặc   " if m == "g" else "G xem túi   "
         ) + "E mặc tốt nhất   S phân giải   Esc"
     elif m == "r":
-        rows = [
-            f"{name:<15} {n:2}/12   " + (f"{6 * (n + 1)} bụi" if n < 12 else "MAX")
-            for name, n in zip(e.RUNES, g["runes"])
-        ]
+        rows = []
+        cap = len(e.RUNE_STAGES)
+        for name, n in zip(e.RUNES, g["runes"]):
+            cost = "MAX"
+            if n < cap:
+                cost = f"{e.rune_price(n):,} bụi"
+                if gate := e.rune_gate(g, n):
+                    cost += f" · cần qua ải {gate}"
+            rows.append(f"{name:<15} {n:2}/{cap}   {cost}")
         rows += [
             "",
             "Mỗi cấp tăng "
@@ -291,8 +322,8 @@ def menu(g, m, j, results, window=20):
         footer = "Enter áp dụng sau boss   A tự vượt   Esc"
     elif m == "l":
         rows = [
-            text + (f" ×{count}" if count > 1 else "") for text, count in reversed(g["history"])
-        ] or list(reversed(g["log"]))
+            text + (f" ×{count}" if count > 1 else "") for text, count in reversed(g["history"][-10:])
+        ] or list(reversed(g["log"][-10:]))
         rows.append(f"Tổng quái   {g['kills']:,}")
         footer = "↑↓ lịch sử gần nhất  Esc"
     elif m == "?":
@@ -327,7 +358,7 @@ def menu(g, m, j, results, window=20):
             "  Hầm ngục: Hầm Rune và Đền Huy hiệu, 10 tầng, 10 vé mỗi ngày, ←→ đổi hầm",
             "HÔM NAY & SỔ TAY (M)",
             "  Boss ngày theo thứ cho Tinh chất · Tháp theo mùa 14 ngày",
-            "  Nhiệm vụ mở tướng · Vòng quay và Cửa hàng xu: skin, thú, Lyra/Vex",
+            "  Thành tựu mở tướng · Vòng quay và Cửa hàng xu: skin, thú, Lyra/Vex",
             "  Tủ đồ, Thú, Danh hiệu, Thành tựu, Sưu tập · afk gallery xem hình",
             "KHÁC",
             "  F5 lưu ngay và đồng bộ nếu bật cloud · Q lưu và thoát",
@@ -345,7 +376,7 @@ from afk_sh import panels
 def panel(g, m, j, results, w, h, detail=False, scroll=0):
     if m == "h":
         return panels.team(g, j, w, h)
-    if m == "i" and h >= 12:
+    if m == "i":
         return panels.chests(g, w, h, j)
     if m == "worn":
         return panels.card(g, j, w, h, scroll)
@@ -510,14 +541,16 @@ def play(g, args, canvas):
     spare = 0  # cursor in the hero card's spare-gear list
     spun = [[], 0.0, 0, "wheel"]  # animation: prizes, start, 1 or 10 spins, wheel or daily
     forced = args.compact or args.minimal
-    hidden = args.hide_battle or g.get("hide_battle", False)
-    collapsed = g["compact"] and not args.hide_battle
+    chibi = getattr(args, "chibi", False)
+    hidden = args.hide_battle or (g.get("hide_battle", False) and not chibi)
+    collapsed = g["compact"] and not (args.hide_battle or chibi)
     hero = 0
     cache = catalog.Catalog()
     grid_rarity = 0
     guide = False
     activities = ["m", "confirm"] + pg.PAGES
     replay = None
+    auto_floors = False
     dialog = None
     reveal = None
     preview_form = None
@@ -548,11 +581,16 @@ def play(g, args, canvas):
         until = saved + 5
     save_message = ""
     save_until = 0
+    keys = deque()
     session = getattr(args, "session", None)
     while True:
         now = time.monotonic()
         if session:
             if session.frame(g):
+                # Another client may have spent a ticket or changed dungeons.
+                if m == "replay":
+                    replay.auto = False
+                    replay.next_floor = 0
                 cache.reset()
                 dialog = None
             if session.notice:
@@ -580,27 +618,34 @@ def play(g, args, canvas):
             and not view["_classic"]
             and not args.no_animation
             and not os.getenv("AFK_NO_DOTS")
-            and w >= 80
-            and h >= 24
+            and w >= 72
+            and h >= 20
             and sys.stdout.isatty()
         )
         if m != "wardrobe" or (preview_form and preview_form[0] != hero):
             preview_form = None
         if preview_form:
             view["_preview_form"] = preview_form[1]
-        order = cache.order(view) if m == "i" else []
+        comparison = m == "g" and bool(back) and back[-1][0] == "i"
+        order = cache.order(view) if m == "i" or comparison else []
+        if comparison:
+            if not order:
+                m, j, hero = back.pop()
+                continue
+            # Keep comparison and scrolling in the same filtered order as Kho.
+            view["bag"] = [g["bag"][idx] for idx in order]
         limit = {
             "worn": N * e.roster(g),
             "i": max(1, len(order)),
             "grid": N,
             "filters": len(catalog.FILTERS),
-            "g": len(g["bag"]),
+            "g": len(view["bag"]),
             "o": len(results),
             "h": e.roster(g),
             "r": 5,
             "f": 5,
             "?": len(menu(g, "?", 0, [], h)[0]) if m == "?" else 1,
-            "l": len(g["history"] or g["log"]) + 1,
+            "l": min(10, len(g["history"] or g["log"])) + 1,
         }.get(m, 1)
         if m == "forge" and not any(item is focus for item in g["bag"]) and not any(
             item is focus for row in g["gear"] for item in row
@@ -613,7 +658,8 @@ def play(g, args, canvas):
             ev.CURSOR["j"] = j
             data = pg.rows(view, m, hero)
             limit = len(data[1])
-        j = max(0, min(j, limit - 1))
+        if m != "replay":  # keep the selected dungeon floor or tower stance
+            j = max(0, min(j, limit - 1))
         if w < 40 or h < 5:
             lines = [compact(g)] if not m else ["Cần 40 cột × 5 dòng • Esc quay lại"]
         elif dialog:
@@ -653,6 +699,7 @@ def play(g, args, canvas):
                     g["coins"],
                     w,
                     h,
+                    game=view,
                 )
         elif m == "grid":
             lines = catalog.grid(g, j, grid_rarity, w, h)
@@ -736,8 +783,14 @@ def play(g, args, canvas):
                     end = idx + 1
                     while end < len(lines) and getattr(lines[end], "dots_area", False):
                         end += 1
-                    picture = canvas.frame(line.dots_state, w, end - idx, idx + 1)
-                    if picture:
+                    if keys:
+                        picture = None
+                    else:
+                        picture = canvas.frame(line.dots_state, w, end - idx, idx + 1, live=True)
+                    if canvas.failed:
+                        lines[idx] = "  Chibi cần Ghostty/Kitty và afk-render (Rust)"
+                    elif picture != "":
+                        colors.LIVE[0] = True
                         left = line.dots_state.get("wardrobeLeft", 0)
                         if left:
                             lines[idx:end] = [
@@ -746,8 +799,10 @@ def play(g, args, canvas):
                             ]
                         else:
                             lines[idx:end] = [""] * (end - idx)
+                        if picture is None and not canvas.visible and not left:
+                            lines[idx] = "  Đang tải trận chibi…"
                     break
-        if not picture:
+        if picture == "":
             canvas.clear()
         lines = style(lines, args, w)
         out = []
@@ -755,11 +810,11 @@ def play(g, args, canvas):
             line = lines[n] if n < len(lines) else ""
             if n >= len(old) or line != old[n]:
                 out.append(f"{ESC}{n + 1};1H" + line + ESC + "K")
-        if picture:
-            out.append(picture)
         if out:
             sys.stdout.write("".join(out))
             sys.stdout.flush()
+        if picture:
+            write_picture(picture, keys)
         old = lines
         animated_fight = (
             (not m and not hidden and not collapsed and not forced)
@@ -769,11 +824,15 @@ def play(g, args, canvas):
             and dialog.mode in ("skin", "skill")
         )
         fast = animated_fight and not view.get("_classic") and effects != "low"
-        k = key(
-            (0.05 if fast else 0.12)
+        interval = (1 / 30 if picture != "" else 0.05) if fast else 0.12
+        k = keys.popleft() if keys else key(
+            max(0.001, interval - (time.monotonic() - now))
             if not args.no_animation and (m == "spin" or colors.LIVE[0] or animated_fight)
             else 0.55
         )
+        if not k and m == "replay" and replay.done and replay.auto and replay.deadline:
+            if time.monotonic() >= replay.deadline:
+                k = "n"
         if not k:
             continue
         if k == "f5":
@@ -788,13 +847,39 @@ def play(g, args, canvas):
             continue
         if session and k in ("q", "z", "\x03"):
             break
+        # Navigation only touches the local cursor. Avoid two full save transfers per wheel tick.
+        if m in ("i", "o", "g") and not dialog and not guide and k in ("up", "down"):
+            tab = None
+            until = 0
+            # A trackpad sends bursts of SGR wheel events. Draw once per burst,
+            # preserving the next non-navigation key for the normal dispatcher.
+            for tick in range(32):
+                j = max(0, min(limit - 1, j + (1 if k == "down" else -1)))
+                if tick == 31 or keys or os.name == "nt" or not sys.stdin.isatty():
+                    break
+                if not select.select([sys.stdin], [], [], 0)[0]:
+                    break
+                k = key(0)
+                if k not in ("up", "down"):
+                    if k:
+                        keys.append(k)
+                    break
+            reveal = None
+            scroll = 0
+            continue
+        if k == "j" and not hidden and not dialog and not guide:
+            canvas.clear()  # remove graphics before waiting for the save lock
         if session and session.frame(g, "begin"):
+            auto_floors = False
+            if replay:
+                replay.auto = False
+                replay.next_floor = 0
             cache.reset()
             dialog = None
             note, until = session.notice, now + 3
             continue
         reveal = None
-        if card and k not in ("q", "z", "\x03") and not (m == "o" and k == "e"):
+        if card and k in (" ", "\x1b"):
             tab = None
             continue
         if welcome:
@@ -977,6 +1062,8 @@ def play(g, args, canvas):
             if forced or collapsed:
                 forced = collapsed = g["compact"] = False
             g["hide_battle"] = hidden
+            if hidden:
+                canvas.clear()
             if m == "replay" and hidden:
                 replay.done = True
             note = "Đã ẩn trận · J hiện lại" if hidden else "Đã bật cảnh chiến đấu · J để ẩn"
@@ -984,6 +1071,10 @@ def play(g, args, canvas):
             e.save(g)
             continue
         if m == "replay":
+            if k == "a" and replay.next_floor:
+                replay.auto = not replay.auto
+                replay.deadline = 0
+                continue
             if not replay.done:
                 if k == "f":
                     at = time.monotonic()
@@ -993,7 +1084,15 @@ def play(g, args, canvas):
                 elif enter or k == "\x1b":
                     replay.done = True
                 continue
-            if k == "r" and not args.no_animation and not hidden:
+            if k == "n" and replay.next_floor:
+                if pg.next_floor(g, replay.source, j, True) != replay.next_floor:
+                    m = replay.source
+                    continue
+                m, auto_floors, k = replay.source, replay.auto, "\r"
+                if m == "dungeon":
+                    j = pg.dungeon_cursor(g)
+            elif k == "r" and not args.no_animation and not hidden:
+                replay.auto = False
                 replay.speed = args.speed
                 replay.restart(time.monotonic())
             elif enter and replay.prizes:
@@ -1004,7 +1103,11 @@ def play(g, args, canvas):
                 m, j = k, 0
             elif enter or k == "\x1b":
                 m = replay.source
-            continue
+                if m == "dungeon":
+                    j = pg.dungeon_cursor(g)
+                continue
+            if m in ("replay", "spin", "h", "i"):
+                continue
         if k == "d" and m in pg.PAGES:
             info_page += 1
             until = 0
@@ -1044,9 +1147,19 @@ def play(g, args, canvas):
                     j = e.owned(g).index(focus[0]) * N + focus[1] if focus[0] in g["owned"] else 0
                 else:
                     m = "g"
-                    j = bag_index
+                    if back and back[-1][0] == "i":
+                        current = cache.order(view)
+                        if bag_index not in current:
+                            m, j, hero = back.pop()
+                            continue
+                        j = current.index(bag_index)
+                    else:
+                        j = bag_index
             elif back:
+                previous_j = j
                 m, j, hero = back.pop()
+                if comparison:
+                    j = previous_j
             elif m in activities and m != "m":
                 m, j = "m", menu_index
             else:
@@ -1081,6 +1194,8 @@ def play(g, args, canvas):
             else:
                 g["compact"] = not collapsed
             collapsed = g["compact"]
+            if collapsed:
+                canvas.clear()
             m = ""
             back.clear()
         elif w < 40 or h < 5:
@@ -1105,7 +1220,7 @@ def play(g, args, canvas):
             msg = "Món này đã được phân giải"
         elif k == "u" and m in ("g", "worn"):
             focus = (
-                (g["bag"][j] if g["bag"] else None)
+                (g["bag"][order[j] if comparison else j] if g["bag"] else None)
                 if m == "g"
                 else g["gear"][e.owned(g)[j // N]][j % N]
             )
@@ -1123,6 +1238,8 @@ def play(g, args, canvas):
                 reveal = studio.loot_card([focus], now)
                 reveal.page = "forge"
             e.changed(g)
+        elif m in ("stars", "ascend") and k == "u":
+            msg = ascend.toggle_omni(g)
         elif m == "skill" and k in ("l", "1", "2", "3", "4"):
             if j >= len(kits.ids(hero)):
                 continue
@@ -1144,6 +1261,7 @@ def play(g, args, canvas):
             continue
         elif k in ("left", "right") and m == "dungeon":
             g["dungeon_tab"] = 1 - g["dungeon_tab"]
+            j = pg.dungeon_cursor(g)
             until = 0
             continue
         elif k in ("left", "right") and m == "daily" and ascend.today_mark(g)[1]:
@@ -1209,7 +1327,17 @@ def play(g, args, canvas):
                 cache.reset()
             until = 0
             continue
-        elif m in activities and enter:
+        elif m in activities and (enter or (k == "a" and m in ("tower", "dungeon"))):
+            if k == "a":
+                auto_floors = True
+                if m == "dungeon":
+                    j = pg.dungeon_cursor(g)
+                    if j < g["dungeon_best"][g["dungeon_tab"]]:
+                        auto_floors = False
+                        note, until = "Đã hoàn thành mọi tầng", now + 3
+                        continue
+                elif j >= 3:
+                    j = 0
             if m == "m":
                 menu_index = j
                 m = pg.menu_of(g)[min(j, len(pg.menu_of(g)) - 1)]
@@ -1224,7 +1352,7 @@ def play(g, args, canvas):
                     )
                 if m == "trip":
                     hero = next((i for i in e.owned(g) if i not in g["team"]), hero)
-                j = min(2, daily.done(g)) if m == "daily" else 0
+                j = min(2, daily.done(g)) if m == "daily" else pg.dungeon_cursor(g) if m == "dungeon" else 0
                 continue
             if m in ("album", "book"):
                 target = pg.destination(g, m, j, hero)
@@ -1270,8 +1398,12 @@ def play(g, args, canvas):
                     prizes,
                     args.no_animation or hidden,
                 )
+                replay.next_floor = pg.next_floor(g, m, j, battles[-1][3]["win"])
+                replay.auto = bool(auto_floors and replay.next_floor)
+                auto_floors = False
                 m, until = "replay", 0
                 continue
+            auto_floors = False
             last = ev.LAST if m == "wheel" else []
             if last:
                 spun = [list(last), time.monotonic(), j, m]
@@ -1302,9 +1434,8 @@ def play(g, args, canvas):
             m = "i"
         elif m == "i" and enter and not order and any(v >= 0 for v in cache.filters):
             msg = "Không có món phù hợp · T đổi lọc"
-        elif m == "i" and enter and order and h >= 12:
+        elif m == "i" and enter and order:
             back.append((m, j, hero))
-            j = order[min(j, len(order) - 1)]
             m = "g"
             detail = True
             continue
@@ -1313,8 +1444,8 @@ def play(g, args, canvas):
                 e.claim(g)
             before = len(g["album"]), len(g["book"])
             bag_before, dust_before = len(g["bag"]), g["dust"]
-            results = e.open_boxes(g, e.loot_count(g) if k == "3" else 1 if k == "1" else 10)
-            results.sort(key=lambda i: rank(g, i))
+            count = e.loot_count(g) if k == "3" else 1 if k == "1" else 10
+            results = e.open_boxes(g, count, ranked=True)
             if results:
                 j = 0
                 m = "o"
@@ -1351,7 +1482,7 @@ def play(g, args, canvas):
             j = 0
         elif m == "g" and enter and g["bag"]:
             power = e.team_cp(g)
-            msg = e.equip(g, j) + f" · LC {e.team_cp(g):,} ({e.team_cp(g) - power:+,})"
+            msg = e.equip(g, order[j] if comparison else j) + f" · LC {e.team_cp(g):,} ({e.team_cp(g) - power:+,})"
         elif m == "h" and k == "s":
             back.append((m, j, hero))
             m, until = "stars", 0

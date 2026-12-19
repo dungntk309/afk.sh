@@ -1,6 +1,6 @@
 # AFK.sh · Idle RPG
 
-Chạy `afk` trong Terminal hoặc `./afk` tại thư mục này. Game dùng Python 3 trên macOS, không cần mạng hay thư viện ngoài. Dùng bộ gõ ABC nếu phím tắt bị bộ gõ tiếng Việt giữ lại.
+Chạy `afk` trong Terminal hoặc `./afk` tại thư mục này. Trên macOS và Linux, build CLI bằng `cargo build --release --locked --manifest-path cli/Cargo.toml`. Bản Rust chơi offline không cần Python. Trong checkout, chạy `AFK_CORE=python ./afk` để quay lại bản Python 3.11+. Dùng bộ gõ ABC nếu phím tắt bị bộ gõ tiếng Việt giữ lại.
 
 ## Những phím mới trong 1.6.0
 
@@ -38,7 +38,7 @@ Bấm **M**, dùng **← →** đổi nhóm, **↑ ↓** chọn và **Enter** m�
 - **M → Chiến thuật**. Dùng **← →** đổi tướng, chọn vị trí hoặc chiêu rồi **Enter** đổi thiết lập. Ví dụ, xếp Bram hàng trước, Iris hàng sau và đặt chiêu hồi máu khi đồng đội còn tối đa 50% HP. Chiêu đủ điều kiện được ưu tiên theo thứ tự lắp. Hai hệ đánh cùng mục tiêu trong 2 giây có thể tăng sát thương, xuyên giáp hoặc làm chậm. Xem mô tả bộ 4 món tại đây.
 - **M → Cây hồn**. Mỗi hồn thêm một điểm cho Săn đuổi, Hộ vệ hoặc Nhịp độ. Bậc 4 mở nội tại riêng. Đặt lại miễn phí, vẫn giữ thưởng gốc của hồn.
 - **I → T**. Dùng **↑ ↓** chọn tiêu chí, **← →** đổi tướng, phẩm, ô đồ hoặc trạng thái nâng cấp và ghép. **0** xóa lọc, **Enter** về Kho. **S** phân giải đồ yếu và **F** ghép ba món trong danh sách đã lọc. **E** tự mặc từ toàn túi.
-- **L** xem lịch sử thông báo. Báo cáo cho biết sát thương mỗi giây, sát thương phải chịu và hồi máu của từng tướng.
+- **L** xem tối đa 10 thông báo gần nhất. Các thông báo giống nhau liên tiếp được gộp kèm số lần. Báo cáo cho biết sát thương mỗi giây, sát thương phải chịu và hồi máu của từng tướng.
 - **Sổ tay & quà → Sưu tập**. Dùng **← →** đổi tab. Tại Trang bị, bấm **G** mở bảng ô đồ và phẩm, dùng phím mũi tên rồi **Enter** xem nguồn kiếm. Album tự cộng thưởng toàn đội khi đạt 25%, 50% và 100% mỗi nhóm. Ô trang bị và phẩm tạo thành một tổ hợp, kể cả khi thăng phẩm. Đồ đặc trưng tính riêng vũ khí chính, giáp và nhẫn của từng tướng. Mỗi 3 món khác nhau cộng 2% vàng. Enter chỉ mở nơi kiếm món hoặc tướng. Sổ quái ghi mốc 100 mạng cho EXP và 500 mạng cho Album mỗi loài.
 
 ## Chuyến đầu
@@ -46,8 +46,10 @@ Bấm **M**, dùng **← →** đổi nhóm, **↑ ↓** chọn và **Enter** m�
 1. Nhấn **I → 3 → E** để mở cả 5 rương khởi đầu và mặc đồ tốt nhất. Đội vẫn đánh khi bạn xem menu.
 2. **H**, chọn Iris bằng ↓, nhấn **Enter** để nâng một cấp. **X** dùng tối đa số vàng và EXP hiện có cho tướng đang chọn.
 3. **Esc** ra trận. Sau 5 đợt quái, đội tự thử boss. Boss phải bị hạ trong 30 giây trước khi HP đội về 0.
-4. **V** để treo một dòng. Các cột lần lượt là ải đang đánh, tiến độ, vàng chưa nhận, số rương chưa nhận và thời gian từ lần nhận gần nhất. **Q** hoặc **Z** lưu và thoát. Mở bằng lệnh cũ để tính thời gian vắng mặt, tối đa 12 giờ mỗi lần, có thể nâng tới 24 giờ. Không cần giữ máy thức.
-5. Vàng và EXP tự vào ví. **C** nhận rương tích được khi vắng (tự chuyển sang Kho), sau đó **3 → E → S** để mở hết, mặc đồ mạnh nhất và phân giải đồ yếu. **R** nâng Phù văn bằng bụi.
+4. **V** để treo một dòng. Các cột lần lượt là ải đang đánh, tiến độ, vàng chưa nhận, số rương chưa nhận và thời gian từ lần nhận gần nhất. **Q** hoặc **Z** lưu và thoát. Mở bằng lệnh cũ để tính thời gian vắng mặt, tối đa 12 giờ mỗi lần, có thể nâng tới 32 giờ. Không cần giữ máy thức.
+5. Vàng và EXP tự vào ví. **C** nhận rương tích được khi vắng (tự chuyển sang Kho), sau đó **3 → E → S** để mở hết, mặc đồ mạnh nhất và phân giải đồ yếu. **R** nâng Phù văn bằng bụi. Mỗi loại có 20 cấp. Ba cấp đầu chỉ cần bụi. Từ cấp 4, xem mốc ải cần vượt bên cạnh giá. Cấp 13 mở sau ải 30, rồi cứ 10 ải mở một cấp đến ải 100. Các cấp đã mua được giữ nguyên.
+
+Trong Ghostty hoặc Kitty, chạy `afk --chibi` để xem trận dù lần trước đã ẩn bằng **J** hoặc thu gọn bằng **V**. Cần cửa sổ ít nhất 72 × 20 và chương trình `afk-render` đã biên dịch. Nhấn **J** trong game để lưu lựa chọn ẩn hoặc hiện trận.
 
 ## Đội hình và trang bị
 
@@ -122,17 +124,38 @@ Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 
 - Cấp đồ từ rương dao động ±3 so với cấp gốc, tối thiểu 1. Rương thường cấp 1 luôn cho đồ cấp 1. Đồ trực tiếp từ boss và rương boss mới có 20% cơ hội vượt cấp gốc 5 cấp. Đồ rèn vẫn theo cấp ải. Rương cũ không lưu nguồn boss nên dùng quy tắc thường.
 - Món có × cần tướng đạt cấp bằng cấp đồ. Tự mặc bỏ qua và phân giải giữ lại món chưa đủ cấp. ↑ là món mặc được và tăng điểm đánh giá. Ở màn hình mở rương, G tìm đúng món trong túi, D đổi giữa so sánh và chi tiết. ↑↓ chọn món, ←→ chuyển trang nếu có. Mở cửa sổ từ 82 cột để thấy danh sách và bảng so sánh cạnh nhau.
 
-## Nhiệm vụ, Xu Thiên và Vòng quay
+[Xem bảng tướng, skin, quái và pet chibi](chibi/roster.png) · [Xem ba cảnh viễn chinh](chibi/expedition.png)
 
-- Mới chơi chỉ có **Bram** và **Iris**. Mở thêm tướng ở **M → Nhiệm vụ** theo thứ tự: Sora (hạ 300 quái) → Elin (thắng 3 boss) → Kael (mở 40 rương) → Nox (rèn 10 lần) → Runa (thắng 12 boss) → Mira (hạ 20.000 quái). Tiến độ tính từ lúc nhiệm vụ bắt đầu.
+## Thành tựu, nhiệm vụ ngày và tuần, Vòng quay
+
+**M → Hôm nay → Nhiệm vụ ngày**. Mỗi mục hoàn thành tự cộng 20 điểm. Chọn từng dòng và nhấn **Enter** để nhận quà trước 0 giờ địa phương, kể cả quà mốc.
+
+| Mục tiêu | Ngày | Bụi ngày | Tuần | Bụi tuần |
+|---|---:|---:|---:|---:|
+| Hạ quái chiến dịch | 30 | 30 | 2.000 | 150 |
+| Mở rương trong Kho | 3 | 35 | 40 | 150 |
+| Hạ boss chiến dịch | 1 | 45 | 10 | 200 |
+| Cường hóa hoặc lên sao trang bị | 1 | 30 | 10 | 150 |
+| Thắng tầng Boss ngày | 1 | 50 | 7 | 200 |
+| Vượt tầng Tháp, kể cả quét | 2 | 50 | 10 | 200 |
+| Nhận quà viễn chinh | 1 | 40 | 7 | 150 |
+
+- **40 điểm** nhận 3 sách kỹ năng.
+- **80 điểm** nhận 3 mảnh vạn năng.
+- **100 điểm** nhận 1 Xu Thiên.
+- **140 điểm** nhận 1 rương Thiên.
+
+**M → Hôm nay → Nhiệm vụ tuần**. Tiến độ cộng dồn độc lập với việc nhận quà ngày. Nhấn **Enter** để nhận từng mục trước 0 giờ thứ Hai.
+
+- Mới chơi chỉ có **Bram** và **Iris**. Mở thêm tướng ở **M → Hôm nay → Thành tựu** theo thứ tự: Sora (hạ 300 quái) → Elin (thắng 3 boss) → Kael (mở 40 rương) → Nox (rèn 10 lần) → Runa (thắng 12 boss) → Mira (hạ 20.000 quái). Mỗi mốc bắt đầu tính khi bạn đã nhận tướng của mốc trước.
 - **Xu Thiên** rơi với tỉ lệ 0,01% mỗi quái hạ được (cả khi AFK). Thanh tmux nháy "✦ XU THIÊN!" khi nhặt được.
 - **M → Hôm nay → Vòng quay**. Mỗi lượt tốn 1 Xu Thiên. Tỷ lệ cơ bản cho từng lượt gồm mảnh tướng 30%, sách 25%, rương Cổ 24%, rương Thiên 12%, skin thường hoặc hiếm 4%, thú 2%, danh hiệu 1,2%, Thần khí 1%, skin siêu hiếm 0,5% và tướng siêu hiếm 0,3%.
-- Mỗi lần quay trúng tướng siêu hiếm, bộ đếm quay về 0. Nếu 59 lượt liên tiếp chưa trúng, lượt 60 chắc chắn nhận Lyra hoặc Vex. Ưu tiên tướng chưa có, trùng tướng nhận 10 mảnh. Hết skin phù hợp nhận 2 mảnh. Đủ danh hiệu hoặc tất cả thú của vòng quay đã tối đa nhận 3 mảnh. **L** xem lại từng phần thưởng.
+- Mỗi lần quay trúng tướng siêu hiếm, bộ đếm quay về 0. Nếu 59 lượt liên tiếp chưa trúng, lượt 60 chắc chắn nhận Lyra hoặc Vex. Hai tướng này được cộng 10% ATK và HP cơ bản trước khi làm tròn. Ưu tiên tướng chưa có, trùng tướng nhận 10 mảnh. Hết skin phù hợp nhận 2 mảnh. Đủ danh hiệu hoặc tất cả thú của vòng quay đã tối đa nhận 3 mảnh. **L** xem lại từng phần thưởng.
 - **M → Tủ đồ**: mặc skin (đổi hình trong trận, +3% đến +10% một chỉ số). **M → Danh hiệu**: danh hiệu cộng chỉ số cho cả đội.
 - **Sự kiện tuần**: mỗi tuần có 3 skin nổi bật (dễ ra hơn ở vòng quay, rẻ hơn 1 xu ở cửa hàng) và một danh hiệu tuần. Thứ Bảy, Chủ Nhật tỉ lệ rơi xu gấp đôi.
-- **Mảnh tướng**: trùng tướng siêu hiếm → 10 mảnh; trùng skin → 2 mảnh; vòng quay cũng cho 1–3 mảnh. Đủ 10 mảnh vào **M → Tăng sao** (hoặc bấm **S** ở Tủ đồ, thẻ nhân vật) để lên sao, mỗi sao +5% ATK và HP, tối đa 5 sao. Trang Tăng sao cho xem trước ATK và HP sau khi lên sao.
+- **Mảnh tướng**: trùng tướng siêu hiếm → 10 mảnh; trùng skin → 2 mảnh; vòng quay cũng cho 1–3 mảnh. Đủ 10 mảnh riêng của cùng một tướng, vào **M → Tăng sao** (hoặc bấm **S** ở Tủ đồ, thẻ nhân vật) để lên sao, mỗi sao +5% ATK và HP, tối đa 5 sao. Trang Tăng sao cho xem trước ATK và HP sau khi lên sao.
 - **M → Cửa hàng xu**: mua đúng skin muốn (3 / 6 / 12 xu), danh hiệu tuần (8 xu), rương Thiên (2 xu), 5 mảnh (3 xu).
-- **M → Thành tựu**: hạ 100.000 quái, mở 1.000 rương, rèn +30, quay 100 lượt, mở 8 tướng, thắng 100 boss. Mỗi thành tựu thưởng danh hiệu có chỉ số và **khung tên** (ví dụ ⟦Bram⟧).
+- **M → Mốc danh hiệu**. Hạ 100.000 quái, mở 1.000 rương, rèn +30, quay 100 lượt, mở 8 tướng, thắng 100 boss. Mỗi thành tựu thưởng danh hiệu có chỉ số và **khung tên** (ví dụ ⟦Bram⟧).
 - Save cũ (bản 5) được sao lưu thành `party-v5.json` trước khi chuyển. Tướng ngoài Bram và Iris bị khóa lại nhưng vẫn giữ cấp, đồ và kỹ năng.
 
 ## Trang bị 10 ô
@@ -148,7 +171,7 @@ Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 
 - **Boss cần chìa khóa**: mỗi ải có boss riêng (ví dụ ải 45 là Dơi Thủ Lĩnh, ải 30 là Chúa Tể Ma cây) và chìa riêng. Quái thường ở ải nào rơi chìa của boss ải đó (0,1%/quái). Chìa ải này không mở được boss ải khác. Khi chưa có chìa boss mới, đội tự farm ở ải boss để săn chìa.
 - Chìa chỉ bị dùng khi **thắng** boss; thua thì vẫn giữ. Có chìa của ải cũ thì vào **M → Chọn ải**, chọn ải đó rồi bấm **B** để đánh lại boss lấy rương boss.
 - **M → Chọn ải**: chọn ải để farm khi ải hiện tại quá khó (thua thì đội tự lùi 1 ải); dòng đầu là Tự động.
-- Đồ **Huyền thoại** có vệt sáng chạy qua tên phẩm, đồ **Thần thoại** đổi màu cầu vồng, cả trong Kho, ô trang bị và vũ khí trong trận.
+- Đồ **Huyền thoại** có vệt sáng chạy qua tên phẩm, đồ **Thần thoại** đổi màu cầu vồng, trong Kho và ô trang bị. Thay đồ không đổi màu tướng. Tướng giữ ngoại hình mặc định hoặc skin đang mặc.
 - **Tủ đồ và Thú đồng hành** hiện hình lớn có chuyển động bên cạnh danh sách khi terminal từ 72×19 trở lên. Skin Siêu hiếm có hào quang xoay quanh, thú đã tiến hóa có vương miện và hào quang.
 - **Thú đồng hành**: sưu tầm được là cộng chỉ số ngay, thú đang chọn (◆) cộng ×1,5 và đi theo đội trong trận. Có thêm Mèo vàng (+vàng), Cú tuyết (+EXP), Sóc kho báu (+tỉ lệ rương, chỉ ở Vòng quay).
 - **Tủ đồ** hiện mọi skin của tướng, kể cả skin chưa có (ghi cách lấy), kèm hình xem trước.
@@ -167,14 +190,28 @@ Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 
 ## Người mới, mở tính năng và chơi lại
 
 - Save mới có **hướng dẫn 7 bước** ở cuối màn hình: bấm I mở Kho, 3 mở hết rương, E tự mặc, Esc về màn chính, H xem đội, K xem kỹ năng, M mở menu. Mỗi bước giải thích phím đó làm gì và chờ bạn làm đúng mới sang bước sau.
-- **Menu M mở dần theo ải**: lúc đầu chỉ có Kỹ năng, Đột phá, Chọn ải, Nhiệm vụ, Sưu tập, Tủ đồ. Ải 5 mở Tháp, Boss ngày, Tăng sao. Ải 10 mở Thú, Vòng quay, Cửa hàng xu. Ải 20 mở Hầm ngục, Rune, Viễn chinh, Săn kho báu. Ải 30 mở Sổ quái, Thành tựu, Danh hiệu, Thống kê. Ải 45 mở Di tích cổ, Boss tuần. Ải 60 mở Boss Rush, Đấu gương, Chiến thuật, Đội hình lưu. Chơi nhẹ thì khoảng 5 ngày mở đủ. Mục mới có dấu ✦, mở lần đầu hiện hướng dẫn ngắn. Menu ghi luôn mục sắp mở.
-- **Hành trình** ở màn chính: câu chuyện vùng, tóm tắt 30 phút (đợt thắng, vàng, EXP, rương) và các sự kiện mới nhất (thắng boss, rương, lên cấp, chìa, Huy hiệu, mở tính năng). Cửa sổ càng cao càng thấy nhiều dòng. Ẩn trận (J) có mục Nhật ký.
+- **Menu M mở dần theo ải**: lúc đầu chỉ có Kỹ năng, Đột phá, Chọn ải, Thành tựu, Nhiệm vụ ngày, Sưu tập, Tủ đồ. Ải 5 mở Tháp, Boss ngày, Tăng sao. Ải 10 mở Thú, Vòng quay, Cửa hàng xu. Ải 20 mở Hầm ngục, Rune, Viễn chinh, Săn kho báu. Ải 30 mở Sổ quái, Thành tựu, Danh hiệu, Thống kê. Ải 45 mở Di tích cổ, Boss tuần. Ải 60 mở Boss Rush, Đấu gương, Chiến thuật, Đội hình lưu. Chơi nhẹ thì khoảng 5 ngày mở đủ. Mục mới có dấu ✦, mở lần đầu hiện hướng dẫn ngắn. Menu ghi luôn mục sắp mở.
+- **Hành trình** ở màn chính: câu chuyện vùng, tóm tắt 30 phút (đợt thắng, vàng, EXP, rương) và các sự kiện mới nhất (thắng boss, rương, lên cấp, chìa, Huy hiệu, mở tính năng). Hiển thị tối đa 10 sự kiện gần nhất tùy chiều cao cửa sổ. Ẩn trận (J) có mục Nhật ký.
 - **Chơi lại từ đầu**: M → Sổ tay & quà → Chơi lại từ đầu, chọn Xóa rồi bấm Enter lần nữa trong 10 giây. Game giữ 1 bản sao `party-before-reset-….json`. Xóa cả bản sao: `afk reset --yes --purge`.
 - Ba thứ dễ nhầm: **Huy hiệu và Tinh chất** dùng để đột phá tướng · **Rune** khảm vào đồ · **Phù văn** (R) là nâng cấp chung cho cả đội, mua bằng bụi. Ngọc khảm cũ (Ruby, Onyx, Opal) đã bỏ; ngọc trong save cũ tự đổi thành Rune ★3 cùng chỉ số.
 
+## Hình thái và Hóa Thần
+
+![Chuyển động của Bram, Iris và Sora](hero-motion.gif)
+
+Trong Tủ đồ màu, tướng thở, lấy đà, bước lên rồi trở về tư thế ban đầu. Chọn hiệu ứng thấp để bỏ động tác ra đòn khi xem đồ, hoặc dùng `--no-animation` để xem dáng đứng yên. Trong trận, động tác theo nhịp đánh thực tế.
+
+Trong [gallery](gallery.html), chọn một hình thái rồi kéo thanh **Khung** để tạm dừng và xem từng tư thế. Khi thanh được chọn, dùng ← hoặc → để tua từng khung. Bấm **Phát** để xem tiếp.
+
+Mỗi tướng có năm dáng. Đột phá thành công ở Lv50, 100 và 150 mở ba dáng tiếp theo. Khi trùng sinh lần đầu ở **Lv200**, tướng mở Hóa Thần và hiệu ứng cho một chiêu riêng. Các lần trùng sinh sau thêm dấu ✦ trong Tủ đồ. Save đã vượt mốc tự nhận hình thái.
+
+Vào **M → Tủ đồ**. Dùng `[` và `]` để xem các mốc, kể cả mốc khóa. Bấm **P** để xem thử trong trận. **G** ghim dáng đã mở cho tướng hiện tại. Bấm **G** trên dáng đang ghim để trở lại chế độ tự đổi. Ghim hình thái không đổi skin, chỉ số hay chi phí nâng cấp.
+
+Chọn giao diện `--theme color` để xem pixel màu. Tủ đồ dùng hình 24×24 từ 72 cột × 19 dòng và chuyển sang 48×72 từ 88 cột × 44 dòng. Từ 80 cột × 24 dòng ở chế độ màu, cả 10 tướng có động tác lấy đà, ra đòn và thu chiêu theo nhịp trận. Từ 160 cột × 44 dòng, nhân vật có thêm không gian để bật nhảy và lộn nhào. Bấm **Y** ở màn hình chính để chọn **Normal** hoặc **Ultra**. Để xem lại một chiêu, vào **K**, chọn kỹ năng chủ động rồi nhấn **P**. Dùng **Esc** để quay lại. Cửa sổ nhỏ hơn dùng bản pixel thu gọn. Thanh tmux hiển thị biểu tượng tướng và bậc hình thái. Khi dùng `--no-animation`, màn biến hình hiện ngay dáng mới. [Xem cả 50 hình thái trong gallery](gallery.html).
+
 ## Đột phá và trùng sinh
 
-- Tướng tự lên cấp tới **Lv10, 20, 30…** rồi dừng. EXP tiếp theo vào **EXP chờ** (giữ tối đa đủ 10 cấp), phần dư thành EXP chung. Đột phá xong tướng lên ngay bằng EXP chờ.
+- Tướng tự lên cấp tới **Lv10, 20, 30…** rồi dừng. EXP tiếp theo vào **EXP chờ** (giữ tối đa đủ 10 cấp), phần dư thành EXP chung. Đột phá hoặc trùng sinh dùng EXP chờ để tăng tối đa **1 cấp**. Nếu chưa đủ, tiến độ được giữ ở EXP cá nhân. Phần dư chuyển sang EXP chung, kể cả phần lẻ. Vào **H**, chọn tướng rồi nhấn **Enter** để dùng vàng và EXP chung nâng 1 cấp hoặc **X** để nâng tối đa đến trần đã mở.
 - **H → P** hoặc **M → Đột phá**. Đột phá luôn tự bấm. Mỗi mốc cần: đã qua ải (Lv÷2 ở Normal), vàng và **Huy hiệu**. Mốc lớn Lv50/100/150 cần thêm **Tinh chất** và mảnh tướng.
 - Mỗi lần đột phá +5% ATK và HP và 1 điểm kỹ năng. Mốc lớn +10% và 3 điểm.
 - **Huy hiệu** rơi theo vùng ải và mang sao theo độ khó: Đồng (ải 1–30), Bạc (31–60), Vàng (61–90), Bạch kim (91–100). ★1 là Normal, ★2 là Hard… Không ghép lên bậc. Huy hiệu ★1 không dùng cho mốc của Hard.
@@ -182,7 +219,7 @@ Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 
 - **Lv200 là giới hạn của Normal.** Phá ải 100 Normal để **trùng sinh** tướng: giữ cấp, giới hạn +100, +20% chỉ số gốc, kỹ năng tối đa +5, mở nhánh Thức tỉnh và nhận hồn cho Cây hồn. Cần Hồn Tinh, Huy hiệu Bạch kim, Tinh chất, mảnh và vàng. Trùng sinh 4 lần thì hết giới hạn.
 - **Tháp theo mùa**: mỗi mùa 14 ngày. Hết mùa Tháp về tầng 0 và trả 10 bụi mỗi tầng cùng 1 mảnh vạn năng mỗi 5 tầng của mùa trước.
 - **M → Boss ải 100** (sau khi phá Normal): mỗi ngày đánh lại boss ải 100 của một độ khó đã phá, nhận 1–2 Hồn Tinh và 1 Huy hiệu Bạch kim. Boss tuần thêm 3 Hồn Tinh.
-- **Mảnh vạn năng** dùng cho mọi tướng khi thiếu mảnh riêng: Boss ngày 3 mỗi tầng, Tháp 5 mỗi 10 tầng, boss mốc 10 chiến dịch 3, Boss tuần 15, đổi 100 bụi lấy 1 (5 lần mỗi ngày, ở trang Tăng sao). Viễn chinh cho mảnh riêng của tướng được cử: 1 / 3 / 8.
+- **Mảnh vạn năng** hiện ở đầu trang Đột phá và Tăng sao. Nhấn **U** hoặc chạm nút Tự bù để bật/tắt. Mặc định bật, ưu tiên dùng mảnh riêng rồi bù phần thiếu khi đột phá và trùng sinh. Tăng sao chỉ nhận mảnh riêng. Nguồn mảnh vạn năng gồm Boss ngày 3 mỗi tầng, Tháp 5 mỗi 10 tầng, boss mốc 10 chiến dịch 3, Boss tuần 15, đổi 100 bụi lấy 1 (5 lần mỗi ngày, ở trang Tăng sao). Viễn chinh cho mảnh riêng của tướng được cử: 1 / 3 / 8.
 - Chuyển sinh kiểu đặt lại tài khoản đã bỏ. Hồn giờ nhận khi trùng sinh tướng. Save cũ giữ nguyên cấp và hồn: tướng đã vượt mốc nhận sẵn các lần đột phá và trùng sinh tương ứng.
 
 ## Boss riêng và `afk gallery`
@@ -190,6 +227,13 @@ Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 
 - **Boss ngày** đổi theo thứ: T2 **Viêm Ma Vương** (Lửa), T3 **Băng Hậu** (Băng), T4 **Lôi Thần** (Sét), T5 **Thiên Kỵ Sa Ngã** (Thánh). T6, T7, CN là boss của hệ bạn chọn bằng ←→.
 - **Hầm Rune** do **Cự Nhân Rune** canh giữ, **Đền Huy hiệu** do **Bát Kỳ Xà Vương**.
 - Chạy `afk gallery` (hoặc `afk gallery | less -R`) để xem có màu mọi boss, skin tướng và thú.
+
+## Đánh liên tiếp trong Tháp và Hầm ngục
+
+- **Enter** đánh một tầng. Khi thắng, nhấn **N** hoặc chọn **Đi tiếp** để vào tầng mới.
+- **A** bật tự đánh. Trong Tháp, đội giữ thế đánh đã chọn. Trong Hầm ngục, mỗi tầng thắng tốn một vé. Nhấn **A** lần nữa ở màn kết quả để dừng.
+- Tự đánh dừng khi thua, hết vé hoặc hoàn thành hầm. Mỗi hầm lưu riêng tầng cao nhất đã qua. Khi mở lại, con trỏ chọn tầng chưa vượt đầu tiên.
+- Trên điện thoại, chọn **Tự đánh liên tiếp** hoặc **Đi tiếp**. Chuyển ứng dụng sẽ tắt tự đánh.
 
 ## Rune và Hầm ngục
 
@@ -214,7 +258,7 @@ Bản sao save cũ nằm ở party-v2.json trong thư mục save khi nâng từ 
 - **M → Kỹ năng** (hoặc K ở thẻ tướng):
   - Enter: học hoặc nâng.
   - L: lắp hoặc tháo.
-  - 1 / 2 / 3 / 4: chọn nhánh. Màn rộng (≥ 90 cột) vẽ cây nhánh bên phải, có xem trước cấp tiếp theo.
+  - **1 / 2 / 3 / 4** chọn nhánh theo mốc cấp chiêu. Trên màn hình từ 90 × 22, cột phải hiển thị hiệu ứng, điều kiện nâng và các nhánh. Nhấn **D** khi có nhiều trang.
   - ← →: đổi tướng.
   - Có tự cộng điểm khi lên cấp (bật mặc định) và hoàn toàn bộ điểm (60 bụi).
 - Save cũ chuyển sang bản 8 tự động. Cây thiên phú, hai nhánh Công/Thủ và Chuyên môn bị bỏ, toàn bộ điểm được hoàn lại. Cấp chiêu cũ chuyển sang chiêu đầu tiên. Bản cũ được sao lưu thành `party-v7.json`.
@@ -271,4 +315,11 @@ Danh hiệu trùng chuyển thành đồ Huyền thoại. Thú đã tối đa ch
   - Có tank và tướng hồi máu: +10% HP.
 - **M → Đội hình lưu**: lưu đội, kỹ năng và đồ đang mặc. Dùng lại sẽ mặc đúng những món đã lưu nếu chúng còn trong túi.
 - Màn chính có dòng **▸ Nên làm** gợi ý việc cần làm tiếp.
-- Album, thông thạo vũ khí và ghép 3 món (Kho → F) vẫn như trước.
+- Album, thông thạo vũ khí và ghép 3 món cùng tướng, ô và phẩm (Kho → F) vẫn như trước.
+
+
+### Chibi trong terminal
+
+Trong Ghostty hoặc Kitty, chạy `afk --chibi` ở cửa sổ từ 72×20. CLI gửi trạng thái trận đấu cho `afk-render` vẽ bằng Rust. Khi ẩn trận bằng **J** hoặc thu gọn bằng **V**, game giải phóng tiến trình vẽ. Dùng `afk dots` để xem 16 cặp đấu mẫu. Dùng **← →** để đổi cặp, **Space** để tạm dừng, **V** để chuyển sang màn trình diễn của Vex, Kael và Mira và **Q** để thoát. Chế độ mẫu không đọc hay ghi save.
+
+Từ thư mục gốc của mã nguồn, dùng Rust stable, Cargo và trình biên dịch C để chạy `cargo build --release --locked --manifest-path renderer/Cargo.toml`. Chạy lại lệnh này sau khi sửa phần vẽ hoặc tài sản nhúng. Nếu cài CLI bằng pipx, chạy `cargo install --locked --path renderer` và thêm thư mục chứa `afk-render` vào PATH. Chế độ này không cần Node.js hay Chrome. Không có renderer, game vẫn chạy với hình ký tự. Khi dùng tmux, game bật tạm `allow-passthrough` cho pane đang chơi rồi khôi phục khi thoát. Đặt `AFK_NO_DOTS=1` để dùng giao diện ký tự.

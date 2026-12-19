@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 from afk_sh import cli
@@ -39,6 +40,7 @@ class Party:
         self.saved = time.monotonic()
         self.clients = 0
         self.lock = asyncio.Lock()
+        self.upload = asyncio.Lock()
         self.done = asyncio.Event()
         self.notice = remote.notice if remote else ""
         self.token = secrets.token_hex(32)
@@ -66,9 +68,8 @@ class Party:
                 if self.stopping:
                     return
                 if remote.pending:
-                    async with self.lock:
-                        if remote.pending:
-                            await self.flush()
+                    async with self.upload:
+                        await self.upload_pending()
                     continue
                 observed = remote.rev
                 result = await asyncio.to_thread(remote.read, observed)
@@ -95,9 +96,46 @@ class Party:
                     if not self.notice.startswith("Xung đột"):
                         self.notice = ""
                     if time.monotonic() - remote.last >= 300:
-                        await self.publish(self.game, checkpoint=True)
+                        await self.publish(self.game, checkpoint=True, background=True)
             except (OSError, ValueError, KeyError):
                 self.notice = "Cloud mất kết nối • đang thử lại"
+
+    async def upload_pending(self):
+        """Send an immutable outbox snapshot without holding the gameplay lock."""
+        remote = self.remote
+        async with self.lock:
+            item = remote.pending
+            if self.stopping or not item:
+                return
+            if item["rev"] != remote.rev or not remote.head:
+                await self.flush()
+                return
+            remote.sending = item["op"]
+        try:
+            reply = await asyncio.to_thread(remote.send_write, item["game"], item["op"])
+        except OSError:
+            self.notice = OFFLINE
+            return
+        async with self.lock:
+            remote.sending = None
+            if not remote.accept_write(item["game"], *reply):
+                # Preserve existing reconciliation and conflict backups.
+                remote.accept(remote.conflicting)
+                await self.flush()
+                return
+            remote.checkpoint()
+            if remote.pending is item:
+                remote.outbox.unlink(missing_ok=True)
+                remote.pending = None
+            else:
+                # More keys arrived while sending. Rebase the durable queue
+                # onto our acknowledged revision, never replace the live game.
+                newer = dict(remote.pending, rev=remote.rev, base=item["game"], parent=None)
+                atomic(remote.outbox, newer)
+                remote.pending = newer
+                self.live.wake.set()
+            self.notice = remote.notice = ""
+        await self.live.notify()
 
     async def flush(self):
         remote = self.remote
@@ -116,7 +154,7 @@ class Party:
             self.notice = OFFLINE
         return self.notice
 
-    async def publish(self, candidate, checkpoint=False):
+    async def publish(self, candidate, checkpoint=False, *, background=False):
         candidate.pop("_when", None)
         candidate.pop("_away", None)
         remote = self.remote
@@ -129,6 +167,9 @@ class Party:
             self.version += 1
         self.save()
         if remote:
+            if background:
+                self.live.wake.set()
+                return ""
             if queued and not checkpoint:
                 return OFFLINE
             return await self.flush()
@@ -173,7 +214,8 @@ class Party:
         try:
             while line := await reader.readline():
                 op, version = json.loads(line)
-                async with self.lock:
+                # Explicit saves and final close wait for any in-flight RPC.
+                async with self.upload if op == "save" else nullcontext(), self.lock:
                     self.tick()
                     if op == "save":
                         writer.write(encode(await self.save_now()))
@@ -182,15 +224,24 @@ class Party:
                     if op == "close":
                         acknowledged = True
                         break
+                    compact = isinstance(version, list) and len(version) == 2
+                    if compact:
+                        version, length = version
                     conflict = op == "begin" and version != self.version
-                    writer.write(
-                        encode([self.version, self.game, self.before, self.notice, conflict])
-                    )
+                    state = self.game
+                    # Between actions a tick can only append boss loot. A version
+                    # change or a different length requires the full inventory.
+                    if compact and version == self.version and length == len(state["bag"]):
+                        state = dict(state)
+                        del state["bag"]
+                    writer.write(encode([self.version, state, self.before, self.notice, conflict]))
                     self.before = None
                     await writer.drain()
                     if op == "begin" and not conflict:
                         change = json.loads(await asyncio.wait_for(reader.readline(), 10))
-                        error = await self.publish(change) if change is not None else ""
+                        error = (
+                            await self.publish(change, background=True) if change is not None else ""
+                        )
                         writer.write(encode([self.version, error]))
                         await writer.drain()
         except (ConnectionError, ValueError, asyncio.TimeoutError):
@@ -203,7 +254,7 @@ class Party:
                     self.stopping = True
                     self.server.close()
                     endpoint().unlink(missing_ok=True)
-                    async with self.lock:
+                    async with self.upload, self.lock:
                         self.save()
                         if self.remote:
                             if self.remote.pending:
@@ -264,8 +315,20 @@ def launch(hardcore):
     env = os.environ.copy()
     if env.get("AFK_MOD"):
         env["AFK_MOD"] = str(Path(env["AFK_MOD"]).resolve())
+    binary = Path(__file__).resolve().parent / "bin" / "afk"
+    if not binary.is_file():
+        binary = Path(__file__).resolve().parents[1] / "cli/target/release/afk"
+    command = [sys.executable, "-m", "afk_sh.shared"]
+    if (
+        os.name != "nt"
+        and not env.get("AFK_MOD")
+        and env.get("AFK_CORE") not in ("python", "verify")
+        and binary.is_file()
+        and os.access(binary, os.X_OK)
+    ):
+        command = [str(binary), "__shared"]
     return subprocess.Popen(
-        [sys.executable, "-m", "afk_sh.shared", str(e.HOME.resolve()), str(int(hardcore))],
+        [*command, str(e.HOME.resolve()), str(int(hardcore))],
         env=env,
         cwd=Path(__file__).resolve().parents[1],
         start_new_session=os.name != "nt",
@@ -322,12 +385,20 @@ class Session:
     def frame(self, game, op="get"):
         previous = self.version
         error = ""
+        request = self.version
+        # An older daemon ignores the extra get metadata. Only send it on
+        # begin once the daemon has demonstrated support for compact responses.
+        if (op == "get" or getattr(self, "compact", False)) and self.pending is None and "bag" in game:
+            request = [self.version, len(game["bag"])]
         if self.pending is not None:
             changed = self.pending != encode(game)
             self.pending = None
             self.version, error = self.call(game if changed else None)
-            previous = self.version
-        self.version, state, before, notice, conflict = self.call([op, self.version])
+            previous = request = self.version
+        self.version, state, before, notice, conflict = self.call([op, request])
+        if "bag" not in state:
+            self.compact = True
+            state["bag"] = game["bag"]
         # Preserve item references used by the forge, inventory and loot cards.
         for field in ("bag", "gear"):
             if field in game and game[field] == state[field]:

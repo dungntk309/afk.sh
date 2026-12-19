@@ -46,14 +46,79 @@ def encode(game):
     return json.dumps(game, ensure_ascii=False, separators=(",", ":")).encode()
 
 
+def _core():
+    """afk-core's store (core/src/store.rs) when the backend uses it, else None."""
+    from afk_sh import arena
+
+    if arena.BACKEND == "python":
+        return None
+    from afk_sh import native
+
+    return native if native.has_store() else None
+
+
+def _rust(request, *values):
+    native = _core()
+    if native is None or not all(native.plain(v) for v in values):
+        return None
+    return native.store(request)
+
+
 def pack(game, history, op):
+    out = _rust(dict(do="pack", game=game, history=history, op=op), game, history, op)
+    if out is not None:
+        if _verifying():
+            _same_payload(reference_pack(game, history, op), out["payload"])
+        return out["payload"]
+    return reference_pack(game, history, op)
+
+
+def reference_pack(game, history, op):
     # Store reverse patches. Restoring a revision never rewinds the CAS counter.
     value = dict(game, _afk_sync={"op": op, "history": history})
     return base64.b64encode(zlib.compress(encode(value))).decode()
 
 
+def _verifying():
+    from afk_sh import arena
+
+    return arena.BACKEND == "verify"
+
+
+def _same_payload(want, got):
+    """Two payloads hold the same save (zlib streams may differ byte for byte)."""
+    a = json.loads(zlib.decompress(base64.b64decode(want)))
+    b = json.loads(zlib.decompress(base64.b64decode(got)))
+    _same_history(a.get("_afk_sync", {}).get("history", []), b.get("_afk_sync", {}).get("history", []))
+    a.pop("_afk_sync", None), b.pop("_afk_sync", None)
+    if a != b:
+        raise AssertionError("afk-core cloud payload differs from the reference")
+
+
+def _same_history(a, b):
+    """History rows match; the added keys are a set in the reference."""
+    if [r[:2] + [sorted(r[2])] + r[3:] for r in a] != [r[:2] + [sorted(r[2])] + r[3:] for r in b]:
+        raise AssertionError("afk-core cloud history differs from the reference")
+
+
 def prepare_write(game, head, rev, history, previous, op=None):
     """Build the same revision history for terminal and mobile clients."""
+    op = op or secrets.token_hex(16)
+    out = _rust(
+        dict(do="prepare_write", game=game, head=head, rev=rev, history=list(history),
+             previous=previous, op=op),
+        game, head, rev, list(history), previous,
+    )
+    if out is not None:
+        if _verifying():
+            want = reference_prepare_write(game, head, rev, history, previous, op)
+            _same_payload(want[0], out["payload"])
+            _same_history(json.loads(json.dumps(want[1])), out["history"])
+        return out["payload"], out["history"], out["op"]
+    return reference_prepare_write(game, head, rev, history, previous, op)
+
+
+def reference_prepare_write(game, head, rev, history, previous, op=None):
     history = list(history)
     if head:
         patch = {k: v for k, v in head.items() if k not in game or game[k] != v}
@@ -68,6 +133,17 @@ def prepare_write(game, head, rev, history, previous, op=None):
 
 
 def unpack(payload):
+    out = _rust(dict(do="unpack", payload=payload), payload)
+    if out is not None and not out.get("error"):
+        if _verifying():
+            want = reference_unpack(payload)
+            if want[0] != out["game"] or want[2] != out["op"]:
+                raise AssertionError("afk-core unpack differs from the reference")
+        return out["game"], out["history"], out["op"]
+    return reference_unpack(payload)  # errors are raised by the reference, with its text
+
+
+def reference_unpack(payload):
     try:
         dec = zlib.decompressobj()
         raw = dec.decompress(base64.b64decode(payload, validate=True), 32 << 20)
@@ -177,6 +253,7 @@ class Cloud:
     op = None
     history = ()
     pending = None
+    sending = None
     notice = ""
 
     def __init__(self):
@@ -201,8 +278,10 @@ class Cloud:
         return self.request("afk_sync", data)
 
     def request(self, name, data):
+        # AFK_CLOUD_ENDPOINT: tests point both CLIs at a local server.
+        base = os.environ.get("AFK_CLOUD_ENDPOINT") or self.url
         req = urllib.request.Request(
-            self.url + "/rest/v1/rpc/" + name,
+            base + "/rest/v1/rpc/" + name,
             encode(data),
             {"apikey": self.key, "Content-Type": "application/json"},
         )
@@ -233,11 +312,14 @@ class Cloud:
     def load(self):
         return self.accept(self.read(-1))
 
-    def write(self, game, op=None):
+    def send_write(self, game, op):
+        """Perform the RPC without modifying the live revision or outbox."""
         payload, history, op = prepare_write(
             game, self.head, self.rev, self.history, self.op, op
         )
-        result = self.rpc(self.rev, payload)
+        return self.rpc(self.rev, payload), history, op
+
+    def accept_write(self, game, result, history, op):
         if result["ok"]:
             self.rev = result["revision"]
             self.last = time.monotonic()
@@ -246,6 +328,9 @@ class Cloud:
         else:
             self.conflicting = result
         return result["ok"]
+
+    def write(self, game, op=None):
+        return self.accept_write(game, *self.send_write(game, op))
 
     def checkpoint(self):
         atomic(
@@ -295,6 +380,10 @@ class Cloud:
             op=secrets.token_hex(16),
             checkpoint=checkpoint,
         )
+        if prior:
+            # If the previous upload was committed but its acknowledgement was
+            # lost, our newer local snapshot already includes that operation.
+            data["parent"] = prior.get("parent") or self.sending
         atomic(self.outbox, data)
         self.pending = copy.deepcopy(data)
 
@@ -309,7 +398,10 @@ class Cloud:
         for _ in range(3):
             if item["op"] in [self.op, *(row[3] for row in self.history)]:
                 break  # the server committed before a lost response
-            if self.rev != item["rev"]:
+            parent_committed = (
+                self.op and self.op == item.get("parent") and self.rev == item["rev"] + 1
+            )
+            if self.rev != item["rev"] and not parent_committed:
                 if item.get("checkpoint"):
                     break  # A newer snapshot already includes the same elapsed time.
                 candidate = reconcile(item["base"], item["game"], self.head)
@@ -325,7 +417,7 @@ class Cloud:
             raise OSError("Đang có thay đổi từ máy khác")
         self.checkpoint()
         self.outbox.unlink(missing_ok=True)
-        self.pending = None
+        self.pending = self.sending = None
         return copy.deepcopy(self.head)
 
 

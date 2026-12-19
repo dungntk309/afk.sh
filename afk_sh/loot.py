@@ -1,6 +1,6 @@
 import random
 
-from afk_sh import config, forge, kits, tactics, talents
+from afk_sh import arena, config, forge, kits, tactics, talents
 from afk_sh.arena import Unit
 
 AFFIX = config.items["affixes"]
@@ -118,6 +118,20 @@ CAPS = {
 
 
 def unit(g, h, base, replace=None, at=None):
+    if arena.BACKEND in ("rust", "verify"):
+        from afk_sh import native
+
+        result = native.unit(g, h, base, replace, at)
+        if arena.BACKEND == "verify":
+            expected = reference_unit(g, h, base, replace, at)
+            if result != expected:
+                changes = {k: (a, b) for k, a, b in zip(Unit._fields, result, expected) if a != b}
+                raise AssertionError(f"afk-core hero {h} mismatch {changes}")
+        return result
+    return reference_unit(g, h, base, replace, at)
+
+
+def reference_unit(g, h, base, replace=None, at=None):
     gear = g["gear"][h].copy()
     if replace is not None:
         gear[replace[1] if at is None else at] = replace

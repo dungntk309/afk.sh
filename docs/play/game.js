@@ -447,7 +447,7 @@ function draw(t, once = false) {
   const trail = $('#trail')
   if (trail && v.runner) {
     const [who, seconds, route] = v.runner
-    const step = low || seconds === 0 ? 0 : who <= 1 ? Math.floor(t * .024) % 64 : Math.floor(t / 120) % 8
+    const step = low || seconds === 0 ? 0 : who <= 3 ? Math.floor(t * .024) % 64 : Math.floor(t / 120) % 8
     const trailKey = [who, route, step, v.heroes.find(a => a.id === who)?.skin].join(':')
     if (trail.dataset.step !== trailKey) {
       Chibi.expedition(trail.getContext('2d'), who, route, step, pixelCast.dye(who))
@@ -465,6 +465,11 @@ function draw(t, once = false) {
     const pen = p.getContext('2d')
     pen.clearRect(0, 0, 192, 144)
     pen.imageSmoothingEnabled = false
+    if ((hero === 2 || hero === 3) && t < attack && !low) {
+      const look = v.heroes.find(a => a.id === hero)
+      pen.drawImage(sprite(hero === 2 ? 'Sora' : 'Elin',['attack',Math.floor((t-attack+300)*.2),look]), 0, 12, 192, 120)
+      return
+    }
     if (hero === 1 && t < attack && !low) {
       const look = v.heroes.find(a => a.id === 1)
       pen.drawImage(sprite('Iris',['shot00',Math.floor((t-attack+300)*.16),look,pixelCast.dye(1)]), 0, 12, 192, 120)
@@ -476,7 +481,7 @@ function draw(t, once = false) {
       return
     }
     pen.drawImage(
-      hero <= 1 ? Chibi.portrait(hero, pixelCast.dye(hero), low ? 0 : t)
+      hero <= 3 ? Chibi.portrait(hero, pixelCast.dye(hero), low ? 0 : t)
         : Chibi.hero(hero, t < attack ? 2 : 0, low ? 0 : Math.floor(t / 320) % 2, pixelCast.dye(hero)),
       32,
       8,

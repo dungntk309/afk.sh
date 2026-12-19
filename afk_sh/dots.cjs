@@ -1,27 +1,14 @@
-// Render the project's own offline canvas. Only battle data crosses stdin.
-const { chromium } = require('playwright-core')
-const { pathToFileURL } = require('node:url')
-const readline = require('node:readline')
-
-// Executed in battle-dots.html, sharing its palette, poses and animation clock.
+// Shared terminal art. The browser harness at the end is only for comparisons.
 function install() {
-  active = false
+  const native = typeof Surface !== 'undefined'
+  if (!native) {
+    active = false
+    cache.clear()
+  }
   step = 5
   canvas.width = 304 * step
   canvas.height = 126 * step
-  cache.clear()
-  const originalBeats = beats.slice()
-  // Reuse the exported basic-attack track, keyed by time relative to contact.
-  const track = frames.map(
-    (f, n) =>
-      events
-        .filter((e) => e[1] === 0 && e[4] !== 'Cháy')
-        .map((e) => [(n + 1) * 40 - e[0], f[0][0]])
-        .sort((a, b) => Math.abs(a[0] + 95) - Math.abs(b[0] + 95))[0],
-  )
-  const idleFrames = track.map(([ms, id], n) => [ms, id, n]).filter(([ms]) => ms < -340 || ms > 180)
-  const attackFrames = track.filter(([ms]) => ms >= -340 && ms <= 180)
-
+  const originalBeats = native ? [] : beats.slice()
   const castArt = window.pixelCast
   const { schemes } = window.ArenaArt
   // The terminal adds a status strip below the web renderer's 563px playfield.
@@ -31,8 +18,8 @@ function install() {
   const fieldPen = field.getContext('2d')
   fieldPen.imageSmoothingEnabled = false
   const yRatio = field.height / canvas.height
-  function paintHero(ctx, hero, age, hit, clock, x, y, ground, low, dye) {
-    Chibi.actor(ctx, hero, age, hit, clock, x, y * yRatio, ground * yRatio, low, dye)
+  function paintHero(ctx, hero, age, hit, clock, x, y, ground, low, dye, customFX, info) {
+    Chibi.actor(ctx, hero, age, hit, clock, x, y * yRatio, ground * yRatio, low, dye, customFX, info)
   }
   const { sin, cos, round, max, min, abs, PI } = Math
   const TAU = 2 * PI
@@ -389,47 +376,8 @@ function install() {
       return
     }
     if (k === 0 && a.skill) {
-      if (z >= 3) {
-        const tint = ['#87dfff', '#ffdb79', '#79ffcd'][z - 3]
-        for (const i of a.allies) {
-          const u = centers[i]
-          ring(u, 98, 23, 0.2, tint, 1)
-          if (z === 3) {
-            ring(u, 66, 29, 1.14, tint, 1)
-            arc(u, 66, 31, d * 0.006, 1.8, tint)
-          } else {
-            for (let j = 0; j < 7; j++) {
-              const v = 97 - (((d + 550 + j * 141) * 0.08) % 65)
-              const b = u + sin(j * 21) * 19
-              streak(b, v, b, v + 7, 0.6, tint)
-              flare(b, v, 2, tint)
-            }
-            if (z === 5) {
-              const v = 63 - 18 * q
-              streak(u, v - 10, u, v + 15, 2, tint)
-              streak(u - 7, v, u + 7, v, 2, white)
-            }
-          }
-        }
-      } else if (z === 0) {
-        const radius = 14 + q * 130
-        ring(x + 13, 99, radius, 0.14, gold, 1.5)
-        for (let j = 0; j < 15; j++) {
-          const b = x + 11 + j * 8
-          const rise = sin(PI * clamp((d - j * 10) / 220)) * (8 + (j % 4) * 4)
-          if (rise > 0) poly(j % 2 ? gold : '#cf7638', [b, 102], [b + 6, 102 - rise], [b + 5, 102])
-        }
-      } else if (z === 1) {
-        ring(x + 16, 73, 23, 0.98, '#89eaff', 1.4)
-        for (let j = 0; j < 5; j++) streak(x - 14, 52 + j * 10, x - 46 * p, 55 + j * 10, 0.85, gold)
-      } else {
-        for (let j = 0; j < 3; j++) {
-          const f = clamp((d + 120 - j * 67) / 134)
-          if (f > 0 && f < 1)
-            cut(tx, ty + j * 6 - 6, 34 * sin(f * PI), j === 1 ? -0.85 : 0.85, j === 1 ? white : gold)
-        }
-      }
       c.restore()
+      castArt.bramFX(c, a, x, y, tx, ty, a.allies.map(i => [centers[i], 102, i === a.revived]), step)
       return
     }
     const ox = tx - 235,
@@ -526,8 +474,9 @@ function install() {
     const { heroes, ranks, hp, mobs, zone, boss, clock, actions, hits } = s
     const reduced = s.reduced === true
     c.save()
+    Chibi.equip(heroes, s.looks)
     s.paintHero = paintHero
-    const gap = min(37, 106 / max(1, mobs.length - 1))
+    const gap = min(37, 118 / max(1, mobs.length - 1))
     const left = 286 - (mobs.length - 1) * gap
     const offset = Chibi.march(left, clock / 1000, boss, reduced)
     const spot = (j) => boss ? [255, 102] : [left + j * gap + offset, j % 2 ? 99 : 102]
@@ -546,9 +495,9 @@ function install() {
       accent[i] = colorsByHero[team[i]]
       centers[i] =
         activeSlots.length === 3
-          ? [155, 92, 31][i]
+          ? [137, 84, 31][i]
           : activeSlots.length === 2
-            ? ([69, 140][activeSlots.indexOf(i)] ?? 98)
+            ? ([69, 137][activeSlots.indexOf(i)] ?? 98)
             : 94
     }
     const lift = (j) => Chibi.flightHeight(kind(j), clock, j, reduced) * 126 / 200
@@ -567,10 +516,12 @@ function install() {
       -age / 1000, null, null, null, src, [[target, value]], cast(src)?.skill,
     ])
     BattleWorld.draw(fieldPen, zone, performance.now(), reduced, contacts, 0,
-      Array.from({length: 3 + mobs.length}, (_, i) => actorSpot(i)), heroes)
+      Array.from({length: 3 + mobs.length}, (_, i) => actorSpot(i)), heroes, s.zoneName != null)
     c.drawImage(field, 0, 0)
+    Chibi.follow(c, s.companion, clock, reduced, 162)
     c.restore()
     const mobAnchors = []
+    s.actorAnchors = []
     const effects = [],
       front = []
     c.save()
@@ -616,8 +567,8 @@ function install() {
         a = cast(i),
         d = a?.age ?? 900,
         hit = hurt(i)
-      if (!hp[i] && hit >= 220) continue
-      const targetPoint = h === 2 && a?.variant === 4 ? id => mobAnchors[id] || anchor(id) : anchor
+      if (!hp[i] && hit >= 220 && !(h <= 3 && s.deaths?.[i] != null && s.deaths[i] < 1500)) continue
+      const targetPoint = (h === 0 && a?.skill) || (h === 2 || h === 3) ? id => mobAnchors[id] || anchor(id) : anchor
       const [tx, ty] = targetPoint(a?.target ?? 3)
       const home = centers[i],
         col = accent[i],
@@ -635,13 +586,18 @@ function install() {
         col,
         melee,
         step,
-        activeSlots,
+        h === 0 && a?.skill ? activeSlots.filter(j => hp[j]) : activeSlots,
         effects,
         front,
       )
     }
     for (const draw of front) draw()
+    if (!reduced && s.bramEffects?.length) Bram.enemyFX(c, s.bramEffects, mobAnchors, mobs, boss, step, clock, s.actorAnchors, hp)
+    if (!reduced && s.iris?.length) Iris.effects(c, s.iris, s.actorAnchors, mobAnchors, mobs, boss, step, 126)
     if (!reduced) for (const fxArgs of effects) castFX(...fxArgs)
+    if (!reduced && s.triggers?.length)
+      Bram.passive(c, s.triggers, Array.from({length: 3 + mobs.length}, (_, i) => s.actorAnchors[i] || mobAnchors[i] || anchor(i)), step)
+    if (!reduced && s.halo) Bram.halo(c, s.halo, s.actorAnchors[s.halo.owner], step)
     const seen = new Set()
     const meteors = actions.filter(a => heroes[a.actor] === 2 && a.variant === 4 && a.skill)
     // Display the newest damage when multiple heroes hit one target in quick succession.
@@ -655,8 +611,9 @@ function install() {
       const group = i >= 3 && hits.filter(v => v[0] === age && v[3] === actor && v[2] < 0).length >= 3
       // Meteor already has its own contact flash at each target.
       const soraHit = i < 3 && heroes[i] === 2
-      if (n < 0 && !reduced && !meteor)
-        burst(x + (soraHit ? 6 : 0), y, age, col, strong && !group, i < 3 ? PI - 0.36 : -0.42, soraHit)
+      const bramHit = heroes[actor] === 0 && actions.some(a => a.actor === actor && a.skill && a.age === age)
+      if (n < 0 && !reduced && !meteor && heroes[i] !== 0 && !(heroes[actor] === 1 && s.iris))
+        burst(x + (soraHit ? 6 : 0), y, age, col, strong && !group && !bramHit, i < 3 ? PI - 0.36 : -0.42, soraHit || bramHit)
       if (n > 0 && !reduced) {
         ring(x, y + 24, 12 + age / 22, 0.26, col, 1)
         for (let j = 0; j < 5; j++) flare(x + sin(j * 5) * 12, y + 18 - ((age / 8 + j * 11) % 33), 2, col)
@@ -667,7 +624,10 @@ function install() {
       c.save()
       c.globalAlpha = 1 - ease((age - 255) / 175)
       const altitude = soraHit && castArt ? castArt.altitude(2,cast(i),s) : 0
-      const v = max(20, y - altitude - (i < 3 || boss ? 29 : 12) - (reduced ? 0 : 12 * ease(age / 280)))
+      // Reserve space above Bram's rising halo, including follow-up heals.
+      const halo = !reduced && s.halo?.owner === i && (s.halo.broken == null || s.halo.broken <= age + 320)
+      const lift = halo ? (s.halo.broken == null ? 41 : 54) : i < 3 || boss ? 29 : 12
+      const v = max(20, y - altitude - lift - (reduced ? 0 : 12 * ease(age / 280)))
       const tint = total > 0 ? '#78ffad' : crit ? '#ffe271' : i < 3 ? '#ff9884' : white
       PixelHUD.floating(c, str, x * step, v * step, step * size / 7, tint, group ? gap * step - 4 : 300)
       c.restore()
@@ -691,11 +651,15 @@ function install() {
       time = state.time
       draw()
     } else render(state)
+    if (native) return canvas.surface
     return canvas.toDataURL('image/png').split(',')[1]
   }
 }
 
 async function run() {
+  const { chromium } = require('playwright-core')
+  const { pathToFileURL } = require('node:url')
+  const readline = require('node:readline')
   const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-background-networking'] })
   try {
     const page = await browser.newPage({
@@ -712,6 +676,7 @@ async function run() {
     await page.addScriptTag({ path: path.join(__dirname, 'sprites.js') })
     await page.addScriptTag({ path: path.join(__dirname, 'cast.js') })
     await page.addScriptTag({ path: path.join(__dirname, 'pixel-hud.js') })
+    for (const file of ['bram-data.js', 'bram.js', 'iris-data.js', 'iris.js', 'sora-data.js', 'elin-data.js', 'casters.js']) await page.addScriptTag({ path: path.join(__dirname, file) })
     for (const file of ['world.js', 'chibi.js'])
       await page.addScriptTag({ path: path.join(__dirname, '..', 'mobile', 'src', file) })
     const maps = ['bram', 'iris', 'dusk', 'dawn', 'wild', 'night', 'lords', 'myth', 'sora'].map(
@@ -732,7 +697,7 @@ async function run() {
     await browser.close()
   }
 }
-run().catch((err) => {
+if (typeof require !== 'undefined') run().catch((err) => {
   console.error(err)
   process.exitCode = 1
 })

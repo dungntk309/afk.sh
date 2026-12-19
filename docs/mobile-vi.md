@@ -2,11 +2,18 @@
 
 [Chơi trực tiếp](https://dungntk309.github.io/afk.sh/play/)
 
-Bản web dùng chung engine, dữ liệu tướng, công thức AFK và định dạng save của bản terminal. Python chạy bằng Pyodide 0.27.7 trong Web Worker. Giao diện dùng JavaScript, Canvas và sprite có sẵn của game.
+Bản web dùng chung engine, dữ liệu tướng, công thức AFK và định dạng save của bản terminal. Lõi Rust (`core/`) build ra WebAssembly (`afk_core.wasm`) chạy trong Web Worker, không cần Python trong trình duyệt. Bản build từ mã nguồn hiện tại dùng thêm `afk_render.wasm` để tạo giao diện, tính thời điểm đòn đánh và vẽ nhân vật, hiệu ứng, nền, HUD. JavaScript nối WASM với trình duyệt, xử lý điều hướng, sự kiện, lưu trữ, mạng và cache offline.
 
 ## Chạy trên máy phát triển
 
-Từ thư mục gốc của repo, dùng Python 3.11+ và Node.js 20+.
+Để build bằng Rust, chạy từ thư mục gốc và chọn một thư mục đầu ra mới.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo run --locked --release --manifest-path cli/Cargo.toml --example build_web -- dist/web
+```
+
+Dùng HTTP trên localhost hoặc HTTPS để mở thư mục đã build. Quy trình tạo ZIP và kiểm thử trình duyệt hiện có dùng thêm Python 3.11+ và Node.js 20+.
 
 ```sh
 npm --prefix mobile ci
@@ -23,7 +30,7 @@ Trong màn hình chiến đấu, **Cảnh theo ải** tự đổi môi trường
 
 [Thư viện 10 nền](battle-worlds/index.html) chạy độc lập với save. Chọn một cảnh, dừng ở khung hình mình thích và tải PNG 480 × 200. Khi cần phóng to, dùng nearest-neighbor theo bội số nguyên.
 
-Mã vẽ nằm trong `mobile/src/world.js` và `mobile/src/chibi.js`. Để cập nhật phần web mà giữ gói Python đã có trong `docs/play/engine.zip`, chạy `python3 mobile/build.py --keep-engine`. Chạy `python3 mobile/serve.py` rồi dùng `node mobile/world-test.cjs` để kiểm tra cảnh trên Chrome. Ảnh kiểm tra nằm trong `output/playwright/worlds/`.
+Mã vẽ nằm trong `renderer/src/`. Các công cụ xuất dữ liệu mỹ thuật dùng `mobile/src/world.js` và `mobile/src/chibi.js`. Để giữ cả hai module WASM đã build khi cập nhật HTML hoặc CSS, chạy `python3 mobile/build.py --keep-engine`. Thêm `--out <thư mục>` để build ra chỗ khác thay vì `docs/play`. Chạy `python3 mobile/serve.py` rồi dùng `node mobile/world-test.cjs` để kiểm tra cảnh trên Chrome. Ảnh kiểm tra nằm trong `output/playwright/worlds/`.
 
 ## Chơi trên điện thoại
 
@@ -41,7 +48,7 @@ Khi tắt ứng dụng, tiến độ được tính bù lúc mở lại theo gi�
 - Nếu chưa có cloud, làm theo [hướng dẫn Supabase](cloud-vi.md). Lệnh `afk cloud setup` trong bản này đã kèm SQL ghép điện thoại.
 - Nếu dự án đã có cloud, chạy một lần nội dung [pair.sql](../afk_sh/pair.sql) trong Supabase SQL Editor. Giữ nguyên bảng save và khóa ghép máy hiện tại.
 - Từ checkout này, chạy `python3 -m afk_sh cloud pair` rồi dán mã vào Menu → Cloud → Ghép đội. Mã dùng một lần trong ba phút. Tạo mã mới sẽ vô hiệu mã cũ. Bản trên mobile được sao lưu cục bộ trước khi thay bằng bản cloud.
-- Để hiện QR, cài `python3 -m pip install '.[mobile]'` trong môi trường ảo, sau đó chạy `afk cloud pair --url https://dungntk309.github.io/afk.sh/play/` với URL triển khai của chính bạn. Quét QR mở trình duyệt. Nếu muốn liên kết ứng dụng đã cài, dán liên kết vào ứng dụng đó. Giữ mã và liên kết riêng tư. Ai đổi mã thành công có thể đọc và cập nhật đội sau khi mã hết hạn.
+- Để hiện QR, cài `python3 -m pip install '.[mobile]'` trong môi trường ảo, sau đó chạy `python3 -m afk_sh cloud pair --url https://dungntk309.github.io/afk.sh/play/` với URL triển khai của chính bạn. Quét QR mở trình duyệt. Nếu muốn liên kết ứng dụng đã cài, dán liên kết vào ứng dụng đó. Giữ mã và liên kết riêng tư. Ai đổi mã thành công có thể đọc và cập nhật đội sau khi mã hết hạn.
 - Thiết bị đã ghép giữ thông tin kết nối trong IndexedDB. Ngắt liên kết chỉ xóa thông tin ở ứng dụng đó. Khi mất thiết bị, cần thay khóa ghép và verifier của dự án để thu hồi quyền.
 - Khi đang mở, game gửi thay đổi sau thao tác, kiểm tra cloud mỗi 30 giây và định kỳ ghi tiến độ farm. Khi mất mạng, dữ liệu chờ được giữ trên máy và gửi lại khi mở ứng dụng có mạng. Chờ **Đã đồng bộ** trước khi đổi máy.
 - Nếu hai máy cùng ghi, mobile tạm dừng gửi. Vào Cloud tải save cục bộ, rồi chọn Dùng bản cloud hoặc ngắt liên kết để tiếp tục chơi riêng. Có thể tải bản trước lần đổi đội gần nhất. Lịch sử cloud xem bằng `afk cloud history`.

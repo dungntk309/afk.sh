@@ -36,6 +36,9 @@ nav small{margin-left:7px;color:inherit}
 .tile{text-align:left;background:#111620;border-radius:14px;overflow:hidden;padding:0;display:flex;flex-direction:column}
 .tile:hover{border-color:var(--ink)}
 .art{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--ink) 10%,transparent),transparent 70%),linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px);background-size:auto,20px 20px,20px 20px;width:100%;height:232px;container-type:inline-size;overflow:hidden}
+@media(min-width:1050px){.grid.forms{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.art img.form{display:block;height:min(216px,49vw);image-rendering:pixelated}
+dialog .art img.form{height:min(42vh,130cqw)}
 .art pre{font-size:min(6cqw,15px)}.wide pre{font-size:min(3.75cqw,14px)}
 .info{padding:14px 17px 18px;width:100%;border-top:1px solid #242c3a}
 .info small{color:var(--ink)}h3{font-size:16px;margin:4px 0}.info div,p{font-size:13px;color:var(--sub)}
@@ -44,6 +47,8 @@ dialog::backdrop{background:#03060dd9}dialog .art{height:45vh}dialog .art pre{fo
 dialog h2{margin:0;font-size:19px}dialog p{padding:0 24px}dialog .row{padding:14px 20px}
 #terminal{padding:12px 16px 20px;overflow:auto;background:#101622;border-radius:12px;margin-bottom:20px}
 #terminal{container-type:inline-size}#terminal pre{font-size:min(14px,1.44cqw)}#terminal.zoom pre{font-size:15px}footer{color:var(--sub);font-size:13px;padding:32px 0 48px}kbd{color:var(--mint)}
+#timeline{display:flex;align-items:center;gap:12px;margin:16px 24px;font-size:13px;font-variant-numeric:tabular-nums}
+#scrub{flex:1;min-width:0;accent-color:var(--ink);cursor:pointer}
 [hidden]{display:none!important}
 @media(max-width:950px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.wide{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){main,header{padding:0 14px}header{height:62px}.row{padding:14px;gap:8px}h1{font-size:19px}.tools button{padding:7px 9px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid.wide{grid-template-columns:1fr}.art{height:53vw}.info{padding:10px}h3{font-size:14px}.foot{padding:10px 13px;font-size:12px}.foot span{max-width:65%;font-size:11px}nav{gap:15px;margin-top:8px;font-size:14px}nav small,.filters small{display:none}.filters{padding:14px 0}.filters input{width:140px;flex:1;min-width:0}.screen{display:block;overflow-x:auto;padding-bottom:10px}.screen pre{font-size:2.24cqw;width:71ch;height:8em;margin:auto}.screen::-webkit-scrollbar{height:3px}.screen::-webkit-scrollbar-thumb{background:#435272}#terminal{padding:12px 6px}}
@@ -60,12 +65,12 @@ dialog h2{margin:0;font-size:19px}dialog p{padding:0 24px}dialog .row{padding:14
 <section class="grid"></section><div id="terminal" hidden><pre></pre></div>
 <footer>AFK.sh · <kbd>Y</kbd> đổi hiệu ứng　 <kbd>K → T</kbd> phòng tập　 <kbd>P</kbd> xem trước trong game</footer>
 </main>
-<dialog><div class="row"><h2></h2><button id="close" aria-label="Đóng">✕</button></div><div class="art"><pre></pre></div><p></p><div class="row"><button id="prev">← Trước</button><button id="stop"></button><button id="next">Sau →</button></div></dialog>
+<dialog><div class="row"><h2></h2><button id="close" aria-label="Đóng">✕</button></div><div class="art"><pre></pre></div><p></p><a id="bramHD" hidden style="margin:0 24px;color:var(--mint)" href="bram-ascended-hd.png" target="_blank" rel="noopener">Xem tranh Hóa Thần HD ↗</a><label id="timeline">Khung <input id="scrub" type="range" min="1" aria-label="Chọn khung hình"><span id="counter"></span></label><div class="row"><button id="prev">← Trước</button><button id="stop"></button><button id="next">Sau →</button></div></dialog>
 <script id="data" type="application/json">@DATA@</script>
 <script>
 const $=s=>document.querySelector(s), data=JSON.parse($('#data').textContent)
 const grid=$('.grid'),modal=$('dialog'),hero=$('#hero'),q=$('#query'),mode=$('#mode')
-const tabs=['Trang phục','Kỹ năng','Thú','Boss','Giao diện']
+const tabs=['Hình thái','Trang phục','Kỹ năng','Thú','Boss','Giao diện']
 let section=tabs[0],filtered=[],selected=0,tick=4,speed=1,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function button(id,fn){$(id).onclick=fn}
 function words(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
@@ -78,20 +83,35 @@ for(const name of tabs){
  const btn=document.createElement('button')
  btn.textContent=name
  const n=document.createElement('small')
- n.textContent=name===tabs[4]?mode.length:data.cards.filter(d=>d.section===name).length
+ n.textContent=name==='Giao diện'?mode.length:data.cards.filter(d=>d.section===name).length
  btn.append(n);btn.onclick=()=>choose(name);$('nav').append(btn)
 }
 function frame(pre,item){
  const i=item.poses[tick%item.poses.length]
  if(pre.dataset.frame!=i){pre.innerHTML=data.frames[i];pre.dataset.frame=i}
 }
+const scrub=$('#scrub')
+function showPose(){
+ const item=filtered[selected],count=item.poses.length
+ frame($('dialog pre'),item)
+ scrub.value=tick%count+1
+ $('#counter').textContent=scrub.value+' / '+count
+}
+scrub.oninput=()=>{
+ playing=false;controls()
+ tick+=Number(scrub.value)-1-tick%Number(scrub.max)
+ showPose()
+}
+modal.onclose=()=>{battle();visible.forEach(pre=>frame(pre,pre.item))}
 function focusCard(n){
  selected=(n+filtered.length)%filtered.length
  const d=filtered[selected]
  $('dialog h2').textContent=d.name
  $('dialog p').textContent=d.sub+'　·　'+d.info
  modal.style.setProperty('--ink',d.ink)
- frame($('dialog pre'),d)
+ $('#bramHD').hidden=!(d.section==='Hình thái' && d.sub==='Bram · Lv200')
+ scrub.max=d.poses.length;$('#timeline').hidden=d.poses.length<2
+ showPose()
  if(!modal.open)modal.showModal()
 }
 const visible=new Set()
@@ -99,11 +119,11 @@ const observer=new IntersectionObserver(entries=>entries.forEach(e=>{
  if(e.isIntersecting && e.target.isConnected)visible.add(e.target);else visible.delete(e.target)
 }))
 function render(){
- const isUI=section===tabs[4]
+ const isUI=section==='Giao diện'
  $('#zoom').hidden=!isUI;$('#terminal').scrollLeft=0
  $('nav').childNodes.forEach((b,i)=>b.setAttribute('aria-pressed',tabs[i]===section))
- region.hidden=section!=='Boss';hero.hidden=!tabs.slice(0,2).includes(section);q.hidden=isUI;mode.hidden=!isUI
- $('#terminal').hidden=!isUI;grid.hidden=isUI;grid.classList.toggle('wide',section==='Kỹ năng')
+ region.hidden=section!=='Boss';hero.hidden=!tabs.slice(0,3).includes(section);q.hidden=isUI;mode.hidden=!isUI
+ $('#terminal').hidden=!isUI;grid.hidden=isUI;grid.classList.toggle('wide',section==='Kỹ năng');grid.classList.toggle('forms',section==='Hình thái')
  observer.disconnect();visible.clear();grid.replaceChildren()
  if(isUI){$('#terminal pre').innerHTML=data.screens[mode.value];$('#hint').textContent='Màn hình trong game · v@VERSION@';return}
  filtered=data.cards.filter(c=>c.section===section&&(!region.value||region.value===c.sub)&&(!hero.value||c.hero===hero.value)&&words(c.name+' '+c.sub+' '+c.info).includes(words(q.value.trim())))
@@ -124,7 +144,7 @@ button('#pause',pause);button('#stop',pause)
 button('#speed',()=>{speed=speed===1?2:speed===2 ? 0.5 : 1;$('#speed').textContent=speed+'×'})
 button('#open',()=>{mode.value='Trận đấu';choose('Giao diện');$('nav').scrollIntoView()})
 button('#next',()=>focusCard(selected+1));button('#prev',()=>focusCard(selected-1));button('#close',()=>modal.close())
-modal.onkeydown=e=>{if(e.key==='ArrowRight')focusCard(selected+1);if(e.key==='ArrowLeft')focusCard(selected-1)}
+modal.onkeydown=e=>{if(e.target===scrub)return;if(e.key==='ArrowRight')focusCard(selected+1);if(e.key==='ArrowLeft')focusCard(selected-1)}
 region.onchange=hero.onchange=q.oninput=mode.onchange=render
 function battle(){
  const scenes=matchMedia('(max-width:680px)').matches?data.mobile:data.scenes
@@ -134,7 +154,7 @@ window.addEventListener('resize',battle)
 function loop(){
  if(playing&&!document.hidden){
   tick++
-  if(modal.open)frame($('dialog pre'),filtered[selected])
+  if(modal.open)showPose()
   else{battle();visible.forEach(pre=>frame(pre,pre.item))}
  }
  setTimeout(loop,160/speed)

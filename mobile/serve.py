@@ -10,6 +10,11 @@ ROOT = Path(__file__).resolve().parents[1] / "docs/play"
 HOST = "127.0.0.1"
 
 
+class PreviewServer(ThreadingHTTPServer):
+    # Chromium requests the sprite sheets and worker concurrently.
+    request_queue_size = 128
+
+
 def serving_game(port):
     client = http.client.HTTPConnection(HOST, port, timeout=1)
     try:
@@ -28,7 +33,7 @@ def main():
     for port in range(8759, 8770):
         url = f"http://{HOST}:{port}/"
         try:
-            server = ThreadingHTTPServer((HOST, port), handler)
+            server = PreviewServer((HOST, port), handler)
         except OSError as exc:
             if exc.errno != errno.EADDRINUSE:
                 raise

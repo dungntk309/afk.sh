@@ -205,3 +205,175 @@ class Upgrade(unittest.TestCase):
             self.assertEqual(studio.loot_card([[0, 0, level]], 0).rare, level >= 4)
         card = wheel.render(["Skin Siêu hiếm: Kim Long Hoàng Đế (Bram)"], 3, 0, 96, 24)
         self.assertTrue(any("╭" in row for row in card))
+
+    def test_continue_after_second_floor_and_restore(self):
+        g = self.g
+        g.update(record=30, level=[10**6] * len(e.HERO), dungeon_best=[1, 0])
+        frames = self.play(self.menu("dungeon") + ["a", "n", "n"], args=["--hide-battle"])
+        self.assertIn("[N] Đi tiếp 3", frames[-3])
+        self.assertIn("[A] Dừng", frames[-3])
+        self.assertEqual(g["dungeon_best"], [4, 0])
+        restored = json.loads(json.dumps(g))
+        e.migrate(restored)
+        self.assertEqual(progress.dungeon_cursor(restored), 4)
+        restored["dungeon_tab"] = 1
+        self.assertEqual(progress.dungeon_cursor(restored), 0)
+
+    def test_auto_tower_keeps_stance_and_stops(self):
+        self.g["level"] = [10**6] * len(e.HERO)
+        with patch.object(progress, "act", wraps=progress.act) as act:
+            frames = self.play(self.menu("tower") + ["down", "a", "n", "a"], args=["--hide-battle"])
+        self.assertEqual(self.g["tower"], 2)
+        self.assertEqual([c.args[2] for c in act.call_args_list], [1, 1])
+        self.assertIn("[A] Tự đánh", frames[-1])
+
+    def test_shards_and_stars(self):
+        g = self.g
+        g["omni"] = 99
+        g["shards"][:2] = [10, 9]
+        keys = ["h", "down", "s", "\r"]
+        frames = self.play(keys)
+        self.assertIn("Thiếu 1 mảnh riêng", frames[-1])
+        self.assertEqual(g["stars"][:2], [0, 0])
+        g["shards"][1] += 1
+        self.play(keys + ["\r"])
+        self.assertEqual(g["stars"][:2], [0, 1])
+        self.assertEqual(g["shards"][:2], [10, 0])
+        self.assertEqual(g["omni"], 99)
+
+    def test_bag_scroll_keeps_selection(self):
+        g = self.g
+        g["bag"] = [e.roll(1, 0, target=(0, 1)) for _ in range(30)]
+        for size in [(96, 24), (50, 8)]:
+            frames = self.play(["i"] + ["down"] * 32 + ["\r", "\x1b"], size)
+            self.assertIn("30/30", frames[-2])
+            self.assertIn(" › ", frames[-1])
+
+    def test_history_and_hidden_menu(self):
+        for i in range(20):
+            e.log(self.g, f"Sự kiện {i:02}")
+        rows, _ = ui.menu(self.g, "l", 0, [])
+        self.assertEqual(rows[:-1], [f"Sự kiện {i}" for i in range(19, 9, -1)])
+        for w, h in [(40, 5), (80, 13), (96, 24), (120, 45)]:
+            lines = ui.dashboard(self.g, w, h)
+            at = next(i for i, line in enumerate(lines) if "ĐIỀU KHIỂN" in line or "[J]" in line)
+            self.assertEqual(lines[at - 1], "")
+            self.assertLessEqual(len(lines), h)
+
+    def test_toggle_omni(self):
+        from afk_sh import ascend
+
+        g = self.g
+        g.update(omni=10, gold=10**7, record=50, best=50)
+        g["shards"][0] = 4
+        g["breaks"][0], g["level"][0] = 4, 50
+        ascend.add_seal(g, 0, 1, 8)
+        g["marks"][ascend.element(0)] = 3
+        frames = self.play(self.menu("ascend") + ["u"])
+        self.assertIn("Vạn năng 10  [U] Tự bù TẮT", frames[-1])
+        self.assertEqual(ascend.shards_of(g, 0), 4)
+        before = deepcopy(g)
+        self.assertIn("6 mảnh", ascend.advance(g, 0))
+        self.assertEqual(g, before)
+        self.play(self.menu("stars") + ["u"])
+        self.assertEqual(ascend.shards_of(g, 0), 14)
+        ascend.advance(g, 0)
+        self.assertEqual((g["omni"], g["shards"][0]), (4, 0))
+
+    def test_week_and_bonus_claims(self):
+        from afk_sh import daily
+
+        g = self.g
+        g.update(weekly="world boss", coins=0, omni=0, books=0)
+        dust = g["dust"]
+        with patch.object(daily, "today", return_value="2026-12-19"):
+            daily.record_task(g, "kills", 1999)
+            self.assertEqual(daily.points(g), 20)
+            progress.act(g, "tasks", 7, 0)
+            self.assertEqual(g["books"], 0)
+            for key, _, goal, _ in daily.WEEKLY[1:]:
+                daily.record_task(g, key, goal)
+            self.assertEqual(daily.points(g), 140)
+            for j in range(7, 11):
+                for _ in range(2):
+                    progress.act(g, "tasks", j, 0)
+            self.assertEqual((g["books"], g["omni"], g["coins"]), (3, 3, 1))
+            self.assertEqual(g["chests"]["1:4"], 1)
+        with patch.object(daily, "today", return_value="2026-12-20"):
+            self.assertEqual(daily.points(g), 0)
+            daily.record_task(g, "kills", 1)
+            self.assertTrue(progress.ready(g, "weekly"))
+            for j in range(7):
+                for _ in range(2):
+                    progress.act(g, "weekly", j, 0)
+            self.assertEqual(g["dust"], dust + 1200)
+            self.assertFalse(progress.ready(g, "weekly"))
+        with patch.object(daily, "today", return_value="2026-12-21"):
+            self.assertFalse(progress.ready(g, "weekly"))
+            daily.record_task(g, "kills", 1)
+            self.assertEqual(g["week_tasks"]["kills"], 1)
+            self.assertEqual(g["weekly"], "world boss")
+
+    def test_trail_selection_and_running_mission(self):
+        from afk_sh import chibi
+
+        g = self.g
+        g.update(owned=[0, 1, 2, 3], team=[0, 1, 2], record=30, _still=True)
+        for w, h in ((64, 16), (80, 24), (132, 40)):
+            first = progress.panel(g, "trip", 0, 2, h, w)
+            other = progress.panel(g, "trip", 0, 3, h, w)
+            self.assertLessEqual(len(other), h)
+            self.assertLess(max(map(len, other)), w)
+            self.assertNotEqual([x.colors for x in first[1:-6]], [x.colors for x in other[1:-6]])
+        progress.act(g, "trip", 2, 3)
+        live = progress.panel(g, "trip", 0, 0, 28, 130)
+        self.assertIn("Elin", live[0])
+        self.assertEqual(live[1].colors, chibi.trail(3, None, 2, 0, 128, 20)[0].colors)
+        g["mission"][1] = 0
+        progress.act(g, "trip", 0, 0)
+        self.assertEqual(g["week_tasks"]["trips"], 1)
+
+    def test_daily_is_claimable_once_per_day(self):
+        from afk_sh import daily
+
+        g = self.g
+        with patch.object(daily, "today", return_value="2026-12-19"):
+            before = g["dust"]
+            for i, (key, _, goal, _) in enumerate(daily.TASKS):
+                daily.record_task(g, key, goal)
+                self.assertTrue(list(daily.task_rows(g, "tasks"))[i][1])
+                progress.act(g, "tasks", i, 0)
+                progress.act(g, "tasks", i, 0)
+                self.assertFalse(list(daily.task_rows(g, "tasks"))[i][1])
+            self.assertEqual(g["dust"], before + 280)
+        with patch.object(daily, "today", return_value="2026-12-20"):
+            daily.record_task(g, "kills", 1)
+            self.assertEqual(g["tasks"], dict(day="2026-12-20", kills=1, claimed=[]))
+
+    def test_rare_base_stats(self):
+        from afk_sh import config
+
+        self.assertEqual([e.HERO[h] for h in events.RARE], ["Lyra", "Vex"])
+        for h, hero in enumerate(config.heroes):
+            for value, base in zip(e.BASE[h], hero["base"]):
+                self.assertAlmostEqual(value, base * (1.1 if h in events.RARE else 1))
+
+    def test_ranked_chests_preserve_rewards(self):
+        import random
+
+        g = self.g
+        e.chest(g, 20, 1, 50)
+        g.update(filter=3, recycle=True)
+        g["level"][0] = 50
+        other = deepcopy(g)
+        rng = random.getstate()
+        try:
+            random.seed(232)
+            expected = e.open_boxes(g, 50)
+            expected.sort(key=lambda i: ui.rank(g, i))
+            random.seed(232)
+            actual = e.open_boxes(other, 50, ranked=True)
+        finally:
+            random.setstate(rng)
+        self.assertEqual(g, other)
+        self.assertEqual(expected, actual)

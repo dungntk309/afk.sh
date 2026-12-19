@@ -4,7 +4,9 @@ Boss chests are the only source of skill points beyond levels, and the main sour
 skill gems, refining stones and legendary lines.
 """
 
+import datetime
 import random
+from functools import lru_cache, partial
 
 from afk_sh import arena, forge, loot
 from afk_sh import engine as e
@@ -43,8 +45,6 @@ LAST = []  # prizes of the last chest, for the animation
 
 
 def today():
-    import datetime
-
     return datetime.date.today().isoformat()
 
 
@@ -126,6 +126,20 @@ def open_chest(g, tier, rng=None):
 
 def fight(g, battles=None):
     """Fight the next tier. Returns (message, prizes)."""
+    rng = random.Random()
+    if e.arena.BACKEND == "python":
+        return reference_fight(g, battles, rng)
+    from afk_sh import native
+
+    out = native.dispatch(
+        "daily_fight", partial(reference_fight, rng=rng), g, battles,
+        wire=(), rng=rng, battles=battles,
+    )
+    LAST[:] = out[1]
+    return out
+
+
+def reference_fight(g, battles=None, rng=None):
     LAST.clear()
     n = done(g)
     if n >= len(TIERS):
@@ -141,6 +155,7 @@ def fight(g, battles=None):
     if not a["win"]:
         left = sum(a["frames"][-1].mobs) / max(1, a["enemy"])
         return f"Thua tầng {n + 1} (ải {s}) • {a['reason']} • boss còn {left:.0%} HP", []
+    record_task(g, "hunts", 1)
     g["daily"] = today()
     g["daily_tier"] = n + 1
     g["dust"] += 25 * (n + 1)
@@ -148,7 +163,7 @@ def fight(g, battles=None):
 
     k, _ = ascend.today_mark(g)
     prizes = [ascend.add_mark(g, k, n + 1), ascend.add_omni(g, 3)]
-    prizes += open_chest(g, n)
+    prizes += open_chest(g, n, rng)
     LAST[:] = prizes
     for p in prizes:
         e.log(g, f"Boss ngày T{n + 1} • " + p)
@@ -203,3 +218,109 @@ def details(selected, g=None):
         "Trùng danh hiệu đổi thành đồ Huyền thoại. Thú tối đa đổi 120 bụi. L xem lịch sử.",
         "Tinh chất: T2 Lửa · T3 Băng · T4 Sét · T5 Thánh · T6, T7, CN tự chọn.",
     ]
+
+
+# Stable keys preserve already claimed objectives in existing saves.
+TASKS = (
+    ("kills", "Hạ 30 quái", 30, 30),
+    ("chests", "Mở 3 rương", 3, 35),
+    ("bosses", "Hạ 1 boss chiến dịch", 1, 45),
+    ("forges", "Rèn 1 lần", 1, 30),
+    ("hunts", "Thắng 1 tầng Boss ngày", 1, 50),
+    ("tower", "Qua 2 tầng Tháp", 2, 50),
+    ("trips", "Nhận quà viễn chinh", 1, 40),
+)
+WEEKLY = (
+    ("kills", "Hạ 2.000 quái", 2000, 150),
+    ("chests", "Mở 40 rương", 40, 150),
+    ("bosses", "Hạ 10 boss chiến dịch", 10, 200),
+    ("forges", "Rèn 10 lần", 10, 150),
+    ("hunts", "Thắng 7 tầng Boss ngày", 7, 200),
+    ("tower", "Qua 10 tầng Tháp", 10, 200),
+    ("trips", "Nhận 7 quà viễn chinh", 7, 150),
+)
+# (points, reward field, quantity, display name)
+MILESTONES = (
+    (40, "books", 3, "sách kỹ năng"),
+    (80, "omni", 3, "mảnh vạn năng"),
+    (100, "coins", 1, "Xu Thiên"),
+    (140, "heaven", 1, "rương Thiên"),
+)
+
+
+@lru_cache(32)
+def monday(day):
+    date = datetime.date.fromisoformat(day)
+    return (date - datetime.timedelta(days=date.weekday())).isoformat()
+
+
+def record_task(g, key, amount, when=None, *, day=None):
+    if amount <= 0:
+        return
+    if day is None:
+        day = datetime.date.fromtimestamp(when).isoformat() if when is not None else today()
+    if day < g.get("tasks", {}).get("day", ""):
+        return
+    for name, start in (("tasks", day), ("week_tasks", monday(day))):
+        state = g.get(name, {})
+        if start < state.get("day", ""):
+            continue
+        if state.get("day") != start:
+            state = g[name] = dict(day=start, claimed=[])
+        state[key] = state.get(key, 0) + amount
+
+
+def current(g, page):
+    weekly = page == "weekly"
+    state = g.get("week_tasks" if weekly else "tasks", {})
+    day = today()
+    return state if state.get("day") == (monday(day) if weekly else day) else {}
+
+
+def score(state):
+    return 20 * sum(state.get(key, 0) >= goal for key, _, goal, _ in TASKS)
+
+
+def points(g):
+    return score(current(g, "tasks"))
+
+
+def objectives(state, page):
+    for key, label, goal, dust in WEEKLY if page == "weekly" else TASKS:
+        yield key, label, state.get(key, 0), goal, "dust", dust, "bụi"
+    if page == "tasks":
+        total = score(state)
+        for goal, field, qty, name in MILESTONES:
+            yield f"bonus{goal}", f"★ Mốc {goal} điểm", total, goal, field, qty, name
+
+
+def task_rows(g, page):
+    state = current(g, page)
+    for key, label, count, goal, _, qty, name in objectives(state, page):
+        claimed = key in state.get("claimed", [])
+        mark = "✓ Đã nhận" if claimed else "● Nhận" if count >= goal else f"{count}/{goal}"
+        yield f"{label} · {mark} · {qty} {name}", count >= goal and not claimed
+
+
+def claim_task(g, index, page="tasks"):
+    if e.arena.BACKEND == "python":
+        return reference_claim_task(g, index, page)
+    from afk_sh import native
+
+    return native.dispatch("claim_task", reference_claim_task, g, index, page)
+
+
+def reference_claim_task(g, index, page="tasks"):
+    state = current(g, page)
+    rows = list(objectives(state, page))
+    if not 0 <= index < len(rows):
+        return "Không có nhiệm vụ này"
+    key, label, count, goal, field, qty, name = rows[index]
+    if count < goal or key in state.get("claimed", []):
+        return "Chưa hoàn thành hoặc đã nhận"
+    if field == "heaven":
+        e.chest(g, e.item_level(g, g["frontier"]), 4, qty)
+    else:
+        g[field] = g.get(field, 0) + qty
+    state["claimed"].append(key)
+    return f"{label} · +{qty} {name}"

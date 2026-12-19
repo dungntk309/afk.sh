@@ -273,7 +273,7 @@ def stash(g):
 def lock(g, i):
     """Why an item cannot be worn yet, or '' when it can."""
     if i[0] not in g["owned"]:
-        return f"Khóa · mở {e.HERO[i[0]]} ở Nhiệm vụ"
+        return f"Khóa · mở {e.HERO[i[0]]} ở Thành tựu"
     if not e.can_wear(g, i):
         return f"Khóa · cần Lv{i[4]} (còn {i[4] - g['level'][i[0]]} cấp)"
     return ""
@@ -281,6 +281,15 @@ def lock(g, i):
 
 def chests(g, w, h, j=0):
     """Kho: currencies, chests and every item not being worn."""
+    if h < 12:
+        order = stash(g)
+        lines = [f" KHO   {e.loot_count(g)} rương   {len(order)} món"]
+        for k in window(len(order), j, h - 3):
+            item = g["bag"][order[k]]
+            lines.append((" › " if k == j else "   ") + fit(e.label(item), w - 4))
+        if not order:
+            lines.append(" Túi trống")
+        return lines + [" 1/2/3 Mở  Enter Xem  T Lọc  Esc"]
     counts = [0] * len(e.CHEST)
     for k, n in g["chests"].items():
         counts[int(k.split(":")[1])] += n
@@ -333,6 +342,7 @@ def chests(g, w, h, j=0):
     salvage = f"Tự phân giải ≤ {e.RARITY[g['filter']]}" if g["recycle"] else "Tự phân giải TẮT"
     lines.append(
         f"  T Lọc · {len(order)}/{len(g['bag'])} món"
+        + (f"   ·   {j+1}/{len(order)}" if order else "")
         + (f"   ·   ↑ {better} mạnh hơn" if better else "")
         + f"   ·   A {salvage}"
     )
@@ -345,7 +355,7 @@ def chests(g, w, h, j=0):
     j = max(0, min(j, len(order) - 1))
     for k in window(len(order), j, room) if order else []:
         i = g["bag"][order[k]]
-        mark = lock(g, i) or ("↑ mạnh hơn" if e.better(g, i) else "")
+        mark = lock(g, i) or ("↑ mạnh hơn" if order[k] in cache.upgrades(g) else "")
         lines.append(
             fit(
                 (" › " if k == j else "   ")
@@ -358,7 +368,7 @@ def chests(g, w, h, j=0):
         lines.append("   Không có món phù hợp · T đổi lọc" if active else "   Túi trống")
     foot = "  [1][2][3] Mở rương  Enter Xem  [E] Tự mặc  [S] Phân giải  [F] Ghép 3 món  [K] Ghép chìa  [A] Tự tách"
     if w < 90:
-        foot = " T Lọc  A Tự tách  F Ghép  1/2/3 Mở  Enter Xem  E Mặc  S Tách"
+        foot = " F Ghép 3 món  K Ghép chìa  T Lọc  1/2/3 Mở  Enter Xem  E Mặc  S Tách  A Tự tách"
     if active:
         foot = " T Lọc  S tách/F ghép theo lọc  E mặc toàn túi"
     return lines[: h - 1] + [foot]
@@ -538,7 +548,7 @@ def card(g, j, w, h, pick=0):
     role = "Ra trận" if hero in g["team"] else "Dự bị"
     stars = "★" * g["stars"][hero] + "☆" * (events.MAX_STARS - g["stars"][hero])
     shard = f"Mảnh {g['shards'][hero]}/{events.SHARDS}" + (
-        " · S nâng sao" if g["shards"][hero] >= events.SHARDS else ""
+        " · S nâng sao" if events.can_star(g, hero) else ""
     )
     tabs, spans, x = "  TƯỚNG ", [], 8
     for n, k in enumerate(owned):
@@ -587,11 +597,18 @@ def card(g, j, w, h, pick=0):
         info.append(
             f"Bộ {e.ZONE[z]} {n}/8    ·    4 món +6% ATK/HP    6 món +10% {stat}    8 món +25%"
         )
-    from afk_sh import forms, pixel
+    from afk_sh import chibi, forms
 
-    if not g.get("_classic") and hero < len(forms.NAMES):
+    if g.get("_hd"):
+        from afk_sh import showcase
+
+        left = w - 2 * len(info) - 3
+        stats = [colors.Painted("  " + fit(stat, left - 3)) for stat in info]
+        showcase.portrait(stats, left, g, hero, skin)
+        lines.extend(stats)
+    elif not g.get("_classic") and hero < len(forms.NAMES):
         size = min(14, 2 * len(info))
-        rows = pixel.rows(g, hero, forms.current(g, hero), skin, 0, (size, size))
+        rows = chibi.hero(hero, skin, 0, size, chibi.equipment(g, hero))
         for (text, tints), stat in zip(rows, info):
             line = "  " + text + "  " + fit(stat, w - size - 6)
             lines.append(

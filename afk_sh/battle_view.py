@@ -80,14 +80,6 @@ def boss_tint(s):
     return e.BOSS_TINT[k] or TINT[(s - 1) // 10 % len(TINT)]
 
 
-def gear_tint(g, h, slot):
-    i = g["gear"][h][slot] if h < len(g["gear"]) else None
-    if not i:
-        return None
-    tint = c.shine(i[2])
-    return tint if isinstance(tint, tuple) else (tint, True)
-
-
 def wave_position(g):
     """One-based display for the current streak; a boss is not a sixth turn."""
     if g["boss"]:
@@ -220,21 +212,14 @@ def scene(g, a, f, recent, w, speed=1):
                         put(1 + y - jump, max(0, x + dx_move - size // 2) + dx, ch, tints[dx])
         else:
             art, weapon = look(g, u.hero)
-            blade = gear_tint(g, u.hero, 0) or (c.HERO[u.hero], True)
-            helm = gear_tint(g, u.hero, 3)
+            blade = (c.HERO[u.hero], True)
             from afk_sh.showcase import UNIFORMS
 
             uniform = UNIFORMS.get(g.get("uniform", {}).get(str(u.hero)))
             for y, row in enumerate(art):
                 for dx, ch in enumerate(row):
                     if ch != " ":
-                        tint = (
-                            blade
-                            if ch in weapon
-                            else helm
-                            if y == 0 and helm
-                            else (231 if active else 252)
-                        )
+                        tint = blade if ch in weapon else (231 if active else 252)
                         if uniform and ch not in weapon:
                             tint = (uniform[y % 2], True)
                         put(1 + y - jump, x - 2 + dx_move + dx, ch, tint)
@@ -412,7 +397,7 @@ def home_stats(g, w, team, frame=None):
     result.append(colored((head.ljust(split), 252), (columns, 252)))
     for i, u in enumerate(team):
         if e.is_blank(u):
-            parts = [("  Trống   ·   M → Nhiệm vụ", c.DIM)]
+            parts = [("  Trống   ·   M → Thành tựu", c.DIM)]
         else:
             hero = u.hero
             parts = [
@@ -481,7 +466,7 @@ def dashboard(g, w, h):
             recap = onboard.recap(g)
             if recap:
                 lines.append(colored(("  ⌛ ", (c.KEY, True)), (short(recap, span - 6), c.DIM)))
-            for text, glyph, tint in onboard.recent(g, room - 1):
+            for text, glyph, tint in onboard.recent(g, min(10, room - 1)):
                 lines.append(colored((f"  {glyph} ", (tint, True)), (short(text, span - 6), 252)))
         lines += ["", section("ĐIỀU KHIỂN", span)]
     elif h >= 7:
@@ -492,6 +477,8 @@ def dashboard(g, w, h):
         )
     if h >= 9 and (w < 72 or h < 17):
         lines.extend(" › " + task for task in progress.todo(g)[: min(3, h - 7)])
+    if len(lines) + 3 <= h and (w < 72 or h < 17):
+        lines.append("")
     lines += [
         " [J] Hiện trận  [V] Một dòng"
         if w < 86
@@ -512,6 +499,7 @@ def combat(g, w, h, speed=1, still=False):
         f" {bar(sum(f.hp), a['hp'], 9)} {sum(f.hp):5}   {bar(sum(f.mobs), a['enemy'], 9)} {sum(f.mobs)}",
     ]
     roomy = w >= 72 and h >= 20
+    hd = roomy and g.get("_hd") and not still
     if roomy:
         # Every number in the header carries its own label.
         phase = (
@@ -538,7 +526,7 @@ def combat(g, w, h, speed=1, still=False):
             tail = tail.split("    Kỷ lục")[0]
         if len(head) + len(tail) + 3 > span:
             head = f"  Ải {s}   ·   {phase}   ·   {mobs}"
-        if g.get("_hd") and not still and h >= 24 and w >= 80:
+        if hd:
             # The picture already carries the stage, wave and enemy meters.
             head = f"  {phase}"
         elif not g["boss"]:
@@ -570,11 +558,13 @@ def combat(g, w, h, speed=1, still=False):
     # Reuse the full colour stage on standard terminals. Keep the team table
     # and shortcuts by dropping duplicate information under the sprites.
     fitted = not still and not g.get("_classic") and h >= 24 and w >= 80 and (h < 32 or w < 100)
-    if (h >= 32 and w >= 100 or fitted) and not still:
+    if hd or (h >= 32 and w >= 100 or fitted) and not still:
         from afk_sh import bigscene
 
         stage = bigscene.scene(g, a, f, recent, w, speed, height=h)
-        if fitted and h < 30:
+        if hd and h < 30:
+            stage = stage[:min(12, h - 12)]
+        elif fitted and h < 30:
             stage = stage[:10] + [stage[11], stage[12]]
         lines += stage
     elif h >= 12 and not still:
@@ -616,7 +606,7 @@ def combat(g, w, h, speed=1, still=False):
             if recap:
                 lines.append(colored(("  ⌛ ", (c.KEY, True)), (short(recap, span - 6), c.DIM)))
                 room -= 1
-            for text, glyph, tint in onboard.recent(g, room)[1:]:
+            for text, glyph, tint in onboard.recent(g, min(10, room))[1:]:
                 lines.append(colored((f"  {glyph} ", (tint, True)), (short(text, span - 6), 252)))
         tasks = progress.todo(g)
         if tasks:
@@ -631,14 +621,21 @@ def combat(g, w, h, speed=1, still=False):
                     ("     Danh hiệu   " + (g["title"] or "—"), c.TITLE),
                 )
             )
-        if g.get("_hd") and not still and h>=24 and w>=80:
+        if hd:
             lines.pop(1)
-        if fitted:
+        if fitted or hd:
             # Leave any empty battlefield rows in place.
             while len(lines) >= h and "" in lines[1 + len(stage) :]:
                 lines.pop(lines.index("", 1 + len(stage)))
         if len(lines) >= h:
-            lines.pop(1)
+            if hd:
+                del lines[h - 1:]
+            else:
+                lines.pop(1)
+        if h >= 24 and len(lines) <= h - 2:
+            lines.append("")
+        elif h >= 24 and len(lines) == h - 1 and lines[-2] == "":
+            lines[-2], lines[-1] = lines[-1], ""
         lines.append(
             "  [C] Nhận  [I] Kho  [H] Đội  [E] Tự mặc  [B] Boss  [M] Hoạt động  [?] Phím  [Q] Thoát"
             if w >= 90

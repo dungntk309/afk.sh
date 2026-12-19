@@ -50,7 +50,7 @@ print(json.dumps([hashlib.sha256(m.secret.encode()).hexdigest(),cloud.pack(g,[],
   try {
     const p = await b.newPage({ viewport: { width: 375, height: 800 } })
     p.setDefaultTimeout(6000)
-    p.on('pageerror', (e) => errors.push(e.message))
+    p.on('pageerror', (e) => errors.push(e.stack || e.message))
     p.on('console', (m) => console.log(m.text().slice(-350)))
     await p.context().route('https://test.supabase.co/**', async (r) => {
       const req = r.request(),
@@ -59,7 +59,7 @@ print(json.dumps([hashlib.sha256(m.secret.encode()).hexdigest(),cloud.pack(g,[],
       if(result?.revision) console.log(name, result.revision)
       await r.fulfill({ json: result, headers: { 'access-control-allow-origin': '*' } })
     })
-    await p.goto('http://127.0.0.1:8759/#pair=' + token)
+    await p.goto((process.env.AFK_WEB_URL || 'http://127.0.0.1:8759/') + '#pair=' + token)
     const click = async (s) => {
       await p
         .locator('[data-do="' + s + '"]:visible')
@@ -89,6 +89,7 @@ print(json.dumps([hashlib.sha256(m.secret.encode()).hexdigest(),cloud.pack(g,[],
       'wardrobe',
       'stars',
       'quest',
+      'tasks',
       'ascend',
       'runebag',
       'orders',

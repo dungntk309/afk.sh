@@ -41,8 +41,8 @@ function paintHud(c,s,featured,names,zone,labels) {
     if (h < 0) return
     const x = 4 + (2-i)*505
     c.globalAlpha = s.hp[i] ? 1 : 0.4
-    const portrait = Chibi.portrait(h,pixelCast.dye(h),h <= 1 && !s.reduced ? s.clock : 0)
-    if (h <= 1) c.drawImage(portrait,x+14,540,80,80)
+    const portrait = Chibi.portrait(h,pixelCast.dye(h),h <= 3 && !s.reduced ? s.clock : 0)
+    if (h <= 3) c.drawImage(portrait,x+14,540,80,80)
     else c.drawImage(portrait,x+6,544,96,96)
   })
   c.restore()

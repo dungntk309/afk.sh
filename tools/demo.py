@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from afk_sh import colors, ui
 from afk_sh import engine as e
-from afk_sh.gallery import xterm
+from afk_sh.gallery import ansi_style
 
 SIZE = 16
 CELL_W, CELL_H = 10, 21
@@ -37,22 +37,16 @@ ANSI = re.compile(r"\x1b\[([0-9;]*)m")
 
 
 def cells(line):
-    """(char, colour, bold) for every character of a styled line."""
-    out, colour, bold = [], None, False
+    """(char, colour, bold, background) for every character of a styled line."""
+    out, colour, bold, bg = [], None, False, None
     pos = 0
     for m in ANSI.finditer(line):
         for ch in line[pos : m.start()]:
-            out.append((ch, colour, bold))
-        codes = m.group(1).split(";")
-        if codes in (["0"], [""]):
-            colour, bold = None, False
-        else:
-            bold = codes[0] == "1"
-            if "38" in codes:
-                colour = "#" + xterm(int(codes[codes.index("38") + 2]))
+            out.append((ch, colour, bold, bg))
+        colour, bold, bg = ansi_style(m.group(1), colour, bg)
         pos = m.end()
     for ch in line[pos:]:
-        out.append((ch, colour, bold))
+        out.append((ch, colour, bold, bg))
     return out
 
 
@@ -68,8 +62,20 @@ def picture(lines, cols, rows, title):
         if ch != " ":
             d.text((28 + x * CELL_W, 22), ch, font=face_for(ch, True), fill="#96b4cd")
     for y, line in enumerate(styled(lines)[:rows]):
-        for x, (ch, colour, bold) in enumerate(cells(line)[:cols]):
+        for x, (ch, colour, bold, bg) in enumerate(cells(line)[:cols]):
             if ch == " ":
+                continue
+            colour = "#" + colour if colour else TEXT
+            if ch in "▀▄█":
+                left, top = 24 + x * CELL_W, 54 + y * CELL_H
+                bottom = top + CELL_H - 1
+                if bg:
+                    d.rectangle((left, top, left + CELL_W - 1, bottom), fill="#" + bg)
+                if ch == "▀":
+                    bottom -= CELL_H // 2
+                elif ch == "▄":
+                    top += CELL_H - CELL_H // 2
+                d.rectangle((left, top, left + CELL_W - 1, bottom), fill=colour)
                 continue
             face = face_for(ch, bold)
             d.text((24 + x * CELL_W, 54 + y * CELL_H), ch, font=face, fill=colour or TEXT)
@@ -140,12 +146,45 @@ def wardrobe(path="docs/wardrobe.png"):
 
     g = party()
     g["skins"] += [1, 16]
-    lines = progress.panel(g, "wardrobe", 2, 0, 24, 96)
-    picture(lines, 96, 24, "AFK.sh   /   TỦ ĐỒ").save(path)
+    g["_preview_form"] = 4
+    with patch("time.monotonic", return_value=0.85):
+        lines = progress.panel(g, "wardrobe", 1, 0, 44, 96)
+    picture(lines, 96, 44, "AFK.sh   /   TỦ ĐỒ").save(path)
+
+
+def motion(path="docs/hero-motion.gif"):
+    """Render the same indexed pixel poses and timing as the gallery."""
+    from afk_sh import gallery, pixel
+
+    palette = [v for i in range(256) for v in bytes.fromhex(gallery.xterm(i))]
+    frames = []
+    for tick in range(len(pixel.ACTION)):
+        grid = [[233] * 316 for _ in range(156)]
+        for h, level in enumerate((3, 2, 3)):
+            pose = pixel.preview_pose(tick * 0.16, h)
+            sprite = pixel.sprite(h, level, 96, 144, None, 0, (None,) * 4, *pose)
+            x0 = 6 + h * 104
+            for x in range(18, 82):
+                grid[145][x0 + x] = 236
+            for y, row in enumerate(sprite):
+                for x, tint in enumerate(row):
+                    if tint is not None:
+                        grid[y + 6][x0 + x] = tint
+        frame = Image.frombytes(
+            "P",
+            (948, 468),
+            bytes(v for row in grid for _ in range(3) for cell in row for v in (cell,) * 3),
+        )
+        frame.putpalette(palette)
+        frames.append(frame)
+    frames[0].save(
+        path, save_all=True, append_images=frames[1:], duration=160, loop=0, optimize=False
+    )
 
 
 if __name__ == "__main__":
+    motion()
     gameplay()
     equipment()
     wardrobe()
-    print("docs/gameplay.gif, docs/equipment.png, docs/wardrobe.png")
+    print("docs/hero-motion.gif, docs/gameplay.gif, docs/equipment.png, docs/wardrobe.png")

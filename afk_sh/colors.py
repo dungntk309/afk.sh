@@ -123,10 +123,36 @@ def heading(word):
     return word.isupper() and not set(word.split()) <= PLAIN
 
 
+TITLES = tuple(config.cosmetics["titles"])
+TITLE_RE = _words(sorted(TITLES, key=len, reverse=True))
+# Each title has a distinct ramp, with the highlight travelling along the lettering.
+TITLE_RAMPS = (
+    (65, 114, 157), (166, 209, 222), (62, 111, 159), (91, 171, 225),
+    (137, 180, 229), (160, 203, 219), (54, 99, 141), (30, 80, 159),
+    (99, 147, 195), (172, 220, 230), (208, 222, 229), (27, 75, 123),
+    (67, 153, 195), (130, 173, 216), (135, 213, 225), (61, 104, 147),
+    (124, 196, 209), (100, 184, 228), (166, 214, 223), (171, 212, 222),
+    (25, 81, 195), (161, 204, 216), (202, 215, 228),
+)
+
+
+def title_glow(line, colors):
+    for match in TITLE_RE.finditer(line):
+        style = TITLES.index(match.group())
+        LIVE[0] |= not STILL
+        tick = 0 if STILL else int(time.monotonic() * (4 + style % 4))
+        for i in range(*match.span()):
+            phase = i - match.start() + tick * (-1 if style % 2 else 1)
+            low, mid, high = TITLE_RAMPS[style % len(TITLE_RAMPS)]
+            ramp = (231, high, mid, low, mid, high, mid, low)
+            colors[i] = (ramp[(phase + style) % len(ramp)], True)
+    return paint(line, colors)
+
+
 def rich(line, n, last):
     """Colour a plain UI line: title, headings, keys, hero and rarity names."""
     if isinstance(line, Painted):
-        return paint(line, line.colors)
+        return title_glow(line, line.colors.copy())
     colors = [None] * len(line)
 
     def span(m, k, group=0):
@@ -159,4 +185,4 @@ def rich(line, n, last):
             (c[0], True) if isinstance(c, tuple) else (c, True) if c else (231, True)
             for c in colors
         ]
-    return paint(line, colors)
+    return title_glow(line, colors)

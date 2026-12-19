@@ -30,10 +30,12 @@ def lock():
     return handle
 
 
-def parse(argv):
+def parser_for_cli():
     parser = argparse.ArgumentParser(prog="afk", description="AFK.sh • Idle RPG")
     parser.add_argument("--version", action="version", version="AFK.sh " + __version__)
-    parser.add_argument(
+    battle = parser.add_mutually_exclusive_group()
+    battle.add_argument("--chibi", action="store_true", help="Hiện trận chibi dù đã ẩn bằng J")
+    battle.add_argument(
         "--hide-battle",
         action="store_true",
         help="Ẩn cảnh chiến đấu, giữ menu và thu nhập AFK (J để đổi)",
@@ -59,7 +61,7 @@ def parse(argv):
         sub.add_parser(name)
     gallery = sub.add_parser("gallery", help="In mọi boss, skin và thú có màu")
     gallery.add_argument("--html", metavar="FILE", help="Ghi ra trang HTML có màu")
-    sub.add_parser("dots", help="Diễn chiêu từ battle-dots.html trong Ghostty hoặc Kitty")
+    sub.add_parser("dots", help="Diễn chiêu chibi bằng Rust trong Ghostty hoặc Kitty")
     sub.add_parser("equip").add_argument("--best", action="store_true", required=True)
     sub.add_parser("open").add_argument("count", nargs="?", default="10")
     u = sub.add_parser("upgrade")
@@ -80,7 +82,11 @@ def parse(argv):
     restore = sub.add_parser("restore")
     restore.add_argument("file", type=Path)
     restore.add_argument("--yes", action="store_true", required=True)
-    return parser.parse_args(argv)
+    return parser, sub.choices
+
+
+def parse(argv):
+    return parser_for_cli()[0].parse_args(argv)
 
 
 def backup():
@@ -275,13 +281,26 @@ def main(argv=None):
                 raise SystemExit("Kiểm tra afk expedition")
             h = next((h for h in e.owned(g) if h not in g["team"]), None)
             if h is None and args.route != "claim":
-                raise SystemExit("Cần một tướng dự bị • làm nhiệm vụ để mở thêm tướng")
+                raise SystemExit("Cần một tướng dự bị • M → Thành tựu để mở thêm tướng")
             msg = progress.act(g, "trip", ["5", "30", "120", "claim"].index(args.route), h)
         e.save(g)
         print(msg)
 
 
+def _test_clock():
+    """AFK_NOW and AFK_SEED fix the clock and the random stream, so tests can
+    compare this CLI with the Rust one (cli/src/main.rs) byte for byte."""
+    if os.environ.get("AFK_NOW"):
+        now = float(os.environ["AFK_NOW"])
+        time.time = lambda: now
+    if os.environ.get("AFK_SEED"):
+        import random
+
+        random.seed(int(os.environ["AFK_SEED"]))
+
+
 def run():
+    _test_clock()
     try:
         main()
     except (OSError, KeyError, ValueError, TypeError, IndexError) as err:

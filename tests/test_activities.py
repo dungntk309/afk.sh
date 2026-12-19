@@ -158,6 +158,12 @@ class Activities(unittest.TestCase):
         self.assertNotIn("hide_battle", self.g)
         self.assertEqual(self.g["tower"], 1)
 
+    def test_chibi_overrides_hidden_for_one_session(self):
+        self.g.update(hide_battle=True, compact=True)
+        self.assertIn("Quái", self.run_keys(["q"], ["--chibi"]))
+        self.assertTrue(self.g["hide_battle"])
+        self.assertTrue(self.g["compact"])
+
     def test_toggle_in_menu(self):
         text = self.run_keys(["m", "j", "right", "\r", "\x1b", "\x1b", "q"])
         self.assertIn("Cân bằng", text)

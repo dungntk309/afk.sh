@@ -1,10 +1,37 @@
 import unittest
+from concurrent.futures import Future
+from unittest.mock import Mock
 
 from afk_sh import battle_view, dots, foes, showcase, studio
 from afk_sh import engine as e
 
 
 class ArenaArt(unittest.TestCase):
+    def test_stream_drops_stale_frame_after_menu(self):
+        canvas = dots.Canvas()
+        canvas.proc = Mock()
+        canvas.reader = Mock()
+        first, second, third = Future(), Future(), Future()
+        canvas.reader.submit.side_effect = [first, second, third]
+        pos = (1, 2, 80, 14)
+        self.assertIsNone(canvas.stream({}, pos))
+        self.assertIsNone(canvas.stream({}, pos))
+        self.assertEqual(canvas.proc.stdin.write.call_count, 1)
+        canvas.clear()
+        first.set_result(b"iVBORold\n")
+        self.assertIsNone(canvas.stream({}, pos))
+        second.set_result(b"iVBORnew\n")
+        self.assertIn("iVBORnew", canvas.stream({}, pos))
+
+    def test_tmux_wraps_whole_frame_once(self):
+        canvas = dots.Canvas()
+        canvas.pane = "%1"
+        output = canvas.transfer("x" * 9000, (1, 2, 80, 14))
+        self.assertEqual(output.count("\x1bPtmux;"), 1)
+        self.assertEqual(output.count("m=1;"), 2)
+        self.assertEqual(output.count("m=0;"), 1)
+        self.assertLess(output.index("m=0;"), output.index("a=p,"))
+
     def test_demo_tracks(self):
         for i in range(16):
             h = (i + 4) % 10
@@ -53,7 +80,9 @@ class ArenaArt(unittest.TestCase):
                 trial = studio.preview(g, 0, skin, .4, width, True)[0].dots_state
                 self.assertEqual(trial["bramSkin"], skin)
                 self.assertEqual(trial["ranks"][0], 4)
-        self.assertFalse(hasattr(showcase.wardrobe(g, 1, 0, 180, 48)[1], "dots_state"))
+        for hero in range(len(e.HERO)):
+            state = showcase.wardrobe(g, hero, 0, 180, 48)[1].dots_state
+            self.assertEqual(state["portrait"]["hero"], hero)
 
     def test_bram_equipped_visual(self):
         g = dict(e.new(), _hd=True, appearance={"0": 1}, uniform={"0": 2})

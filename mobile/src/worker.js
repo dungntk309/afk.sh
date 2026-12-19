@@ -1,21 +1,17 @@
-importScripts('pyodide.js')
+// The game runs in afk-core (Rust, built for WebAssembly by tools/build_wasm.py):
+// afk_mobile is the old bridge.py run/candidate/restore, so no Python runtime loads.
+importScripts('core.js')
 let lastIdleUpload = Date.now(),
   db,
-  py,
+  core,
+  stream = null,
   current,
   queue = Promise.resolve(),
   network = false,
   lastPoll = 0,
   status = ''
 const ready = (async () => {
-  const [runtime, zip, source] = await Promise.all([
-    loadPyodide({ indexURL: new URL('.', location.href).href }),
-    fetch('engine.zip').then((r) => r.arrayBuffer()),
-    fetch('bridge.py').then((r) => r.text()),
-  ])
-  py = runtime
-  py.unpackArchive(zip, 'zip')
-  py.runPython(source)
+  core = await AfkCore.load('afk_core.wasm')
   db = await new Promise((resolve, reject) => {
     const q = indexedDB.open('afk-sh-mobile', 1)
     q.onupgradeneeded = () => q.result.createObjectStore('party')
@@ -49,13 +45,37 @@ function commit(next) {
       reject(new Error('Không lưu được. Kiểm tra dung lượng hoặc tải lại nếu đã chơi ở tab khác.'))
   })
 }
-function call(name, ...args) {
-  const fn = py.globals.get(name)
-  try {
-    return fn(...args)
-  } finally {
-    fn.destroy()
+function entropy(n) {
+  return Array.from(crypto.getRandomValues(new Uint32Array(n)))
+}
+function mobile(request) {
+  const text = core.callText('afk_mobile', JSON.stringify(request))
+  if (text === undefined) {
+    core.reload()
+    throw Error('Lỗi lõi trò chơi. Hãy tải lại trang.')
   }
+  if (text === null) throw Error('Lõi trò chơi từ chối yêu cầu')
+  return JSON.parse(text)
+}
+// bridge.py's functions: the random stream lives on between calls, like Python's
+function call(name, ...args) {
+  if (name === 'candidate') {
+    const [payload, rev, save, op] = args
+    return mobile({ do: 'candidate', payload, rev, save, op }).out
+  }
+  if (name === 'restore') return mobile({ do: 'restore', payload: args[0] }).out
+  const [save, request] = args
+  const reply = mobile({
+    save,
+    request: JSON.parse(request),
+    now: Date.now() / 1000,
+    random: stream,
+    seed: stream ? undefined : entropy(16).map((w) => w.toString(16).padStart(8, '0')).join(''),
+    fresh: entropy(8),
+  })
+  stream = reply.random
+  if (reply.out.error) throw Error('Lỗi: ' + reply.out.error)
+  return JSON.stringify(reply.out)
 }
 async function rpc(config, name, data) {
   if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url)) throw Error('Sai địa chỉ Supabase')
@@ -83,18 +103,14 @@ function enqueue(fn) {
     postMessage({ error: String(e.message).slice(-260) })
   })
 }
+function policy(event, extra = {}) {
+  return mobile({do:'sync_policy', request:{
+    event, linked:!!current.config, conflict:!!current.conflict, pending:current.pending?.op,
+    known:current.rev, offline:!!status, ...extra,
+  }})
+}
 function state() {
-  return {
-    revision: current.rev,
-    linked: !!current.config,
-    backup: !!current.backup,
-    conflict: !!current.conflict,
-    status: current.conflict
-      ? 'Xung đột'
-      : !current.config
-        ? 'Trên máy'
-        : status || (current.pending ? 'Chờ gửi' : 'Đã đồng bộ'),
-  }
+  return { revision:current.rev, backup:!!current.backup, ...policy('status') }
 }
 function poll(force = false) {
   if (!current.config || current.conflict || network || (!force && Date.now() - lastPoll < 30000))
@@ -110,29 +126,23 @@ function poll(force = false) {
         if (current.config !== config) return
         status = ''
         const next = { ...current }
-        let replaced = false
-        if (result.ok) {
-          next.rev = result.revision
-          next.payload = candidate
-          if (pending === current.pending) next.pending = null
-        } else if (result.revision !== rev) {
-          const [save, op] = JSON.parse(call('restore', result.payload))
-          if (pending && op === pending.op) {
-            if (pending === current.pending) next.pending = null
-          } else if (current.pending) {
-            next.conflict = { save, rev: result.revision, payload: result.payload }
-          } else {
-            next.save = save
-            replaced = true
-          }
-          if (!next.conflict) {
-            next.rev = result.revision
-            next.payload = result.payload
-          }
-        } else {
+        const [save,remoteOp] = !result.ok && result.revision !== rev
+          ? JSON.parse(call('restore',result.payload)) : []
+        const decision = policy('reply',{
+          sent:pending?.op, known:rev, ok:result.ok, revision:result.revision, remoteOp,
+        })
+        if (decision.unchanged) {
           postMessage(state())
           if (current.pending) poll(true)
           return
+        }
+        const replaced = !!decision.replace
+        if (decision.clear) next.pending = null
+        if (decision.conflict) next.conflict = {save,rev:result.revision,payload:result.payload}
+        else {
+          if (replaced) next.save = save
+          next.rev = result.revision
+          next.payload = result.ok ? candidate : result.payload
         }
         await commit(next)
         postMessage({ ...state(), refresh: true, replaced })
@@ -193,27 +203,18 @@ onmessage = ({ data: r }) =>
         pending: null,
         conflict: null,
       })
-    if (
-      cmd &&
-      r.revision !== undefined &&
-      current.rev !== r.revision &&
-      !['local', 'remote', 'pair', 'sync'].includes(cmd)
-    ) {
+    const decision = policy('command',{cmd,revision:r.revision,elapsed:Date.now()-lastIdleUpload})
+    if (decision.cancel) {
       postMessage({ ...state(), refresh: true, replaced: true, cancelled: true })
       return
     }
     const result = JSON.parse(call('run', current.save || '', JSON.stringify(r)))
     const next = { ...current, save: result.save }
-    const idleDue = !cmd && !next.pending && Date.now() - lastIdleUpload > 60000
-    if (
-      next.config &&
-      !next.conflict &&
-      (idleDue || (cmd && !['pair', 'remote', 'sync', 'practice'].includes(cmd)))
-    ) {
+    if (decision.upload) {
       lastIdleUpload = Date.now()
       next.pending = { save: result.save, op: crypto.randomUUID() }
     }
     await commit(next)
     postMessage({ ...state(), view: result.view, msg: result.msg, away: result.away })
-    poll(!!cmd || idleDue)
+    poll(decision.poll)
   })

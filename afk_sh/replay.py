@@ -53,6 +53,9 @@ class Replay:
     prizes: list
     done: bool = False
     index: int = 0
+    next_floor: int = 0
+    auto: bool = False
+    deadline: float = 0.0
 
     def restart(self, now):
         self.start, self.index, self.done = now, 0, False
@@ -127,6 +130,13 @@ class Replay:
             footer = " Enter xem quà  R xem lại  Esc về"
         else:
             footer = " Enter về  R xem lại  H đội  I kho"
+        if self.next_floor:
+            if self.auto and not self.deadline:
+                self.deadline = now + 1.2
+            auto = "Dừng" if self.auto else "Tự đánh"
+            footer = f" [N] Đi tiếp {self.next_floor}  [A] {auto}  Esc về"
+            if len(footer) + 13 < w:
+                footer += "  R xem lại"
         info = report(a)
         if self.source == "rush":
             info.insert(1, self.message)
@@ -149,5 +159,5 @@ class Replay:
             info.append(
                 "Cùng đội và chiến thuật sẽ cho cùng kết quả. M → Chiến thuật để chỉnh đội."
             )
-        body = [part for line in [detail, *info] for part in wrap(line, w - 3) or [""]]
+        body = [part for line in [detail, *info] for part in wrap("• " + line, w - 3, subsequent_indent="  ") or [""]]
         return [heading, *(" " + line for line in body[: h - 2]), footer]

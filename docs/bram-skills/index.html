@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bram · Sáu kỹ năng</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a101c;color:#e8f4fc;font:16px system-ui;display:grid;min-height:100svh;place-items:center}main{width:min(1080px,96vw);padding:24px 0}header,footer,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:clamp(22px,4vw,34px);margin:0}small,output{color:#9dc1d6;font:14px monospace}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:14px 0 8px}button{background:#152234;border:1px solid #293e55;color:inherit;border-radius:6px;padding:10px;cursor:pointer;font:600 14px system-ui}button:hover,button:focus-visible{border-color:#81dfff}button[aria-pressed=true]{color:#19130b;background:#ffcf78;border-color:#ffcf78}video{width:100%;aspect-ratio:2;display:block;image-rendering:pixelated;border-radius:8px}input{accent-color:#ffc775;width:100%;margin:16px 0;cursor:pointer}footer{justify-content:space-between}p{color:#aac6d7;margin:12px 0 0}section{gap:5px}@media(max-width:800px){nav{grid-template-columns:repeat(3,1fr)}button{font-size:12px;padding:9px 5px}footer{gap:6px}}
+</style>
+<main>
+<header><h1>Bram · Kỹ năng</h1><small>CHIBI / 24 FPS</small></header>
+<nav></nav>
+<video muted playsinline autoplay loop src="bram.mp4"></video>
+<input aria-label="Khung hình" type="range" min="0" max="71" value="0">
+<footer>
+<section><button id="play">Tạm dừng</button><button id="hit">Điểm chạm</button><button id="single" aria-pressed="false">Lặp một chiêu</button></section>
+<output></output>
+<section id="speed"><button>0.25×</button><button>0.5×</button><button aria-pressed="true">1×</button></section>
+</footer>
+<p></p>
+</main>
+<script>
+const $=s=>document.querySelector(s), v=$('video'), slider=$('input')
+const skills=['Địa chấn','Khiên xung kích','Phán quyết','Trường bảo hộ','Kiếm thánh','Ý chí bất khuất']
+const notes=['Dậm đất, gây sát thương và làm choáng cả đàn.','Lao khiên vào một mục tiêu và khiêu khích boss.','Ba nhát chém liên tiếp vào một mục tiêu.','Tạo khiên giảm sát thương cho cả đội.','Tăng sức tấn công và hồi máu cho cả đội.','Hồi sinh một đồng đội và hồi máu cho cả đội.']
+let current=0,repeat=false
+function seek(f){v.currentTime=current*3+(f+0.1)/24}
+const buttons=skills.map((name,i)=>{
+  const button=document.createElement('button')
+  button.textContent=name
+  button.onclick=()=>{current=i;seek(0);v.play()}
+  $('nav').append(button)
+  return button
+})
+$('#hit').onclick=()=>{v.pause();seek(36)}
+$('#single').onclick=()=>$('#single').setAttribute('aria-pressed',repeat=!repeat)
+$('#play').onclick=()=>v.paused?v.play():v.pause()
+slider.oninput=()=>{v.pause();seek(+slider.value)}
+for(const b of $('#speed').children)b.onclick=()=>{
+  v.playbackRate=parseFloat(b.textContent)
+  for(const s of $('#speed').children)s.setAttribute('aria-pressed',s===b)
+}
+function update(){
+  const i=Math.min(5,Math.floor(v.currentTime/3))
+  if(repeat&&i!==current)seek(0)
+  else current=i
+  const f=Math.floor(v.currentTime*24)%72
+  slider.value=f
+  $('output').textContent='Frame '+String(f).padStart(2,'0')+' / 71'
+  if(buttons[current].getAttribute('aria-pressed')!=='true'){
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===current))
+    $('p').textContent=notes[current]
+  }
+  $('#play').textContent=v.paused?'Phát':'Tạm dừng'
+  requestAnimationFrame(update)
+}
+update()
+</script>
+</html>

@@ -308,9 +308,23 @@ def hero_parts(h, skin):
     return spec
 
 
+def sprite_gear(g, h):
+    """Legacy equipment metadata for clients. Sprite palettes come from the skin."""
+    gear = gear_tints(g, h)
+    if h in (0, 1) and gear:
+        from afk_sh import forge
+
+        worn = g["gear"][h]
+        gear["sets"] = {
+            key: forge.meta(worn[index]).get("set", (worn[index][4] - 1) % 3)
+            for key, index in (("weapon", 0), ("armor", 1), ("helm", 3), ("off", 7))
+            if key in gear
+        }
+    return gear
+
+
 def gear_tints(g, h):
-    """Colours of the worn weapon, armour, helmet and off-hand, by rarity (Legendary and
-    Mythic shimmer). Missing slots keep the hero's own colours."""
+    """Return item rarities for the legacy appearance payload."""
     out = {}
     worn = g["gear"][h] if h < len(g.get("gear", [])) else []
     for key, slot in (("weapon", 0), ("armor", 1), ("helm", 3), ("off", 7)):
@@ -326,20 +340,12 @@ UNIFORMS = {1: (81, 153, "❄"), 2: (177, 222, "✦")}
 def hero(h, skin=None, t=None, rarity=-1, bare=False, reborn=0, gear=None, uniform=0):
     """A 24×12 portrait of a hero, as (text, colours) rows. bare drops aura and pedestal.
 
-    gear maps weapon/armor/helm/off to the rarity of the worn item, which then colours
-    that part of the drawing."""
+    Only the selected appearance supplies the palette. The gear argument is legacy."""
     t = time.monotonic() if t is None else t
     s = hero_parts(h, skin)
     main, accent = s["main"], s["accent"]
-    gear = gear or {}
     if uniform in UNIFORMS:
         main, accent, s["aura"] = UNIFORMS[uniform]
-
-    def worn(part, fallback, i=0, n=1):
-        if part not in gear:
-            return fallback
-        tint = c.shine(gear[part], i, n, t)
-        return tint if isinstance(tint, tuple) else (tint, True)
 
     swing = (t % 4.5) < 0.6  # every few seconds the hero swings or casts
     cv = Canvas()
@@ -362,26 +368,26 @@ def hero(h, skin=None, t=None, rarity=-1, bare=False, reborn=0, gear=None, unifo
     if s.get("tail"):
         cv.put(9, x0 - 3, "~≈" if bob else "≈~", accent)
     hat = s["hat"]
-    cv.put(1, x0, hat[0], worn("helm", (c.shade(accent, 1), True)))
+    cv.put(1, x0, hat[0], (c.shade(accent, 1), True))
     if s.get("halo"):
         glow = (229, True) if int(t * 3) % 3 else (231, True)
         cv.put(0, x0 + 1, "˙  ˙" if bob else " ˙ ˙", 229)
         cv.put(1, x0 + 3, "○" if "○" in hat[0] else hat[0][3], glow)
-    cv.put(2, x0, hat[1], worn("helm", c.shade(main, 1)))
+    cv.put(2, x0, hat[1], c.shade(main, 1))
     eye = "─" if blinking(t, offset=h * 0.7) else s["eyes"]
     side = s.get("side", "│")
     cv.put(3, x0, f"{side} {eye} {eye} {side}", lambda ch: EYE if ch == eye else main)
     cv.put(4, x0, " ╰─┬─╯ ", main)
     for y, row in enumerate(BODY[s["body"]]):
         body = c.gradient(main, y, 5)
-        trim = worn("armor", accent, y, 5)
+        trim = accent
         cv.put(5 + y, x0 - 1, row, lambda ch, body=body, trim=trim: trim if ch in "▓░▒═◆" else body)
     weapon = WEAPON[s["weapon"]]
     glint = int(t * 4) % (len(weapon) + 8)  # a sparkle runs up the weapon now and then
     top = 1 + (len(weapon) < 6) + bob - swing
     for y, row in enumerate(weapon):
         own = (c.shade(accent, 1), True) if y < 2 else c.gradient(main, y, len(weapon))
-        cv.put(top + y, CX + 5 + swing, row, worn("weapon", own, y, len(weapon)))
+        cv.put(top + y, CX + 5 + swing, row, own)
         if glint == len(weapon) - 1 - y and row.strip():
             k = len(row) - len(row.lstrip()) + len(row.strip()) // 2
             cv.put(top + y, CX + 5 + k, "✦", (231, True))
@@ -390,7 +396,7 @@ def hero(h, skin=None, t=None, rarity=-1, bare=False, reborn=0, gear=None, unifo
             cv.put(dy, CX + dx, ch, (231, True) if dy in (2, 3, 4) else (c.shade(accent, 1), True))
     if s.get("off"):
         for y, row in enumerate(OFF[s["off"]]):
-            cv.put(5 + y - bob * (s["off"] in ("spark", "cross")), x0 - 4, row, worn("off", accent))
+            cv.put(5 + y - bob * (s["off"] in ("spark", "cross")), x0 - 4, row, accent)
     # ground and pedestal
     if reborn:  # rebirth halo: a ring of stars that grows with each rebirth
         aura(cv, t, "✧", 229, 3 + reborn, True)
@@ -657,6 +663,19 @@ def page(title, opts, j, art, info, footer, width, height):
     return out + [footer]
 
 
+def portrait(lines, left, g, hero=None, skin=None, pet=None, evolved=False):
+    """Use the party's chibi tiles in a square to the right of the text."""
+    if not lines:
+        return
+    look = dict(skin=skin, equipment=sprite_gear(g, hero) if hero is not None else {})
+    lines[0].dots_state = dict(
+        wardrobeLeft=left, clock=round(time.monotonic() * 1000),
+        portrait=dict(hero=hero, pet=pet, evolved=evolved, look=look),
+    )
+    for row in lines:
+        row.dots_area = True
+
+
 def wardrobe(g, h, j, width, height):
     from afk_sh import events as ev
 
@@ -672,16 +691,14 @@ def wardrobe(g, h, j, width, height):
     j = min(j, len(opts) - 1)
     pick = looks[j - 1] if j else None
     rarity = pick["rarity"] if pick else -1
-    from afk_sh import forms, pixel
+    from afk_sh import chibi, forms
 
     index = forms.current(g, h)
-    if h < len(forms.NAMES) and not g.get("_classic"):
-        size = (48, 72) if width >= 88 and height >= 44 else (24, 24)
-        if h == 0 and index == 4 and not pick and width >= 96 and height >= 44:
-            menu_width = max(map(len, opts)) + 5
-            size = (max(48, min(68, width - menu_width - 6)), 72)
-        outfit_view = g if (pick["id"] if pick else None) == worn else dict(g, uniform={})
-        art = pixel.rows(dict(outfit_view, _motion_preview=True), h, index, pick["id"] if pick else None, clock, size)
+    hd = g.get("_hd") and not g.get("_classic")
+    if not g.get("_classic") and h < len(forms.NAMES):
+        size = min(32, 2 * (height - 8))
+        gear = chibi.equipment(g, h)
+        art = chibi.hero(h, pick["id"] if pick else None, clock, size, **({"gear": gear} if gear else {}))
     else:
         art = hero(
             h,
@@ -689,7 +706,6 @@ def wardrobe(g, h, j, width, height):
             rarity=rarity,
             t=clock,
             reborn=g["reborn"][h] if "reborn" in g else 0,
-            gear=gear_tints(g, h),
             uniform=g.get("uniform", {}).get(str(h), 0)
             if (pick["id"] if pick else None) == worn
             else 0,
@@ -730,19 +746,13 @@ def wardrobe(g, h, j, width, height):
         )
         info.insert(0, strip + "   [ ] đổi mốc · G ghim/bỏ")
     footer = " ↑↓ Skin ←→ Tướng Enter Mặc X Dáng P Xem T Bộ S Sao [ ] Mốc G Ghim Esc"
-    if h == 0 and g.get("_hd") and not g.get("_classic"):
-        art += [(" " * len(art[0][0]), [None] * len(art[0][0]))] * max(0, height - 8 - len(art))
     lines = page(title, opts, j, art, info, footer, width, height)
-    if h == 0 and g.get("_hd") and not g.get("_classic"):
+    if hd:
         left = lines[1].choice[1] + 2
         # Keep the selectable terminal rows beside the square portrait.
-        lines[1].dots_state = dict(
-            wardrobeLeft=left, rank=index, clock=round(clock * 1000),
-            bramSkin=pick["id"] if pick else None,
-            uniform=outfit_view.get("uniform", {}).get("0", 0),
-        )
-        for row in lines[1:1 + len(art)]:
-            row.dots_area = True
+        skin = pick["id"] if pick else None
+        portrait(lines[1:1 + len(art)], left, g, h, skin)
+        lines[1].dots_state.update(rank=index, bramSkin=skin if h == 0 else None)
     return lines
 
 
@@ -761,7 +771,11 @@ def pets(g, j, opts, width, height):
     j = min(j, len(e.PETS) - 1)
     n = g["pets"][j]
     evolved = n >= 10
-    art = pet(j, evolved, t=0.0 if g.get("_still") else None, owned=n > 0)
+    from afk_sh import chibi
+
+    clock = 0 if g.get("_still") else time.monotonic()
+    art = (pet(j, evolved, t=clock, owned=n > 0) if g.get("_classic")
+           else chibi.pet(j, evolved, clock, min(32, 2 * (height - 7))))
     border = EVO_TINT[j] if evolved else PET_TINT[j] if n else c.DIM
     label = e.pet_name(g, j) + (f" · Lv{n}" if n else " · chưa có")
     art = framed(art, border, label)
@@ -774,4 +788,7 @@ def pets(g, j, opts, width, height):
         "Lv10 · Hộ chủ hồi 5% HP một lần/trận · P xem trước",
     ]
     footer = f" ↑↓ Chọn  {pet_action(g, j)}  P Xem  Esc"
-    return page(f"Thú đồng hành · {g['dust']} bụi", opts, j, art, info, footer, width, height)
+    lines = page(f"Thú đồng hành · {g['dust']} bụi", opts, j, art, info, footer, width, height)
+    if g.get("_hd"):
+        portrait(lines[1:1 + len(art)], lines[1].choice[1] + 2, g, pet=j, evolved=evolved)
+    return lines

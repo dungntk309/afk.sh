@@ -12,13 +12,16 @@ from afk_sh import (
     colors,
     events,
     foes,
+    forms,
     gallery,
     kits,
+    pixel,
     showcase,
     studio,
     ui,
 )
 from afk_sh import engine as e
+from tools.form_art import portrait, sheet
 
 
 def frame(rows):
@@ -51,6 +54,23 @@ def build():
         )
 
     for h, hero in enumerate(e.HERO):
+        if h < len(forms.NAMES):
+            for n, name in enumerate(forms.NAMES[h]):
+                level = forms.LEVELS[n]
+                add(
+                    "Hình thái",
+                    name,
+                    hero + (f" · Lv{level}" if n else " · Gốc"),
+                    "Hóa Thần · " + forms.signature(h)
+                    if n == 4
+                    else f"Đột phá Lv{level}"
+                    if n
+                    else "Diện mạo ban đầu",
+                    lambda t: portrait(h, n, t),
+                    hero,
+                    colors.HERO[h],
+                    len(pixel.ACTION),
+                )
         for s in [None, *events.every_skin(h)]:
             skin = s["id"] if s else None
             rarity = s["rarity"] if s else -1
@@ -61,9 +81,14 @@ def build():
                 events.SKIN_RARITY[rarity] + " · " + events.bonus(s["stat"], s["value"])
                 if s
                 else "Trang phục gốc",
-                lambda t: frame(showcase.hero(h, skin, t, rarity)),
+                lambda t: (
+                    portrait(h, 3, t, skin)
+                    if h < len(forms.NAMES)
+                    else frame(showcase.hero(h, skin, t, rarity))
+                ),
                 hero,
                 showcase.RARITY_TINT[rarity] if s else colors.HERO[h],
+                len(pixel.ACTION),
             )
         for n in range(6):
             sid = f"a{n}"
@@ -173,6 +198,8 @@ def build():
 
 
 if __name__ == "__main__":
+    Path("docs/fantasy-forms.png").write_bytes(sheet())
+    Path("docs/form-preview.png").write_bytes(sheet(3))
     data = json.dumps(build(), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     template = Path(__file__).with_name("gallery-template.html").read_text(encoding="utf8")
     Path("docs/gallery.html").write_text(

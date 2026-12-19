@@ -33,11 +33,32 @@ class Gates(unittest.TestCase):
         self.assertTrue(any("Huy hiệu Đồng ★1" in x for x in ascend.missing(g, 0)))
         ascend.add_seal(g, 0, 1, 2)
         g["held"][0] = ascend.hold_cap(g, 0)
+        xp = g["xp"]
+        extra = (g["held"][0] - e.xp_limit(10)) // 10
         self.assertIn("đột phá Lv10", ascend.advance(g, 0))
         self.assertEqual(g["gold"], 9_000)
         self.assertEqual(g["seals"]["0:1"], 0)
-        self.assertEqual(g["level"][0], 20)  # held EXP is released straight away
+        self.assertEqual(g["level"][0], 11)
+        self.assertEqual(g["peak"][0], 11)
+        self.assertEqual(g["xp"], xp + extra)
+        self.assertEqual((g["personal"][0], g["held"][0]), (0, 0))
+        self.assertIn("đã qua mốc Lv10", ascend.advance(g, 0))
+        self.assertEqual(g["xp"], xp + extra)
         self.assertEqual(ascend.gate(g, 0), 20)
+
+    def test_bank_thresholds_and_tenths(self):
+        need = e.xp_limit(10)
+        for saved in (0, need - 1, need, need + 7, need * 4 + 3):
+            g = e.new()
+            g.update(record=5, best=5, gold=10000, xp=50, xp_tenths=3)
+            g["level"][0] = 10
+            g["held"][0] = saved
+            ascend.add_seal(g, 0, 1, 2)
+            ascend.advance(g, 0)
+            self.assertEqual(g["level"][0], 10 + int(saved >= need))
+            self.assertEqual(g["personal"][0], saved if saved < need else 0)
+            self.assertEqual(g["held"][0], 0)
+            self.assertEqual(g["xp"] * 10 + g["xp_tenths"], 503 + max(0, saved - need))
 
     def test_big_milestone_asks_marks_and_shards(self):
         g = self.g
@@ -62,7 +83,9 @@ class Gates(unittest.TestCase):
         ascend.add_gems(g, 1, 20)
         g["marks"][ascend.element(0)] = 12
         g["omni"] = 50
+        g["held"][0] = ascend.hold_cap(g, 0)
         self.assertIn("TRÙNG SINH 1", ascend.advance(g, 0))
+        self.assertEqual(g["level"][0], 201)
         self.assertEqual(ascend.limit(g, 0), 300)
         self.assertEqual(ascend.gate(g, 0), 210)
         self.assertEqual(ascend.cost(g, 0)["seal"][1], 2)  # Hard milestones want ★2 seals
@@ -89,6 +112,29 @@ class Gates(unittest.TestCase):
 
 
 class Page(unittest.TestCase):
+    def test_sora_after_breakthrough_without_full_exp(self):
+        g = e.new()
+        g.update(owned=[0, 1, 2], best=16, gold=55975)
+        g["level"][2] = 20
+        g["breaks"][2] = 1
+        g["held"][2] = 4810
+        ascend.add_seal(g, 0, 1, 48)
+        self.assertIn("đột phá Lv20", pg.act(g, "ascend", 2, 2))
+        self.assertEqual((g["level"][2], g["personal"][2], ascend.gate(g, 2)), (20, 4810, 30))
+        self.assertEqual((g["gold"], g["seals"]["0:1"]), (52975, 45))
+        g["gold"] = 0
+        g["seals"]["0:1"] = 0
+        for lines in (pg.ascend_page(g, 2, 117, 24), pg.ascend_detail(g, 2)):
+            text = "\n".join(lines)
+            self.assertIn("Đã qua mốc Lv20", text)
+            self.assertIn("EXP lên Lv21", text)
+            self.assertNotIn("✗", text)
+        self.assertIn("đã qua mốc Lv20", pg.act(g, "ascend", 2, 2))
+        self.assertEqual((g["gold"], g["seals"]["0:1"], g["breaks"][2]), (0, 0, 2))
+        g["level"][2] = 30
+        for lines in (pg.ascend_page(g, 2, 117, 24), pg.ascend_detail(g, 2)):
+            self.assertIn("✗", "\n".join(lines))
+
     def test_breakthrough_page_columns(self):
         g = e.new()
         g["level"][0] = 50

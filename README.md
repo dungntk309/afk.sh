@@ -1,10 +1,10 @@
 # AFK.sh
 
-**An idle RPG that fits in one line of your terminal.** Start with Bram and Iris, unlock a roster of ten heroes, watch them take on waves of monsters, then close the terminal and come back to a pile of chests. AFK.sh runs locally on Python 3.11+ with no runtime dependencies. The game interface is in Vietnamese.
+**An idle RPG that fits in one line of your terminal.** Start with Bram and Iris, unlock a roster of ten heroes, watch them take on waves of monsters, then close the terminal and come back to a pile of chests. The native macOS and Linux build runs offline without Python, Node.js or QuickJS. The game interface is in Vietnamese.
 
 ![Bram, Iris and Sora fighting the stage 65 boss in the large battle scene](docs/gameplay.gif)
 
-*The large battle scene (100 × 32 and up).* Bram, Iris and Sora wear gear that colours their portraits, cast skills with their own effects and take on Gấu Thủ Lĩnh, the stage 65 boss. Each hero has an independent health bar, energy and attack rhythm. Press **V** to collapse the battle into one line.
+*The large battle scene (100 × 32 and up).* Bram, Iris and Sora cast skills with their own effects and take on Gấu Thủ Lĩnh, the stage 65 boss. Each hero has an independent health bar, energy and attack rhythm. Press **V** to collapse the battle into one line.
 
 **[▶ Animated gallery](https://dungntk309.github.io/afk.sh/gallery.html)** · Explore the battle preview, game screens, 100 campaign bosses, 6 special bosses, 60 skills, costumes and pet evolutions.
 
@@ -29,27 +29,58 @@ brew install dungntk309/afk/afk
 afk
 ```
 
-`brew upgrade dungntk309/afk/afk` fetches new releases. Or clone the repository and launch the game from the project root.
-
-```sh
-git clone https://github.com/dungntk309/afk.sh.git
-cd afk.sh
-python3 -m afk_sh
-```
-
-To make the `afk` command available from any directory, run `pipx install .` inside the checkout. You can also run `./afk` directly on macOS or Linux. Windows support is experimental. Use a UTF-8 terminal with `py -3 -m afk_sh`.
+`brew upgrade dungntk309/afk/afk` fetches new releases. For the Rust version in this checkout, follow the Cargo commands below. On Windows, use a UTF-8 terminal with virtual terminal support and launch `cli\target\release\afk.exe`. The two standalone executables can also be placed together on PATH.
 
 A 96 × 24 window fits the battle, resources, party and controls. At 100 × 32 or more the battle switches to a large scene with detailed, animated heroes and monsters and an effect for every skill. Press **I → 3 → E** to open the starter chests and equip upgrades. Gold and EXP go straight to your wallet; **C** collects the chests found while away. Press **H** to check heroes, **H → P** to break through, **M** for activities, **?** for help and **Q** to save and leave. Press **J** to hide or show the fight while keeping menus and income visible. This choice is saved. Use `./afk --hide-battle` for one session or **V** for one line.
+
+### Native game and CLI
+
+With stable Rust, Cargo and a C compiler, run these commands from the checkout.
+
+```sh
+cargo build --release --locked --manifest-path cli/Cargo.toml
+cargo build --release --locked --manifest-path renderer/Cargo.toml
+./afk
+```
+
+For a standalone installation, put `cli/target/release/afk` and `renderer/target/release/afk-render` together in a directory on PATH. The native CLI handles saves, offline play, terminal sessions and cloud sync. Rebuild after editing code or embedded assets. The Homebrew HEAD formula builds both binaries. The stable v1.6.0 archive still uses Python.
+
+On Unix, `./afk` follows symlinks and builds the Rust CLI if missing. The native executable loads [JSON mods](docs/mods.md) directly. Windows uses a console with virtual terminal input and the shared party service over loopback TCP. Unix uses a local socket by default. Close existing sessions before switching hosts.
+
+The Python reference remains available for regression testing with `AFK_CORE=python ./afk` and `AFK_CORE=verify ./afk`. The optional platform wheel includes both binaries and the core library on macOS, Linux and Windows. Build it with `AFK_NATIVE_WHEEL=1 python3 -m build --wheel`. Portable Python packages are still supported.
+
+### Offline web build
+
+Install the WebAssembly target using `rustup target add wasm32-unknown-unknown`. From the checkout, build into a new directory with the command below. Serve that directory over localhost or HTTPS.
+
+```sh
+cargo run --locked --release --manifest-path cli/Cargo.toml --example build_web -- dist/web
+```
+
+The game worker runs `afk_core.wasm`. The renderer runs `afk_render.wasm` for the battle timeline, sprites, effects, backgrounds, HUD and menus. JavaScript handles browser events, navigation, Canvas, storage, network calls and offline caching. The web build uses the compiled art bundled with the Rust source.
+
+### Native terminal chibi
+
+In a source checkout, build once with stable Rust, Cargo and a C compiler. Use Ghostty or Kitty with at least 72 columns and 20 rows.
+
+```sh
+cargo build --release --locked --manifest-path renderer/Cargo.toml
+./afk --chibi
+```
+
+The CLI sends battle snapshots to `afk-render`. Rust draws the scene, sprites, HUD and skill effects, then encodes each PNG. **J** hides the battle and releases the renderer. **V** switches to one line. The tmux status bar never starts the renderer.
+
+Rebuild after changing embedded art. For an installed Python CLI, run `cargo install --locked --path renderer` from this checkout and make sure `afk-render` is on PATH. The text view works without Rust. Set `AFK_NO_DOTS=1` to force it.
 
 ## Choosing an upgrade
 
 ![Equipment comparison: a Legendary helmet for Iris against the one she wears, with power, HP and effective HP changes](docs/equipment.png)
 
-The left pane lists the loot, upgrades first; the right pane compares the selected piece with what the hero wears, down to power, DPS, HP and every sub-line. Legendary names glint and Mythic names cycle through colours. Press **D** for details or **U** in the store to upgrade, lock a piece or socket runes. Item levels come in tiers (0, 10, 25, 50, 75, 100 …) that follow the breakthrough pace; worn gear colours the hero’s portrait by rarity.
+The left pane lists the loot, upgrades first; the right pane compares the selected piece with what the hero wears, down to power, DPS, HP and every sub-line. Legendary names glint and Mythic names cycle through colours. Press **D** for details or **U** in the store to upgrade, lock a piece or socket runes. Item levels come in tiers (0, 10, 25, 50, 75, 100 …) that follow the breakthrough pace; heroes keep their default appearance or selected skin when changing gear.
 
 ## Looks
 
-![The wardrobe: the Kim Long Hoàng Đế skin for Bram, animated and coloured by his gear](docs/wardrobe.png)
+![The wardrobe: the Kim Long Hoàng Đế skin for Bram, animated](docs/wardrobe.png)
 
 The wardrobe and pet pages draw large animated portraits. Skins, pets and titles come from the wheel and the coin shop; Super rare looks carry an orbiting aura and reborn heroes a ring of stars.
 

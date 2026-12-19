@@ -754,13 +754,10 @@ def sprite(h, n, w, height, skin, uniform, gear, phase, cast, kneel=False, *, po
             cloth = c.shade(trim, -1)
     if uniform in showcase.UNIFORMS:
         cloth, trim, _ = showcase.UNIFORMS[uniform]
-    armor, helm, weapon, off = [
-        c.RARITY[r] if r is not None else base for r, base in zip(gear, (body, body, trim, trim))
-    ]
+    armor, helm, weapon, off = body, body, trim, trim
     north_star = h == 0 and n == 4 and skin is None
     if north_star:
-        # Silver plate stays visible beneath rarity-coloured trim and jewels.
-        trim, armor, helm = armor if gear[0] is not None and not uniform else trim, 153, 189
+        armor, helm = 153, 189
     shade = c.shade(armor, -1)
     d = (0, 1, 2, 2, 1, 0, -1, -1)[phase]
     breath = (0, -0.5, -1, -0.5, 0, 0.5, 1, 0.5)[phase]
@@ -957,14 +954,6 @@ def sprite(h, n, w, height, skin, uniform, gear, phase, cast, kneel=False, *, po
             for i in range(4):
                 a = (i + phase / 4) * math.pi / 2
                 gem(trim, 24 + 20 * math.cos(a), 32 + 26 * math.sin(a), 1.5)
-    for rarity, (x, y) in zip(gear, ((38, 38), (25, 31), (24, 15), (12, 38))):
-        if rarity is not None and rarity >= 4:
-            gem(
-                231 if phase == 1 else c.MYTHIC[phase * 3 % len(c.MYTHIC)] if rarity == 5 else GOLD,
-                x,
-                y,
-                1 + int(phase == 1),
-            )
     if height <= 24:
         # Restore high-contrast landmarks lost when sampling a face only 3 pixels tall.
         g.dx = lean
@@ -1048,10 +1037,6 @@ def portrait(h, n, w, height, skin, uniform, gear, phase, cast, kneel=False):
 
 
 def rows(g, h, n, skin, t, size=(24, 24), cast=0, kneel=False):
-    from afk_sh import showcase
-
-    gear = showcase.gear_tints(g, h)
-    parts = tuple(gear.get(k) for k in ("armor", "helm", "weapon", "off"))
     uniform = g.get("uniform", {}).get(str(h), 0)
     if g.get("_still"):
         phase, cast = 0, 0
@@ -1059,7 +1044,7 @@ def rows(g, h, n, skin, t, size=(24, 24), cast=0, kneel=False):
         phase, cast = preview_pose(t, h)
     else:
         phase = int(t / 0.16) % 8
-    grid = portrait(h, n, *size, skin, uniform, parts, phase, cast, kneel)
+    grid = portrait(h, n, *size, skin, uniform, (None,) * 4, phase, cast, kneel)
     return blocks(grid)
 
 
