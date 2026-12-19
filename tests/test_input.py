@@ -28,8 +28,8 @@ class Input(unittest.TestCase):
 
         with (
             patch.object(ui.sys, "stdout") as output,
-            patch.object(ui.os, "get_blocking", return_value=True),
-            patch.object(ui.os, "set_blocking") as mode,
+            patch.object(ui.os, "get_blocking", return_value=True, create=True),
+            patch.object(ui.os, "set_blocking", create=True) as mode,
             patch.object(ui.os, "write", side_effect=write),
             patch.object(ui.select, "select", return_value=([ui.sys.stdin], [], [])),
             patch.object(ui, "key", side_effect=["click:12:24", "down"]),

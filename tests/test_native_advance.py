@@ -13,7 +13,9 @@ STAMP = 1800000000
 
 
 def setUpModule():
-    # A fixed zone keeps the calendar cases stable on every machine.
+    # Windows lacks tzset. Midnight fixtures use the local calendar on both sides.
+    if not hasattr(time, "tzset"):
+        return
     global _TZ
     _TZ = os.environ.get("TZ")
     os.environ["TZ"] = "Asia/Ho_Chi_Minh"
@@ -21,6 +23,8 @@ def setUpModule():
 
 
 def tearDownModule():
+    if not hasattr(time, "tzset"):
+        return
     if _TZ is None:
         os.environ.pop("TZ", None)
     else:
