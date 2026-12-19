@@ -1,4 +1,4 @@
-const version="cbf3f0076d43b2b8e341e7110dbd47ac13a971e918d12f61653fe88a985e5760",files=["arena-art.js", "bridge.py", "cast-bram.png", "cast-dawn.png", "cast-dusk.png", "cast-iris.png", "cast-lords.png", "cast-myth.png", "cast-night.png", "cast-sora.png", "cast-wild.png", "cast.js", "chibi.js", "engine.zip", "game.js", "icon192.png", "icon512.png", "index.html", "manifest.webmanifest", "pixel-hud.js", "pyodide-lock.json", "pyodide.asm.js", "pyodide.asm.wasm", "pyodide.js", "python_stdlib.zip", "sprites.js", "style.css", "worker.js", "world.js"];
+const version="12e46d51f4d114f0a2436aff4c91662130a75d67cc486456831a6e54b4a61ca9",files=["afk_core.wasm", "afk_render.wasm", "core.js", "game.js", "icon192.png", "icon512.png", "index.html", "manifest.webmanifest", "render.js", "style.css", "worker.js"];
 const prefix = 'afk-mobile-' + self.registration.scope + '-'
 const cacheName = prefix + version
 self.oninstall = (event) =>
