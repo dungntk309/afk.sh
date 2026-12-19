@@ -160,7 +160,7 @@ document.addEventListener('click', (e) => {
   if (!button) return
   if (busy) {
     // A periodic redraw can overlap a tap. Never queue a second purchase behind a command.
-    if ((refreshing && button.dataset.do === 'up') ||
+    if (refreshing ||
         /^(go |tab |back|ok|cancel|hero |shift |skill |item )/.test(button.dataset.do))
       deferred = button.dataset.do
     return
@@ -337,8 +337,9 @@ worker.onmessage = ({ data: r }) => {
     if (r.msg.includes('\n') || r.msg.length > 100) modal('Kết quả', r.msg)
     else toast(r.msg)
   }
-  // Do not apply a queued upgrade to a different revision after cloud sync.
-  const pending = deferred === 'up' && refreshRevision !== r.revision ? null : deferred
+  // Do not apply a queued command to a different revision after cloud sync. Navigation is safe.
+  const nav = /^(go |tab |back|ok|cancel|hero |shift |skill |item )/
+  const pending = deferred && !nav.test(deferred) && refreshRevision !== r.revision ? null : deferred
   deferred = null
   if (pending)
     Array.from(all('[data-do]'))

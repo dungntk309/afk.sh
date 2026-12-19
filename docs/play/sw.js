@@ -1,4 +1,4 @@
-const version="a2e14a0a9abdf20b380daf1ba53c4d19238ddef8558940d78b46c5f13f3ca0ef",files=["afk_core.wasm", "afk_render.wasm", "core.js", "game.js", "icon192.png", "icon512.png", "index.html", "manifest.webmanifest", "render.js", "style.css", "worker.js"];
+const version="324fde7e5a4fe14b793a4320d6752971833038b890eed93bb170489af0a1624f",files=["afk_core.wasm", "afk_render.wasm", "core.js", "game.js", "icon192.png", "icon512.png", "index.html", "manifest.webmanifest", "render.js", "style.css", "worker.js"];
 const prefix = 'afk-mobile-' + self.registration.scope + '-'
 const cacheName = prefix + version
 self.oninstall = (event) =>
